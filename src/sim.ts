@@ -182,7 +182,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     for (const f of this.foes) { f.flash -= dt; f.timer -= dt; f.guard -= dt; f.charge -= dt; f.ice -= dt; if (f.dazed > 0) this.daze(f, dt); else FOES[f.kind].move(this, f, dt); }
     if (this.lure) { this.lure.flash -= dt; this.lure.life -= dt; if (this.lure.life <= 0) { const p = this.lure; this.lure = null; this.emit('blast', { x: p.x, y: p.y + 0.4, z: p.z }); this.blast(p, 2.4, 4, false); } }
     this.arcs = this.arcs.filter(a => (a.t -= dt) > 0);
-    this.boss?.step(this, dt);
+    if (this.standing().length) this.boss?.step(this, dt);   // somebody else may have landed the last blow
     this.moveShots(dt);
     this.foes = this.foes.filter(f => f.hp > 0);
     if (this.heroes.every(h => h.down)) { this.take++; this.reset(); this.emit('take', this.heroes[0]); return; }

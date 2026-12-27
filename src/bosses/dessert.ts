@@ -19,7 +19,7 @@ export class Dessert implements Boss {
     this.flash -= dt; this.t -= dt; const ooze = g.ooze!;
     if (this.dead > 0) { this.dead -= dt; if (this.dead <= 0) { g.won = true; g.emit('win', g.standing()[0]); } return; }
     if (!this.open && this.mode !== 'wobble' && this.y < 1.6 && ooze.puffs.some(p => Math.hypot(p.x - this.x, p.z - this.z) < CHILL + 0.5)) { this.mode = 'frozen'; this.t = FROZEN; this.y = 0; this.vy = 0; g.emit('dessertFrozen', this); return; }
-    const up = g.standing(); if (!up.length) return; const prey: Point = g.lure ?? up[Math.floor(g.time / 6) % up.length], dx = prey.x - this.x, dz = prey.z - this.z, near = Math.hypot(dx, dz) || 1; if (!this.open && this.mode !== 'jump') { this.fx = dx / near; this.fz = dz / near; }
+    const up = g.standing(), prey: Point = g.lure ?? up[Math.floor(g.time / 6) % up.length], dx = prey.x - this.x, dz = prey.z - this.z, near = Math.hypot(dx, dz) || 1; if (!this.open && this.mode !== 'jump') { this.fx = dx / near; this.fz = dz / near; }
     if (!this.open) for (const h of up) if (Math.hypot(h.x - this.x, h.z - this.z) < WIDE + 0.1 && h.y < this.y + 1.8 && h.y > this.y - 1) this.bump(g, h);
     if (this.mode === 'sit') { if (this.t <= 0) this.think(g); }
     else if (this.mode === 'crouch') { if (this.t > 0.25) this.aim(prey, ooze); if (this.t <= 0) this.leap(g); }

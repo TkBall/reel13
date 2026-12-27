@@ -15,7 +15,7 @@ export class Regina implements Boss {
   blast(g: Game, p: Point, radius: number, n: number) { if (n > 0 && this.open && Math.hypot(p.x - this.x, p.z - this.z) < WIDE + radius) this.hit(g, { x: this.x, y: 1, z: this.z }, n); }
   step(g: Game, dt: number) {
     this.flash -= dt; this.t -= dt; if (this.dead > 0) { this.dead -= dt; if (this.dead <= 0) { g.won = true; g.emit('win', g.standing()[0]); } return; }
-    const up = g.standing(); if (!up.length) return; const ram = g.foes.find(f => f.kind === 'tank' && f.charging && Math.hypot(f.x - this.x, f.z - this.z) < 1.7);
+    const up = g.standing(), ram = g.foes.find(f => f.kind === 'tank' && f.charging && Math.hypot(f.x - this.x, f.z - this.z) < 1.7);
     if (ram && !this.open && this.mode !== 'rise') { ram.charging = false; ram.air = true; ram.timer = 1.6; this.mode = 'floored'; this.t = FLOORED; g.emit('reginaDown', { x: this.x, y: 0, z: this.z }); return; }
     const prey: Point = g.lure ?? up[Math.floor(g.time / 6) % up.length], dx = prey.x - this.x, dz = prey.z - this.z, near = Math.hypot(dx, dz) || 1;
     if (this.mode === 'stalk') {

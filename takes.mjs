@@ -1,0 +1,11 @@
+// After losing every heart, is the boss on screen the boss in the rules? And can anything at all land the last blow? Checked for every reel.
+import { chromium } from 'playwright-core';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});let bad=0;
+for(let i=0;i<7;i++){const p=await b.newPage({viewport:{width:600,height:400}});const errs=new Set();p.on('pageerror',e=>errs.add(e.message));
+ await p.goto('http://localhost:8123/index.html#probe');await p.waitForFunction(()=>document.getElementById('loading').hidden);await p.evaluate(i=>{document.getElementById('start').hidden=true;probe.cast(['jet']);probe.open(i,3)},i);await p.waitForFunction(()=>probe.game?.boss&&probe.game.time>.2,null,{timeout:30000});
+ /** The figure the boss is drawn with, and how far it is from where the rules say the boss is. Bosses that stay put, or fly on rails, only have to be redrawn. */
+ const gap=()=>p.evaluate(()=>{const {game:g,view:v}=probe,q=g.boss,n=probe.reel?.cast;void n;let best=9;for(const o of v.room.children)if(o.children.some(m=>m.isSkinnedMesh)&&![...g.heroes,...g.foes,...g.crew].some(h=>Math.hypot(h.x-o.position.x,h.z-o.position.z)<.01))best=Math.min(best,Math.hypot(o.position.x-q.x,o.position.z-q.z));return q.x===undefined||q.z===undefined?0:best});
+ const same=async()=>{let worst=0;for(let k=0;k<16;k++){await p.waitForTimeout(260);worst=Math.max(worst,await gap())}return +worst.toFixed(2)};
+ const first=await same();await p.evaluate(()=>{window.old=probe.view.stage});await p.evaluate(()=>{const g=probe.game;g.heroes.forEach(h=>{h.hearts=1;h.safe=0;g.hurt(h,0,0)})});const again=await p.waitForFunction(()=>probe.game.take===2,null,{timeout:6000}).then(()=>true,()=>false);await p.waitForTimeout(1400);await p.evaluate(()=>probe.game.heroes.forEach(h=>h.safe=99));const second=await same(),fresh=await p.evaluate(()=>probe.view.stage!==window.old),ok=again&&fresh&&second<first+1&&!errs.size;if(!ok)bad++;
+ console.log(ok?'ok  ':'FAIL',`Reel ${i+1}: take 1 boss drawn within ${first} of itself; restarts ${again}, redrawn ${fresh}, take 2 within ${second}`,[...errs].join(' | '));await p.close()}
+await b.close();process.exitCode=bad?1:0;

@@ -63,7 +63,7 @@ function handleEvents() {
   for (const e of game.events) {
     play(e.name, ...view.hear(e), e.n); view.onEvent(e);
     if (e.name === 'down') void sting('cut');
-    if (e.name === 'take') { sceneCard(TITLES[scene], reel.scenes[scene].def.name, game.take); hold = 1.1; } else if (SHOUTS[e.name]) say(SHOUTS[e.name]!);
+    if (e.name === 'take') { view.load(game, reel); /* a new take has a new boss: draw that one, not the last one */ sceneCard(TITLES[scene], reel.scenes[scene].def.name, game.take); hold = 1.1; } else if (SHOUTS[e.name]) say(SHOUTS[e.name]!);
     if (e.name === 'lever' && !game.boss) talk(reel.scenes[scene].def.levers[e.n] ?? []);
     if (e.name === 'valve' && !game.boss && !told.has(e.n)) { told.add(e.n); talk(reel.scenes[scene].def.levers[e.n]); }
     if (e.name === 'recover') talk(reel.taunts[game.boss!.phase]);
