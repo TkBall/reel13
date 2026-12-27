@@ -1,10 +1,13 @@
 // The road, drawn as rows of seven lanes. Read each block from the top: the first row reaches you first.
 //   c film cans (jump or dodge)   F set flat (shoot it or dodge)   = a hole right across (jump)   L or R giant clapperboard, blocks that half
+//   ~ a hole too long to jump: hit a ramp ^, or boost across   w low wires right across (do NOT be in the air)   o balloon ghoul, bursts if you brush past (shoot it or stay clear)   H carousel horse from behind
 //   r reel rolling at you (dodge or jump)   s flying scout   p stagehand on a bike   t ticket   T ticket in the air   h popcorn   b bomb
 export const LANES = 7, LANE = 1.15, ROW = 17;
-export type Mark = 'c' | 'F' | '=' | 'L' | 'R' | 'r' | 's' | 'p' | 't' | 'T' | 'h' | 'b';
+export type Mark = 'c' | 'F' | '=' | 'L' | 'R' | 'r' | 's' | 'p' | 't' | 'T' | 'h' | 'b' | '~' | '^' | 'w' | 'o' | 'H' | 'g';
 export interface Item { s: number; x: number; kind: Mark }
-export interface Act { name: string; /** The road ahead looks like this. */ look: 'backlot' | 'canyon' | 'tunnel' | 'drivein'; from: number; to: number }
+/** A whole road. boss: who turns up, and where. */
+export interface Course { acts: Act[]; items: Item[]; length: number; cruise: number; boss: 'flagship' | 'wheel'; bossAt: number }
+export interface Act { name: string; /** The road ahead looks like this. */ look: 'backlot' | 'canyon' | 'tunnel' | 'drivein' | 'fair' | 'ghost' | 'dipper' | 'pier'; from: number; to: number }
 const BLOCKS: Record<string, string[]> = {
   ease: ['...t...', '...t...', '..t....', '.t.....', '..t....', '...t...'],
   cans: ['.......', 'ccc.t..', '....t..', '...t...', '..t.ccc', '..t....'],
@@ -24,20 +27,39 @@ const BLOCKS: Record<string, string[]> = {
   pinch: ['.......', 'L....t.', '.....T.', '....ccc', '.t.....', '.t....R'],
   rest: ['.......', '.......', '.......', '.......', '.......', '.......'],
   short: ['.......', '.......'],
+  leap: ['...t...', '.^...^.', '~~~~~~~', '.T...T.', '.......', '.......'],
+  bigleap: ['.t...t.', '^..^..^', '~~~~~~~', '...T...', '..t....', '.......'],
+  wires: ['.......', '..t....', 'wwwwwww', '..t....', '...t...', '.......'],
+  limbo: ['ccccccc', '.......', '.......', 'wwwwwww', '...t...', '.......'],
+  trap: ['.......', 'cc.t.cc', '...t...', 'wwwwwww', '...t...', 'ccccccc'],
+  balloons: ['.......', 'o.....o', '...t...', '...o...', '.t.....', '.o....t'],
+  bunch: ['.......', 'oooo.t.', '.....t.', '..t....', '.t.oooo', '.......'],
+  horse: ['H......', '....t..', '.....t.', '...t...', '..t....', '.......'],
+  horses: ['H.....H', '...t...', '.......', '.t...t.', '.......', '.......'],
+  narrow: ['F.....F', 'FF...FF', 'FF.T.FF', 'FF...FF', 'F.....F', '.......'],
+  planks: ['.......', '=======', '...t...', '...t...', '=======', '...T...'],
 };
 /** An exclamation mark flips a block left to right. */
-const ACTS: { name: string; look: Act['look']; blocks: string[] }[] = [
+type Plan = { name: string; look: Act['look']; blocks: string[] }[];
+const FLIGHT: { name: string; look: Act['look']; blocks: string[] }[] = [
   { name: 'The Backlot', look: 'backlot', blocks: ['ease', 'cans', 'hop', 'scout', 'flats', 'door', 'gift'] },
   { name: 'Canyon of Cans', look: 'canyon', blocks: ['cans!', 'hole', 'chaser', 'reels', 'hole!', 'slalom', 'bang'] },
   { name: 'The Projector Tunnel', look: 'tunnel', blocks: ['scouts', 'steps', 'short', 'pinch', 'chaser!', 'maze', 'slalom!', 'gift!'] },
   { name: 'The Last Drive-In', look: 'drivein', blocks: ['rest', 'cans', 'hop', 'rest', 'flats!', 'hole', 'rest', 'rest'] },
 ];
-export const acts: Act[] = [], items: Item[] = [];
+const RUNAWAY: Plan = [
+  { name: 'The Fairground Road', look: 'fair', blocks: ['ease', 'balloons', 'wires', 'horse', 'leap', 'limbo', 'gift'] },
+  { name: 'The Ghost Train', look: 'ghost', blocks: ['narrow', 'trap', 'rest', 'slalom', 'horses', 'wires', 'bunch', 'bang'] },
+  { name: 'The Big Dipper', look: 'dipper', blocks: ['bigleap', 'horse!', 'planks', 'bunch!', 'leap', 'pinch', 'limbo', 'gift!'] },
+  { name: 'The End of the Pier', look: 'pier', blocks: ['rest', 'hop', 'rest', 'wires', 'hole', 'rest', 'leap', 'rest', 'rest'] },
+];
+function lay(plan: Plan, cruise: number, boss: Course['boss']): Course {
+const acts: Act[] = [], items: Item[] = [];
 let row = 3;
-for (const a of ACTS) { const from = row * ROW; for (const word of a.blocks) { const flip = word.endsWith('!'), rows = BLOCKS[flip ? word.slice(0, -1) : word]; if (!rows) throw new Error(`The road has no block called "${word}"`);
+for (const a of plan) { const from = row * ROW; for (const word of a.blocks) { const flip = word.endsWith('!'), rows = BLOCKS[flip ? word.slice(0, -1) : word]; if (!rows) throw new Error(`The road has no block called "${word}"`);
   for (const text of rows) { if (text.length !== LANES) throw new Error(`Block "${word}": "${text}" is not ${LANES} lanes wide`); const lanes = flip ? [...text].reverse().map(c => c === 'L' ? 'R' : c === 'R' ? 'L' : c) : [...text];
-    if (lanes[0] === '=') items.push({ s: row * ROW, x: 0, kind: '=' }); else lanes.forEach((ch, i) => { if (ch !== '.') items.push({ s: row * ROW, x: ch === 'L' ? -2.1 : ch === 'R' ? 2.1 : (i - 3) * LANE, kind: ch as Mark }); }); row++; } }
+    if ('=~w'.includes(lanes[0])) items.push({ s: row * ROW, x: 0, kind: lanes[0] as Mark }); else lanes.forEach((ch, i) => { if (ch !== '.') items.push({ s: row * ROW, x: ch === 'L' ? -2.1 : ch === 'R' ? 2.1 : (i - 3) * LANE, kind: ch as Mark }); }); row++; } }
   acts.push({ name: a.name, look: a.look, from, to: row * ROW }); }
-export const LENGTH = (row + 2) * ROW;
-/** Where Zorvane's flagship drops in. */
-export const SHIP_AT = acts[3].from + ROW;
+return { acts, items, length: (row + 2) * ROW, cruise, boss, bossAt: acts[3].from + ROW };
+}
+export const flight = lay(FLIGHT, 27, 'flagship'), runaway = lay(RUNAWAY, 29, 'wheel');

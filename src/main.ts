@@ -3,7 +3,7 @@ import './style.css';
 import { $, action, casting, castTwo, drawCastingHint, drawHud, nudge, openCasting, openTitle, say, sceneCard, setLead, setupMenus, setupTitle, showComic, drawRide, showReview, showRidden, talk, warmPages } from './hud';
 import { serial } from './chase';
 import { Chase, type RideEvent } from './chase/rules';
-import { acts, items } from './chase/course';
+import { flight } from './chase/course';
 import { ChaseStage } from './chase/stage';
 import { HERO_NAMES, type HeroName } from './heroes';
 import { isTouch, padTaps, pointer, readIntents, setupInput } from './input';
@@ -36,7 +36,7 @@ const BIKE_SHOUTS: Partial<Record<RideEvent, string>> = { bikeFall: 'MIND THE GA
 function presentRide() { void loadCast(serial.cast); document.body.classList.remove('playing'); cueUp('panel0', 'panel1', 'zorvane', 'cut', serial.cue); void playMusic('title'); recast(() => { warmPages(serial); showComic(serial, serial.chapter, startRide); }); }
 function startRide() {
   if (!arrived(serial.cast)) { $('waking').hidden = false; void loadCast(serial.cast).then(() => { $('waking').hidden = true; startRide(); }); return; }
-  leaveRide(); const rules = new Chase([...game.cast]); ride = { rules, stage: new ChaseStage(view, rules), over: false }; running = true; hold = 1.5; document.body.classList.add('playing', 'riding'); $('bHover').textContent = 'Boost'; sceneCard(serial.chapter, serial.title.join(' '), 1); talk(serial.lines[0]); void playMusic(serial.cue);
+  leaveRide(); const rules = new Chase([...game.cast], flight); ride = { rules, stage: new ChaseStage(view, rules), over: false }; running = true; hold = 1.5; document.body.classList.add('playing', 'riding'); $('bHover').textContent = 'Boost'; sceneCard(serial.chapter, serial.title.join(' '), 1); talk(serial.lines[0]); void playMusic(serial.cue);
 }
 function leaveRide() { if (!ride) return; ride.stage.dispose(); ride = null; document.body.classList.remove('riding'); setLead(game.cast[0]); }
 /** One frame of the chase: rules, then noises and words, then the picture. */
@@ -45,8 +45,8 @@ function rideOn(dt: number) {
   if (hold > 0) hold -= paused ? 0 : dt;
   else if (running && !paused) { owed += dt; if (owed >= DT) { const its = readIntents(rules.cast.length, () => ({ x: 0, z: -1 })); if (isTouch) its[0].fire = true; /* two thumbs: one steers, one jumps */ while (owed >= DT) { rules.step(DT, its); owed -= DT; } } }
   for (const n of rules.notes) {
-    if (n.name !== 'act') play(n.name, ...stage.hear(n), n.n || 1); stage.event(n); if (BIKE_SHOUTS[n.name]) say(BIKE_SHOUTS[n.name]!); if (n.name === 'down') void sting('cut'); if (n.name === 'act') { say(acts[n.n].name.toUpperCase() + '!'); talk(serial.lines[n.n]); } if (n.name === 'take') { sceneCard(serial.chapter, acts[rules.act].name, rules.take); talk(serial.again); hold = 1.1; } if (n.name === 'shipIn') talk(serial.ship); if (n.name === 'shipFlee') talk(serial.flee);
-    if (n.name === 'win' && !ride!.over) { ride!.over = true; running = false; void sting('clear'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showRidden({ hits: rules.hits, takes: rules.take, tickets: rules.tickets, of: items.filter(q => q.kind === 't' || q.kind === 'T').length, beaten: rules.ship?.hp === 0, time: rules.time, score: rules.score }, startRide, { text: 'Next reel', go: () => { leaveRide(); present(serial.after + 1, false); } }); }, 2200); }
+    if (n.name !== 'act') play(n.name, ...stage.hear(n), n.n || 1); stage.event(n); if (BIKE_SHOUTS[n.name]) say(BIKE_SHOUTS[n.name]!); if (n.name === 'down') void sting('cut'); if (n.name === 'act') { say(rules.course.acts[n.n].name.toUpperCase() + '!'); talk(serial.lines[n.n]); } if (n.name === 'take') { sceneCard(serial.chapter, rules.course.acts[rules.act].name, rules.take); talk(serial.again); hold = 1.1; } if (n.name === 'shipIn') talk(serial.ship); if (n.name === 'shipFlee') talk(serial.flee);
+    if (n.name === 'win' && !ride!.over) { ride!.over = true; running = false; void sting('clear'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showRidden({ hits: rules.hits, takes: rules.take, tickets: rules.tickets, of: rules.course.items.filter(q => q.kind === 't' || q.kind === 'T').length, beaten: rules.ship?.hp === 0, time: rules.time, score: rules.score }, startRide, { text: 'Next reel', go: () => { leaveRide(); present(serial.after + 1, false); } }); }, 2200); }
   }
   rules.notes.length = 0; const live = running && !paused && hold <= 0; hum('rocket', live ? 1 : 0); hum('burn', live && rules.boost > 0 ? 1 : 0); hum('rayHum', live && (rules.ship?.ray.on ?? 0) > 0 ? 1 : 0); if (!paused) { stage.draw(dt); drawRide(rules); }
 }
