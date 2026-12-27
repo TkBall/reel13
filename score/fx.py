@@ -290,6 +290,45 @@ make('brayneRise',-8.5,[plate(mixd((osc(curve(1.1,(0,50),(1,760)),'square',fm=1.
 def coilhum(): s=2.; t=T(s); return loop(mixd((osc(120+0*t,'square',fm=1.9),.7,0),(band(hiss(s),1800,6000)*(np.sin(tau*60*t)>.2)*(.7+.3*np.sin(tau*3.1*t)),1,0),(ring(osc(np.full(len(t),480.),fm=1.2),60),.35,0)),.3)
 make('coil',-24,[coilhum()],is_loop=True)
 
+# ---------- Reel 6: the diner ----------
+def chill(k): return mixd((china(1.2,16,600+k),1,.03),(high(hiss(.9),4200)*env(.9,.004,.35),.8,0),(raw(M+'glass_break*',k,1.5,s=.6),.8,.02),(osc(curve(.8,(0,2600+200*k),(.3,900),(1,3400)),fm=.6)*env(.8,.01,.4),.5,0),(thud(.4,70,4),1.,0),(ticks(.6,55,3200,610+k),.6,.1))
+make('freeze',-6.5,[plate(tape(chill(k),.09,.3,.5),.3) for k in range(3)],duck=.6)
+make('canFull',-15,[mixd((osc(np.full(int(.7*SR),1760.),fm=.8,ratio=3.01)*env(.7,.001,.22),1,0),(band(hiss(.35),3000,9000)*env(.35,.05,.1),.4,0)) for k in range(1)])
+make('thaw',-21,[mixd((drops(.35,4,620+k,500,1500),1,0),(ticks(.2,60,2600,630+k),.6,0)) for k in range(3)])
+make('eaten',-20,[mixd((squelch(.28,20+k),1,0),(thud(.2,90),.5,0)) for k in range(3)])
+def gulp(s,k): return mixd((osc(curve(s,(0,420-40*k),(.45,130),(1,640)),fm=1.1)*env(s,.02,s*.6),1,0),(squelch(s*.8,24+k),.9,.03),(drops(s,8,640+k,300,1600),.6,s*.4))
+make('gloop',-8,[plate(mixd((gulp(.7,k),1,0),(thud(.4,60,3),1,0)),.22) for k in range(3)],duck=.75)
+make('iceSmash',-7.5,[plate(mixd((china(.9,18,650+k),1,.01),(raw(M+'glass_break*',k+2,.9,s=.7),1,0),(thud(.3,80),.8,0),(squelch(.4,30+k),.5,.05)),.2) for k in range(3)],duck=.75)
+make('blobHop',-15,[mixd((boing(.45,150+30*k,9,.5),1,0),(squelch(.2,34+k),.6,0)) for k in range(3)])
+make('blobSplit',-9.5,[mixd((squelch(.45,37+k),1,0),(osc(curve(.4,(0,260),(.3,1100+100*k),(1,300)),fm=1.2)*env(.4,.004,.16),.8,0),(boing(.4,240+40*k,14,.4),.6,.08),(thud(.2,95),.7,0)) for k in range(3)])
+def snap(k): return mixd((band(hiss(.05),1400,6000)*env(.05,.0008,.009),1,0),(raw('Percussion/Claves1_Hit_v2*',k,1.7,s=.12),.9,.002))
+make('greaserSnap',-13,[mixd((snap(k),1,0),(snap(k+1),.9,.2)) for k in range(3)])
+make('shake',-13,[mixd((osc(curve(.4,(0,300),(1,1250+100*k)),fm=.5)*env(.4,.02,.2),.8,0),(slosh(.35,500,1900,700),1,0),(giggle(.35,260,660+k),.5,.05)) for k in range(3)])
+make('comb',-10.5,[mixd((sweep(hiss(.22),curve(.22,(0,1400),(.4,6200),(1,2200)),3)*env(.22,.01,.08),1,0),(ticks(.16,90,2700,670+k),.8,0)) for k in range(3)])
+def scratch(k): s=.42; t=T(s); return band(hiss(s),500,4200)*np.abs(np.sin(tau*(5+k)*t))**.6*env(s,.01,.3)+.6*osc(300+520*np.sin(tau*(5+k)*t),fm=1.4)*env(s,.01,.25)
+make('jukeWarn',-11,[mixd((scratch(k),1,0),(raw(M+'metal_hit*',k+3,.8,s=.3),.4,0)) for k in range(3)])
+make('jukeBeat',-6.5,[plate(tape(mixd((thud(.8,46,5),1.3,0),(osc(curve(.6,(0,110),(1,52)),'square',fm=1.2)*env(.6,.003,.25),.8,0),(twang(.7,82,80,seed=680+k),.8,0),(raw(M+'metal_hit*',k,.45,s=.7),.5,0)),.11,.4,.6),.25) for k in range(2)],duck=.55)
+make('jukeDisc',-10.5,[mixd((twang(.7,220*2**(k/6),210*2**(k/6),seed=690+k),1,0),(sweep(hiss(.5),curve(.5,(0,700),(1,3000)),4)*np.abs(np.sin(tau*13*T(.5)))*env(.5,.02,.25),.8,0)) for k in range(3)])
+make('jukeDie',-6.5,[plate(mixd(*[(twang(1.3,f,f*.5,.4,seed=700+i),.7,.05*i) for i,f in enumerate((82,123,165,247,330))],(raw(M+'glass_break*',k,.7,s=.9),1,0),(rubble(8,.8,seed=71+k),.8,.05),(thud(.6,55,4),1,0)),.3) for k in range(2)],duck=.5)
+make('glorp',-17,[mixd((osc(curve(.2,(0,240+50*k),(1,480+60*k)),fm=.9)*env(.2,.005,.07),1,0),(drops(.18,2,710+k,300,800),.6,.03)) for k in range(4)])
+make('dessertCrouch',-11,[mixd((gulp(.8,k),1,0),(osc(curve(.9,(0,60),(1,130)),'square',fm=1.6)*env(.9,.1,.5),.7,0)) for k in range(2)])
+make('dessertJump',-8.5,[mixd((boing(1.,95,6,.6),1,0),(osc(curve(.9,(0,180),(1,1100+120*k)),fm=.8)*env(.9,.02,.5),.7,0),(squelch(.4,50+k),.7,0)) for k in range(2)])
+make('dessertLand',-5,[plate(tape(mixd((thud(1.,38,5),1.4,0),(squelch(.8,53+k),1.1,0),(low(hiss(.7),500)*env(.7,.004,.2),.9,0),(raw(M+'cymb_gong*',0,.6,s=1.),.4,0),(drops(.9,18,720+k,300,1700),.6,.15)),.12,.35,.5),.2) for k in range(3)],duck=.45)
+make('dessertGurgle',-9,[mixd((bellow(1.,75+10*k,120,730+k),.8,0),(drops(1.1,24,735+k,180,700),1,0)) for k in range(2)])
+make('dessertSpit',-7.5,[mixd(*[(osc(curve(.25,(0,240+60*i),(.3,900),(1,300)),fm=1.3)*env(.25,.003,.1),.9,.09*i) for i in range(5)],(thud(.3,80),.8,0),(squelch(.6,56+k),.8,0)) for k in range(2)],duck=.7)
+make('dessertFrozen',-5.5,[plate(mixd((chill(5),1,0),(thud(.8,48,5),1.1,.04),(osc(curve(1.1,(0,900),(1,110)),fm=1.5)*env(1.1,.004,.6),.7,.02),(raw(M+'cymb_gong*',0,1.8,s=1.2),.5,.02)),.35)],duck=.4)
+make('dessertHit',-11,[mixd((china(.35,6,740+k),1,0),(raw(M+'metal_hit*',k+2,1.6,s=.2),.5,0),(thud(.15,120),.7,0)) for k in range(4)])
+make('dessertThaw',-6.5,[plate(mixd((boing(1.1,120,8,.6),1,0),(china(.9,14,750+k),.8,0),(squelch(.8,60+k),1,.03),(thud(.5,60,4),1,0)),.25) for k in range(2)],duck=.55)
+def bubbling(): s=3.2; return loop(mixd((np.pad(drops(s-.5,16,760,130,520),(0,int(.5*SR)))[:int(s*SR)],1,0),(low(hiss(s),240),.35,0)),.35)
+make('bubble',-27,[bubbling()],is_loop=True)
+def bopper():                                          # the same three chords, through a wall, for ever
+    b=60/132; s=b*8; x=np.zeros(int(s*SR)+SR); 
+    for i in range(16):
+        f=[110,110,87.3,98][i//4]; y=twang(.4,f*(2 if i%2 else 1),f*(2 if i%2 else 1),seed=770+i%4)*.7; a=int(i*b/2*SR); x[a:a+len(y)]+=y[:len(x)-a]
+        if i%4==2: n=band(hiss(.12),900,5000)*env(.12,.001,.03); x[a:a+len(n)]+=n*.8
+    return loop(band(ring(x[:int(s*SR)],1.)*0+x[:int(s*SR)],220,2600),.05)
+make('bopper',-22,[bopper()],is_loop=True)
+
 def loudness(x):                                      # loudest 60 ms, heard the way an ear hears it: mids count, rumble does not
     y=high(x,320,1)+band(x,1200,5000,1)*.6; k=int(.06*SR); return 10*np.log10(np.convolve(y**2,np.ones(k)/k,'valid').max()+1e-12) if len(y)>k else -60
 if __name__=='__main__':

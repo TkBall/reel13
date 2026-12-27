@@ -130,3 +130,26 @@ export function actBrayne(f: Figure, t: number, stride: number, mood: 'walk' | '
   for (const [n, s] of [['L', 1], ['R', -1]] as const) { f.set('eye' + n, b.clone().multiply(down ? euler(Math.sin(t * 9 + s) * .5, Math.cos(t * 9 + s) * .5) : euler(.05, Math.sin(t * 1.1) * .18))); const up = mood === 'cast' || mood === 'mark' ? -.55 : down ? .9 : Math.sin(t * 1.9 + s) * .14; f.set('arm' + n, at(0, 0, s * (down ? -.5 : .08))); f.set('elbow' + n, at(up + (run ? .9 : 0), s * Math.sin(t * 1.3 + s) * .15, 0)); f.set('hand' + n, at(up + Math.sin(t * (down ? 14 : 4) + s) * (down ? .5 : .25), 0, 0)); }
   [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([s, q], i) => { const p = (stride + (i === 0 || i === 3 ? 0 : .5)) * 6.28, lift = down ? 0 : Math.max(0, Math.sin(p)), swing = down ? 0 : Math.cos(p) * (run ? .5 : .3); f.set('leg' + i, B.clone().multiply(euler(0, swing * s, s * (lift * .5 + (down ? .45 : mood === 'mark' ? .15 : 0))))); f.set('shin' + i, euler(swing * .5, 0, s * (down ? .38 : lift * .25)));void q; });
 }
+
+// ---------- Reel 6 ----------
+/** Everything it feels, it feels by changing shape. */
+export function actBlob(f: Figure, t: number, seed: number, mood: 'ooze' | 'gather' | 'air', vy: number) {
+  const w = Math.sin(t * 5 + seed), y = mood === 'gather' ? .62 + Math.sin(t * 40) * .02 : mood === 'air' ? Math.min(1.35, 1.05 + Math.abs(vy) * .045) : 1 + w * .045, x = 1 / Math.sqrt(y); f.set('body', euler(0, 0, 0)); f.bone.body.scale.set(x, y, x);
+  const lag = euler(mood === 'air' ? -vy * .035 : Math.sin(t * 5 + seed - .8) * .06, 0, Math.sin(t * 3.4 + seed) * .08); f.set('top', lag); f.set('hat', lag.clone().multiply(euler(mood === 'air' ? -.2 : 0, 0, Math.sin(t * 3.4 + seed - .9) * .1))); f.set('jaw', euler(mood === 'gather' ? -.1 : mood === 'air' ? .45 : Math.max(0, Math.sin(t * 3 + seed)) * .25));
+  for (const [n, s] of [['L', 1], ['R', -1]] as const) f.set('eye' + n, lag.clone().multiply(euler(Math.sin(t * 1.3 + seed * s) * .2, Math.sin(t * .9 + s) * .3)));
+}
+/** Nothing bothers him. He has practised. */
+export function actGreaser(f: Figure, t: number, stride: number, speed: number, mood: 'cool' | 'snap' | 'comb', seed: number) {
+  walk(f, { ...still, t, fwd: Math.min(3, speed), stride, arms: mood === 'snap' ? 'raise' : mood === 'comb' ? 'aim' : 'hips', lean: mood === 'comb' ? .16 : mood === 'snap' ? -.12 : -.06, look: Math.sin(t * .8 + seed) * .15, nod: mood === 'cool' ? Math.sin(t * 6.5 + seed) * .07 : -.1 });
+  f.set('quiff', f.world('head').clone().multiply(euler(Math.sin(t * 6.5 + seed - .8) * .08 + (mood === 'comb' ? .2 : 0), 0, Math.sin(t * 3 + seed) * .05)));
+}
+export function actJukebox(f: Figure, t: number, stride: number, mood: 'walk' | 'pick' | 'bass', seed: number) {
+  const beat = Math.abs(Math.sin(t * 6.5 + seed)), bass = mood === 'bass', B = euler(mood === 'pick' ? -.12 : 0, 0, Math.sin(stride * 6.28) * .12 + (bass ? Math.sin(t * 40) * .03 : 0)); f.set('body', B, V3(0, bass ? -.05 : beat * .03, 0)); f.bone.body.scale.set(1 + (bass ? .08 : beat * .015), 1 - (bass ? .1 : beat * .02), 1); f.set('top', B);
+  f.set('jaw', B.clone().multiply(euler(bass ? .5 : mood === 'pick' ? .65 : beat * .2))); for (const [n, s] of [['L', 1], ['R', -1]] as const) { f.set('eye' + n, B.clone().multiply(euler(0, 0, -s * t * (mood === 'walk' ? 3.4 : 11)))); f.set('arm' + n, B.clone().multiply(euler(mood === 'pick' ? -1.1 : bass ? -.5 : Math.sin(t * 6.5 + s) * .2, 0, s * (bass ? .7 : .1 + beat * .08)))); f.set('foot' + n, euler(Math.sin(stride * 6.28 + (s > 0 ? 0 : Math.PI)) * .3)); }
+}
+/** The boss, in every consistency. melt: 0 whole, 1 a puddle. */
+export function actDessert(f: Figure, t: number, mood: 'sit' | 'crouch' | 'up' | 'down' | 'land' | 'gurgle' | 'frozen' | 'wobble', hit: boolean, melt: number) {
+  const ice = mood === 'frozen', T = ice ? 0 : t, big = mood === 'wobble' ? 2.6 : 1; let y = mood === 'crouch' ? .7 + Math.sin(t * 34) * .015 : mood === 'up' ? 1.22 : mood === 'down' ? 1.1 : mood === 'land' ? .66 : mood === 'gurgle' ? 1.08 + Math.sin(t * 24) * .04 : 1 + Math.sin(T * 4) * .025 * big; y *= 1 - melt * .86; const x = (1 / Math.sqrt(Math.max(.4, y))) * (1 + melt * .25);
+  f.set('body', euler(0)); f.bone.body.scale.set(x, y, x); const k = ice ? 0 : big * .05, m = euler(Math.sin(T * 4 - .7) * k + (mood === 'gurgle' ? -.16 : mood === 'crouch' ? .08 : 0), 0, Math.sin(T * 3.1) * k), top = m.clone().multiply(euler(Math.sin(T * 4 - 1.4) * k * 1.3, 0, Math.sin(T * 3.1 - .8) * k * 1.4)); f.set('mid', m); f.set('top', top); f.set('cherry', top.clone().multiply(euler(Math.sin(T * 4 - 2) * k * 2, 0, Math.sin(T * 3.1 - 1.4) * k * 2)));
+  f.set('jaw', euler(ice ? .3 : mood === 'gurgle' || mood === 'wobble' ? .55 : mood === 'up' || mood === 'down' ? .5 : hit ? .3 : Math.max(0, Math.sin(T * 2.6)) * .22)); for (const [n, s] of [['L', 1], ['R', -1]] as const) { f.set('eye' + n, m.clone().multiply(euler(ice ? 0 : Math.sin(T * 1.7) * .12, ice ? 0 : Math.sin(T * 1.1) * .25 + (mood === 'wobble' ? s * Math.sin(t * 12) * .6 : 0)))); f.set('arm' + n, m.clone().multiply(euler(ice ? -.3 : mood === 'gurgle' ? -.5 : mood === 'up' ? -.8 : mood === 'crouch' ? .3 : Math.sin(T * 2.4 + s) * .2, 0, s * (mood === 'up' || mood === 'down' ? .5 : Math.sin(T * 2.4) * .12)))); }
+}

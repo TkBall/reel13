@@ -5,16 +5,19 @@ import * as two from './maple';
 import * as three from './nevada';
 import * as four from './lagoon';
 import * as five from './castle';
+import * as six from './diner';
 import { factory } from '../sets/factory';
 import { maple } from '../sets/maple';
 import { nevada } from '../sets/nevada';
 import { lagoon } from '../sets/lagoon';
 import { castle } from '../sets/castle';
+import { diner } from '../sets/diner';
 import { foremanStage } from '../bosses/foremanStage';
 import { mothershipStage } from '../bosses/mothershipStage';
 import { queenStage } from '../bosses/queenStage';
 import { gilbertStage } from '../bosses/gilbertStage';
 import { brayneStage } from '../bosses/brayneStage';
+import { dessertStage } from '../bosses/dessertStage';
 
 const stagehands: Reel = {
   title: ['Attack of the', 'Stagehands!'], tagline: 'They work for scale. They kill for overtime.', scenes: one.levels(), cast: ['stagehand', 'trolley', 'drone', 'foreman'], cues: ['bay', 'line', 'line', 'foreman'], set: factory, stage: foremanStage,
@@ -101,4 +104,21 @@ const gothic: Reel = {
     : stars >= 3 ? { head: 'Picture has brains, also legs, also elbows', body: `A first-rate shocker. ${dead === 0 ? 'Everybody got out whole, which is more than the butler can say' : `${dead} of the crew ${dead === 1 ? 'has' : 'have'} been reused, and we wish the new butler well`}.` }
     : { head: 'Critic stitched up', body: 'We were promised electricity. What we got was a leading player being electrocuted, again and again, by a lamp they had switched on themselves.' },
 };
-export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic];
+const ooze: Reel = {
+  title: ['It Oozed', 'at Midnight!'], tagline: 'It has no bones! It has no brain! IT HAS YOUR ORDER!', scenes: six.levels(), cast: ['blob', 'greaser', 'jukebox', 'dessert'], cues: ['diner', 'diner', 'drivein', 'dessert'], set: diner, stage: dessertStage,
+  boss: 'The Big Dessert', useLever: '', last: [['dessert', 'Blub… tell the chef… I was… set to be… SO much… more…']],
+  taunts: { 2: [['dessert', 'BLUB! Who ordered the SECOND SPOON?']], 3: [['dessert', 'No doggy bags! NO SURVIVORS! Everybody finishes their PLATE!']] },
+  splash: { tall: 'diner-tall', wide: 'diner-wide', alt: 'A mountain of living dessert looms over a neon diner while {full} runs across a frozen puddle' },
+  panels: [
+    { art: 'starlite', caption: 'THE STARLITE DINER, 11:58 p.m. Tuesday’s special has been on the counter since Tuesday.', speech: '', sting: 'panel1' },
+    { art: 'cool', caption: 'The local youth have gone soft. Then runny.', speech: 'Like, dig it, daddy-o. We’re FORTY PER CENT CREAM.', sting: 'panel2' },
+    { art: 'secondhelping', caption: '', speech: 'Blub. We are… the SWEET course. YOU are the starter.', sting: 'zorvane' },
+    { art: 'service', caption: '', starring: true, speech: { jet: 'Cheque, please. And a parachute.', rosa: 'I have fought men with less spine. Only two. But still.', arjun: 'It’s a colloid with AMBITION. That is also what they called my uncle.', chip: 'Nobody told me it was dinner THEATRE!' }, sting: 'panel2' },
+  ],
+  photo: { art: 'leftovers', alt: '{full} and the rescued crew in front of what is left of the Big Dessert' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'Pudding beaten, critics whipped', body: 'All ten of the crew got out before the bill came. It is the first picture we have seen that is improved by being served cold.' }
+    : r.crew === 0 ? { head: 'Ten diners now part of the menu', body: 'Our star was asked if anyone else would be joining. Ten people were. They have joined the custard.' }
+    : stars >= 3 ? { head: 'A wobbly picture that sets nicely', body: `Rich, sticky and a little hard to swallow. ${dead === 0 ? 'Everybody left alive, and nobody left a tip' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still in the fridge, under “Tuesday”`}.` }
+    : { head: 'Lead dissolves in own picture', body: 'We were told the ooze could not be reasoned with. Neither, on this evidence, can a leading player who keeps walking into it.' },
+};
+export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze];
