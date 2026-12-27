@@ -11,8 +11,8 @@ const midway: SceneDef = {
     'WWWWWWWWWWWWWWWWWWWW', 'Wffffffwffffffwwwwww', 'Wffffffwffffffwwwwww', 'WffffffGffffffwwwwww', 'WffffffGf.........rw', 'Wffffffwfffrrrrrrrrr', 'WwwwwwwwwGGrrrrrrrrr', 'Wssssssssssssssswwww', 'Wssssssssssssssw.rww', 'Wsssssssssssssww.rrw', 'Wsssssssssssssww.rrw', 'Wsssssssssssssww.rrw', 'Wssssssssssss....rrw', 'Wssssssssssssssrrrrw', 'Wsssssssssssssss....'],
   things: [
     '....................', '...D........C.......', '.....b...b..........', '....................', '.C..................', '........G...........', '....................',
-    '....................', '.H........q.........', '...........K........', '....................', '.....b..............', '....................', '.C............B.....', '...S................'],
-  props: [P('ticket', 1.8, 12.4, .4), P('striker', 5.5, 7.7), P('stall', 12.2, 7.5), P('bulbs', 1.5, 7.6), P('bulbs', 13.4, 13.5), P('duck', 8.4, 13.6), P('bear', 14.4, 14.2, -.6), P('barrel', 1.6, 5.4), P('hoop', 9.4, 1.8), P('bulbs', 13.4, 1.6)],
+    '....................', '.H........q.........', '...........K........', '....................', '.....b..............', '....................', '.C........B.........', '...S................'],
+  props: [P('ticket', 1.8, 12.4, .4), P('striker', 5.5, 7.7), P('stall', 12.2, 7.5), P('bulbs', 1.5, 7.6), P('bulbs', 5.6, 13.5), P('duck', 8.4, 13.6), P('bear', 11.4, 14.4, -.3), P('barrel', 1.6, 5.4), P('hoop', 9.4, 1.8), P('bulbs', 13.4, 1.6)],
   opening: [['zorvane', 'A FUNFAIR! I had them remove the fun. It was load-bearing. Everything is now just FAIR.'], ['vivian', 'Shoot the stars to open the shutters. If you can’t see a star, find a mirror that can. Yellow handles turn.'], ['hero', { jet: 'Trick shots? Sugar, I invented a few.', rosa: 'I will punch around a corner. Watch me.', arjun: 'Angle of incidence equals angle of reflection. Finally, MY genre.', chip: 'Is that ME in there? I look TERRIFIC!' }]],
 };
 const mirrors: SceneDef = {
@@ -22,7 +22,7 @@ const mirrors: SceneDef = {
   things: [
     '......................', '...............D......', '...................C..', '................q.....', '......................', '......................', '......................', '..C.................C.',
     '......................', '.....q................', '................b.....', '....................H.', '......b...............', '.......C..............', '..S...B...............'],
-  props: [P('bulbs', 1.5, 12.5), P('stall', 4.4, 7.5, 0, 0xc0407a), P('barrel', 8.4, 13.4), P('bear', 1.6, 9.5, .8), P('bulbs', 21.4, 6.6), P('teacup', 14.7, 6.8), P('hoop', 20.6, 1.8), P('bulbs', 14.5, 3.4)],
+  props: [P('bulbs', 1.5, 12.5), P('stall', 4.4, 7.5, 0, 0xc0407a), P('barrel', 8.4, 13.4), P('bear', 1.6, 9.5, .8), P('bulbs', 20.6, 7.6), P('teacup', 14.7, 6.8), P('hoop', 20.6, 1.8), P('bulbs', 14.5, 3.4)],
   opening: [['vivian', 'That one goes round two corners. And mind the waxworks: their bullets bounce as well as yours do.'], ['zorvane', 'You see? SEVEN of you, and still nobody I would hire.']],
 };
 const carousel: SceneDef = {
@@ -32,13 +32,13 @@ const carousel: SceneDef = {
   things: [
     '......................', '..................D...', '......................', '.C...........C........', '.....h................', '......................', '......................', '..................b...',
     '.............q........', '..................h...', '......................', '..S....B..............', '......................', '....................C.', '.................H....'],
-  props: [P('bulbs', 1.5, 10.6), P('bulbs', 8.4, 3.6), P('duck', 8.3, 11.3), P('striker', 13.6, 3.7), P('teacup', 12.6, 11.2), P('bulbs', 21.4, 13.4), P('stall', 20.6, 1.5, 0, 0x4fae3a), P('bear', 17.4, 13.6, .3)],
+  props: [P('bulbs', 1.5, 10.6), P('bulbs', 8.4, 3.6), P('duck', 8.3, 11.3), P('striker', 13.6, 3.7), P('teacup', 12.6, 11.2), P('bulbs', 20.6, 12.4), P('stall', 20.6, 1.5, 0, 0x4fae3a), P('bear', 17.4, 13.6, .3)],
   opening: [['vivian', 'Two stars, one mirror. You’ll have to turn it in between.'], ['hero', { jet: 'I never did like the horses that go up AND down.', rosa: 'I have ridden worse. He was a tag partner.', arjun: 'I’m going to be sick, geometrically.', chip: 'Again! AGAIN! Oh, it’s trying to kill us. Again!' }]],
 };
 const ring: SceneDef = {
   ...bare, name: 'Mr. Grin', boss: () => new Grin(), hall: { mirrors: [{ c: 3, r: 3, slant: '/' }, { c: 11, r: 3, slant: '\\' }, { c: 3, r: 9, slant: '\\' }, { c: 11, r: 9, slant: '/' }], lamps: [], gates: [] },
   ground: Array.from({ length: RING.d }, (_, r) => r === 0 || r === RING.d - 1 ? '.sssssssssssss.' : 'sssssssssssssss'), things: Array.from({ length: RING.d }, (_, r) => r === 11 ? '.S.............' : r === 0 ? '.......H.......' : r === 12 ? '.......G.......' : '...............'),
-  props: [P('bulbs', .7, 1.6), P('bulbs', 14.3, 1.6), P('barrel', .8, 11.2), P('bear', 14.2, 11.2, -.6)],
+  props: [P('bulbs', 1.5, 2.4), P('bulbs', 13.5, 2.4), P('barrel', .8, 11.2), P('bear', 14.2, 11.2, -.6)],
   opening: [['grin', 'Roll up, roll up! Guess the weight of the STAR! …Humphrey says “not for long”.'], ['vivian', 'It’s the little one doing the talking. The big one just catches bullets. Go round him: use the mirrors!']],
 };
 export const scenes = [midway, mirrors, carousel, ring];
