@@ -1,10 +1,11 @@
 // The rules of the game. Knows nothing about drawing, sound or buttons.
 import { DIRS, type Belt, type Escalator, type FoeKind, type Level, type Lift, type Saucer, type Plug } from './level';
-import { FOES } from './foes';
+import { FOES, provoke } from './foes';
 import { Sand } from './sand';
 import { DEEP, Tide } from './tide';
 import { Storm } from './storm';
 import { Ooze } from './ooze';
+import { Herd } from './herd';
 import { HEROES, type HeroName } from './heroes';
 import { tuning } from './tuning';
 
@@ -22,7 +23,7 @@ export interface Hero extends Point {
   who: HeroName; /** Seconds left of a charge or roll, and its speed. */ dash: number; dashX: number; dashZ: number; /** Seconds until the trick is ready again. */ rest: number; /** One trick per jump. */ fresh: boolean; jab: number;
 }
 export interface Foe extends Point {
-  kind: FoeKind; fx: number; fz: number; hp: number; timer: number; warn: number; flash: number; wander: number; vy: number; charging: boolean; asleep: boolean; air: boolean; /** Seconds left of seeing stars. */ dazed: number; /** Seconds left of being untouchable, thanks to a brain. */ guard: number; /** How fast a hop is carrying it along. */ leap: number; /** Seconds left as a statue. */ ice: number; /** How much of it there is. Only blobs come in sizes. */ size: number; /** Seconds left of having far too much electricity in it. */ charge: number; /** Floating: the height it will be dropped back to. */ drop: number | null;
+  kind: FoeKind; fx: number; fz: number; hp: number; timer: number; warn: number; flash: number; wander: number; vy: number; charging: boolean; asleep: boolean; air: boolean; /** Seconds left of seeing stars. */ dazed: number; /** Seconds left of being untouchable, thanks to a brain. */ guard: number; /** Where it lives. */ hx: number; hz: number; /** How fast a hop is carrying it along. */ leap: number; /** Seconds left as a statue. */ ice: number; /** How much of it there is. Only blobs come in sizes. */ size: number; /** Seconds left of having far too much electricity in it. */ charge: number; /** Floating: the height it will be dropped back to. */ drop: number | null;
   path?: { ax: number; az: number; bx: number; bz: number; floor: number }; to: 1 | 0;
 }
 export interface Shot extends Point { vx: number; vy: number; vz: number; life: number; enemy: boolean; power: number; size: number; kind: 'bolt' | 'fist' | 'slug' | 'spit' | 'thought' | 'disc' }
@@ -53,7 +54,8 @@ export type EventName = 'jump' | 'land' | 'shoot' | 'robotShoot' | 'hit' | 'boom
   | 'crack' | 'cavein' | 'refill' | 'dynamite' | 'gust' | 'chitter' | 'lunge' | 'burst' | 'squish' | 'stingWarn' | 'lob' | 'acid' | 'poof' | 'queenRoar' | 'queenRun' | 'queenStuck' | 'queenHit' | 'queenWall' | 'queenSpit'
   | 'valve' | 'gurgle' | 'gillLeap' | 'flop' | 'splut' | 'lilyOpen' | 'snap' | 'wriggle' | 'pop' | 'gilCall' | 'gilLunge' | 'gilBeached' | 'gilHit' | 'gilSpit' | 'gilWave' | 'gilBack'
   | 'coilTurn' | 'power' | 'gateOpen' | 'shock' | 'stormWarn' | 'alive' | 'stitchWarn' | 'stitchSlam' | 'unstitch' | 'batWake' | 'batDive' | 'brainWarn' | 'thought' | 'shatter' | 'brayneMark' | 'brayneCharge' | 'brayneVolley' | 'brayneCall' | 'brayneStorm' | 'strike' | 'brayneShort' | 'brayneHit' | 'brayneRise'
-  | 'freeze' | 'canFull' | 'thaw' | 'eaten' | 'gloop' | 'iceSmash' | 'blobHop' | 'blobSplit' | 'greaserSnap' | 'shake' | 'comb' | 'jukeWarn' | 'jukeBeat' | 'jukeDisc' | 'jukeDie' | 'glorp' | 'dessertCrouch' | 'dessertJump' | 'dessertLand' | 'dessertGurgle' | 'dessertSpit' | 'dessertFrozen' | 'dessertHit' | 'dessertThaw';
+  | 'freeze' | 'canFull' | 'thaw' | 'eaten' | 'gloop' | 'iceSmash' | 'blobHop' | 'blobSplit' | 'greaserSnap' | 'shake' | 'comb' | 'jukeWarn' | 'jukeBeat' | 'jukeDisc' | 'jukeDie' | 'glorp' | 'dessertCrouch' | 'dessertJump' | 'dessertLand' | 'dessertGurgle' | 'dessertSpit' | 'dessertFrozen' | 'dessertHit' | 'dessertThaw'
+  | 'barrierCrack' | 'barrierSmash' | 'snort' | 'stampede' | 'tankBonk' | 'raptorCall' | 'raptorPounce' | 'pteroWarn' | 'pteroDive' | 'reginaDown' | 'reginaWind' | 'reginaRoar' | 'reginaMark' | 'reginaLunge' | 'reginaSweep' | 'reginaRise' | 'reginaHit';
 export interface GameEvent extends Point { name: EventName; n: number }
 
 export const STEP = 0.3;
@@ -70,7 +72,7 @@ export class Game {
   door = { open: 0, wanted: false, leaving: 0 };
   /** Lightning, drawn for a moment and then gone. */ arcs: { pts: Point[]; t: number }[] = [];
   /** Chip's stunt double. Everything that can aim aims at this. */ lure: (Point & { life: number; flash: number }) | null = null;
-  sand!: Sand; tide: Tide | null = null; storm: Storm | null = null; ooze: Ooze | null = null; lobs: Lob[] = []; /** Levers whose rocks have gone. */ private blown = new Set<number>(); /** Seconds to the next gust, and to its tumbleweeds. */ wind = { next: 5, weeds: -1 };
+  sand!: Sand; tide: Tide | null = null; storm: Storm | null = null; ooze: Ooze | null = null; herd: Herd | null = null; lobs: Lob[] = []; /** Levers whose rocks have gone. */ private blown = new Set<number>(); /** Seconds to the next gust, and to its tumbleweeds. */ wind = { next: 5, weeds: -1 };
   boss: Boss | null = null; events: GameEvent[] = []; take = 1; time = 0; won = false; score = 0;
 
   constructor(readonly level: Level, readonly cast: HeroName[], private guns: number[] = [1, 1]) { this.reset(); }
@@ -82,7 +84,7 @@ export class Game {
     this.foes = [];
     for (const f of level.foes) { const q = this.addFoe(f.kind, at(f), 1 + f.n * 0.4, f.n * 2); q.asleep = f.asleep; q.size = f.size; if (f.kind === 'blob') q.hp = f.size * 2; }
     for (const [i, p] of level.def.drones.entries()) this.addFoe('drone', { x: p.ax + 0.5, y: p.floor + DRONE_UP, z: p.az + 0.5 }, 1 + i * 0.4, i * 2).path = p;
-    this.tide = level.def.water && new Tide(level.def.water); this.storm = level.def.storm && new Storm(level.def.storm, level.heights); this.ooze = level.def.ooze && new Ooze(level.def.ooze, level); this.sand = new Sand(level, level.def.boss !== null); this.lobs = []; this.blown.clear(); this.wind = { next: 5, weeds: -1 };
+    this.tide = level.def.water && new Tide(level.def.water); this.storm = level.def.storm && new Storm(level.def.storm, level.heights); this.ooze = level.def.ooze && new Ooze(level.def.ooze, level); this.herd = level.def.herd && new Herd(level.def.herd); this.sand = new Sand(level, level.def.boss !== null); this.lobs = []; this.blown.clear(); this.wind = { next: 5, weeds: -1 };
     this.crew = level.crew.map(c => ({ ...below(c), free: false }));
     const pick = (kind: Pickup['kind']) => (c: { c: number; r: number }) => ({ ...below(c), kind, taken: false });
     this.pickups = [...level.gems.map(pick('gem')), ...level.snacks.map(pick('snack')), ...level.bombs.map(pick('bomb'))];
@@ -96,7 +98,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   }
 
   addFoe(kind: FoeKind, p: Point, timer: number, wander: number): Foe {
-    const f: Foe = { x: p.x, y: p.y, z: p.z, kind, fx: 0, fz: 1, hp: FOES[kind].hp, timer, warn: 0, flash: 0, wander, vy: 0, charging: false, asleep: false, air: false, dazed: 0, guard: 0, charge: 0, ice: 0, size: 1, leap: 0, drop: null, to: 1 };
+    const f: Foe = { x: p.x, y: p.y, z: p.z, kind, fx: 0, fz: 1, hp: FOES[kind].hp, timer, warn: 0, flash: 0, wander, vy: 0, charging: false, asleep: false, air: false, dazed: 0, guard: 0, charge: 0, ice: 0, size: 1, leap: 0, hx: p.x, hz: p.z, drop: null, to: 1 };
     this.foes.push(f); return f;
   }
   private makeHero(i: number): Hero {
@@ -121,7 +123,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     const deck = this.boss?.floor(x, z, y); if (deck !== null && deck !== undefined) return deck;
     const c = Math.floor(x), r = Math.floor(z), ramp = this.rampAt(c, r);
     const d = this.level.door; if (d && this.inDoorway(c, r)) { const y = this.level.heights[d.r][d.c]; return this.door.open > 0.75 || this.door.leaving > 0 ? y : y + 3; }
-    const wired = this.storm?.surface(c, r); if (wired !== undefined) return wired; const goo = this.ooze?.surface(c, r); if (goo !== undefined) return goo;
+    const wired = this.storm?.surface(c, r); if (wired !== undefined) return wired; const goo = this.ooze?.surface(c, r); if (goo !== undefined) return goo; const smashed = this.herd?.surface(c, r); if (smashed !== undefined) return smashed;
     if (ramp) { const d = ramp.def; return d.base + (d.top - d.base) * ramp.rise * (1 - (z - d.r) / d.len); }
     const lift = this.liftAt(c, r); if (lift) return lift.y;
     const flat = this.flats.find(f => f.up && f.c === c && f.r === r); if (flat) return flat.y + FLAT_H;
@@ -388,7 +390,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
 
   // ---------- Monsters ----------
   damage(f: Foe, n: number) {
-    if (f.hp <= 0) return; if (f.guard > 0) { this.emit('clang', { x: f.x, y: f.y + 0.3, z: f.z }); return; }
+    if (f.hp <= 0) return; if (f.kind === 'tank') { this.emit('clang', { x: f.x, y: f.y + 0.3, z: f.z }); const h = this.standing().sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0]; if (h && !f.charging && !f.air && f.warn <= 0) provoke(this, f, h); return; } if (f.guard > 0) { this.emit('clang', { x: f.x, y: f.y + 0.3, z: f.z }); return; }
     if (f.ice > 0) n *= 3;   // brittle
     f.hp -= n; f.flash = 0.12;
     const p = { x: f.x, y: f.y + 0.6, z: f.z }, k = FOES[f.kind];

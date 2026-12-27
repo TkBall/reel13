@@ -2,6 +2,7 @@
 import { LIGHT, STEP, type EventName, type Foe, type Game, type Hero, type Point, type Shot } from './sim';
 import type { FoeKind } from './level';
 import { tuning } from './tuning';
+import { herdOf } from './herd';
 const ROBOT_SHOT = 5.5;
 /** tall: how high up a shot still hits. flies: it is hit around its middle, not above its feet. dies: the noise it makes. */
 interface Nature { hp: number; tall: number; score: number; flies?: boolean; dies: EventName; armoured?: (f: Foe, s: Shot) => boolean; move: (g: Game, f: Foe, dt: number) => void }
@@ -274,6 +275,46 @@ function jukebox(g: Game, f: Foe, dt: number) {
   if (t.near > 2) slosh(g, f, f.fx * 1.15, f.fz * 1.15, dt); g.touch(f, 0.75);
 }
 
+// ---------- Reel 7 ----------
+const THUNDER = 9;
+/** Which way a herd runs: straight at you, along whichever axis is longer. */
+export function provoke(g: Game, f: Foe, h: Point) { const dx = h.x - f.x, dz = h.z - f.z, along = Math.abs(dx) >= Math.abs(dz); for (const q of herdOf(g, f)) if (!q.charging && !q.air && q.warn <= 0) { q.fx = along ? Math.sign(dx) || 1 : 0; q.fz = along ? 0 : Math.sign(dz) || 1; q.warn = 0.85; } g.emit('snort', f); }
+/** A club-tailed tank. Grazes at home. Stand in front of it, or shoot it, and the whole herd comes, through anything that gives. air: on its way home, or seeing stars. */
+function tank(g: Game, f: Foe, dt: number) {
+  const step = (x: number, z: number) => g.plain(f.x + x, f.z + z, f.y);
+  if (f.charging) {
+    const ahead = 0.55, nx = f.x + f.fx * ahead, nz = f.z + f.fz * ahead, side = [-0.25, 0.25].map(k => [nx - f.fz * k, nz + f.fx * k] as const), wall = side.find(([x, z]) => g.surface(x, z, f.y) > f.y + STEP), stop = (daze: number) => { f.charging = false; f.air = true; f.timer = daze; };
+    if (wall) { const hit = g.herd ? g.herd.ram(g, wall[0], wall[1]) : 'wall'; if (hit !== 'gone') { stop(1.6); if (hit === 'wall') g.emit('tankBonk', f); return; } }
+    else if (side.some(([x, z]) => g.surface(x, z, f.y) < f.y - STEP)) { stop(0.8); return; }   // never over the edge
+    f.x += f.fx * THUNDER * dt; f.z += f.fz * THUNDER * dt; g.touch(f, 0.85);
+    for (const q of g.foes) if (q.kind !== 'tank' && q.hp > 0 && Math.abs(q.y - f.y) < 0.6 && Math.hypot(q.x - f.x, q.z - f.z) < 0.9) g.damage(q, 9);
+    return;
+  }
+  if (f.air) {   // plods home the way it came
+    if (f.timer > 0) return; const dx = f.hx - f.x, dz = f.hz - f.z, l = Math.hypot(dx, dz); if (l < 0.08) { f.x = f.hx; f.z = f.hz; f.air = false; f.timer = 0.6; return; }
+    f.fx = dx / l; f.fz = dz / l; const v = Math.min(l, 2.6 * dt); if (step(f.fx * v, 0)) f.x += f.fx * v; if (step(0, f.fz * v)) f.z += f.fz * v; g.touch(f, 0.8); return;
+  }
+  if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) { f.charging = true; g.emit('stampede', f); } g.touch(f, 0.8); return; }
+  if (Math.hypot(f.hx - f.x, f.hz - f.z) > 0.1) { f.air = true; f.timer = 0.4; return; }   // moved while it was seeing stars
+  const t = g.target(f, 5.5); if (t && f.timer <= 0 && Math.abs(t.hero.y - f.y) < 0.8 && Math.min(Math.abs(t.hero.x - f.x), Math.abs(t.hero.z - f.z)) < 0.7) provoke(g, f, t.hero); g.touch(f, 0.8);
+}
+/** Hunts in twos and threes. One keeps your attention while another goes round behind. */
+function raptor(g: Game, f: Foe, dt: number) {
+  if (f.air) { const nx = f.x + f.fx * f.leap * dt, nz = f.z + f.fz * f.leap * dt; if (!g.blocked(nx, f.z, f.y)) f.x = nx; if (!g.blocked(f.x, nz, f.y)) f.z = nz; const floor = g.groundAt(f.x, f.z, f.y); f.vy -= GRAVITY * dt; f.y += f.vy * dt; if (f.vy < 0 && f.y <= floor) { f.y = floor; f.vy = 0; f.air = false; f.timer = 1.3; } else if (f.y < -5) { f.hp = 0; g.emit('plunge', { x: f.x, y: 0, z: f.z }); } g.touch(f, 0.6); return; }
+  const t = g.target(f, 9.5); if (f.warn > 0) { f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn <= 0) { f.air = true; f.vy = 6.2; f.leap = Math.min(7.5, ((t?.near ?? 2) + 0.3) / (2 * f.vy / GRAVITY)); g.emit('raptorPounce', f); } return; }
+  if (!t) { f.wander += dt * 0.7; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); const v = 0.9 * dt; if (g.plain(f.x + f.fx * v, f.z, f.y)) f.x += f.fx * v; if (g.plain(f.x, f.z + f.fz * v, f.y)) f.z += f.fz * v; return; }
+  const pack = g.foes.filter(q => q.kind === 'raptor' && Math.hypot(q.x - t.hero.x, q.z - t.hero.z) < 9), n = pack.indexOf(f), lead = pack[0], a = lead ? Math.atan2(lead.z - t.hero.z, lead.x - t.hero.x) : 0, want = a + [0, 2.5, -2.5, 1.3][Math.max(0, n) % 4], gx = t.hero.x + Math.cos(want) * 3, gz = t.hero.z + Math.sin(want) * 3;
+  face(f, t.hero, t.near); if (t.near < 3.9 && f.timer <= 0 && !pack.some(q => q !== f && (q.warn > 0 || q.air))) { f.warn = 0.45; g.emit('raptorCall', f); return; }   // one at a time. They have manners
+  const x = n === 0 ? f.fx * Math.max(-1, Math.min(1, t.near - 3)) : gx - f.x, z = n === 0 ? f.fz * Math.max(-1, Math.min(1, t.near - 3)) : gz - f.z, l = Math.max(1, Math.hypot(x, z)), v = 3.3 * dt; if (g.plain(f.x + x / l * v, f.z, f.y)) f.x += x / l * v; if (g.plain(f.x, f.z + z / l * v, f.y)) f.z += z / l * v; g.touch(f, 0.55);
+}
+/** Circles high, squawks, drops its lunch on you. The lunch is a rock. */
+function ptero(g: Game, f: Foe, dt: number) {
+  const t = g.target({ ...f, y: f.y - 1.6 }, 10); f.wander += dt; const glide = (x: number, z: number) => { if (g.surface(f.x + x * dt, f.z, f.y) < f.y) f.x += x * dt; if (g.surface(f.x, f.z + z * dt, f.y) < f.y) f.z += z * dt; };
+  if (f.warn > 0) { f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn <= 0 && t) { f.timer = 2.9; g.emit('pteroDive', f); const p = t.hero, floor = g.groundAt(p.x, p.z, p.y); g.lob({ x: f.x, y: f.y, z: f.z }, { x: p.x, y: floor > -1 ? floor : p.y, z: p.z }, 0.95); } return; }
+  if (!t) { glide(Math.cos(f.wander * 0.6) * 1.4, Math.sin(f.wander * 0.6) * 1.4); return; } face(f, t.hero, t.near); if (f.timer <= 0) { f.warn = 0.55; g.emit('pteroWarn', f); return; }
+  const pull = Math.max(-2, Math.min(2, (t.near - 3.6) * 1.6)); glide(f.fx * pull - f.fz * 1.9, f.fz * pull + f.fx * 1.9); f.y += Math.max(-2, Math.min(2, (t.hero.y + 1.7 - f.y) * 3)) * dt;
+}
+
 export const FOES: Record<FoeKind, Nature> = {
   robot: { hp: 3, tall: 1.4, score: 100, dies: 'boom', move: robot },
   trolley: { hp: 2, tall: 1.1, score: 150, dies: 'boom', move: trolley },
@@ -292,5 +333,8 @@ export const FOES: Record<FoeKind, Nature> = {
   blob: { hp: 6, tall: 1.2, score: 60, dies: 'blobSplit', move: blob },
   greaser: { hp: 3, tall: 1.4, score: 200, dies: 'splat', move: greaser },
   jukebox: { hp: 9, tall: 1.6, score: 350, dies: 'jukeDie', move: jukebox },
+  raptor: { hp: 3, tall: 1.2, score: 150, dies: 'splat', move: raptor },
+  ptero: { hp: 2, tall: 0.6, score: 200, flies: true, dies: 'splat', move: ptero },
+  tank: { hp: 99, tall: 1.2, score: 0, dies: 'boom', move: tank },
   scout: { hp: 2, tall: 0.6, score: 150, flies: true, dies: 'boom', move: scout },
 };

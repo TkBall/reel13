@@ -8,7 +8,7 @@ const legend: Legend = {
   '.': { h: -Infinity, kind: 'nothing' }, f: { h: 0, kind: 'checks' }, t: { h: 0, kind: 'tiles' }, a: { h: 0, kind: 'tarmac' }, W: { h: 5, kind: 'back' }, w: { h: 2.4, kind: 'wall' }, l: { h: 2.5, kind: 'counter' }, v: { h: 2.5, kind: 'shelf' }, e: { h: 1, kind: 'step' }, B: { h: 0, kind: 'belt' }, k: { h: 1, kind: 'car' }, R: { h: 3, kind: 'booth' },
   p: { h: 0, kind: 'ooze' }, b: { h: 0, kind: 'bulge' }, c: { h: 0, kind: 'creep' },
 };
-const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, levers: {}, legend };
+const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, herd: null, levers: {}, legend };
 const stool = (x: number, z: number): Prop => ({ kind: 'stool', x, y: 0, z }), booth = (x: number, z: number, turn = 0): Prop => ({ kind: 'seat', x, y: 0, z, turn }), car = (x: number, z: number, color: number, turn = 0): Prop => ({ kind: 'car', x, y: 0, z, color, turn });
 
 const diner: SceneDef = {

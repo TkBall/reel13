@@ -5,7 +5,7 @@ import { Foreman } from '../bosses/foreman';
 // THINGS: S start, D door, R stagehand, T tea trolley, C crew, G gun gem, H popcorn, B bomb, K boom mic, F painted flat, 1-9 levers.
 const legend: Legend = { '.': { h: -Infinity, kind: 'nothing' }, 0: { h: 0, kind: 'floor' }, 1: { h: 1, kind: 'floor' }, 2: { h: 2, kind: 'floor' }, 3: { h: 3, kind: 'wall' }, 4: { h: 4, kind: 'floor' }, 5: { h: 5, kind: 'wall' } };
 const loadingBay: SceneDef = {
-  name: 'The Loading Bay', boss: null, legend, props: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null,
+  name: 'The Loading Bay', boss: null, legend, props: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null,
   ground: [
     '333333333333......',
     '322222222222......',
@@ -51,7 +51,7 @@ const loadingBay: SceneDef = {
 };
 
 const assemblyLine: SceneDef = {
-  name: 'The Assembly Line', boss: null, legend, props: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null,
+  name: 'The Assembly Line', boss: null, legend, props: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null,
   ground: [
     '55555555555.........',
     '54444444444.........',
@@ -103,7 +103,7 @@ const assemblyLine: SceneDef = {
 };
 
 const paintShop: SceneDef = {
-  name: 'The Paint Shop', boss: null, legend, props: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null,
+  name: 'The Paint Shop', boss: null, legend, props: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null,
   ground: [
     '55555555555.....55555.',
     '544444444444444444445.',
@@ -156,7 +156,7 @@ const paintShop: SceneDef = {
 };
 
 const foreman: SceneDef = {
-  name: 'The Foreman', boss: () => new Foreman(), legend, props: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null,
+  name: 'The Foreman', boss: () => new Foreman(), legend, props: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null,
   ground: ['55555555555555', ...Array.from({ length: 3 }, () => '50000333300000'), ...Array.from({ length: 9 }, () => '50000000000000')],
   things: [
     '..............', '..............', '..............', '..............', '..............', '..............', '..H.........G.',
