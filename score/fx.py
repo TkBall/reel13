@@ -431,6 +431,34 @@ make('managerTag',-8.5,[mixd((thud(.35,75+8*k),1.3,0),(band(hiss(.18),500,5000)*
 make('managerBell',-7.5,[plate(mixd((chime([2349,2349],.17),1.3,0),(klok(1,1.3),.5,0),(klok(2,1.3),.5,.17)),.25)],duck=.8)
 make('managerHit',-11,[mixd((low(hiss(.16),1500)*env(.16,.001,.04),1,0),(thud(.16,150+15*k),1,0),(squelch(.12,k),.4,.02)) for k in range(4)])
 
+# ---------- Reel 10: the Moon ----------
+def bloop(s,a,b,wob=9): t=T(s); return osc(curve(s,(0,a),(1,b))*(1+.05*np.sin(tau*wob*t)),fm=.7,ratio=1.5)*env(s,.01,s*.5)
+def spring_up(s,f,k): return mixd((boing(s,f*(1+.1*k),14,.45),1,0),(bloop(s*.8,f*.8,f*2.6),.5,.02))
+def lips(s,seed): t=T(s); return dirt(mixd((osc(curve(s,(0,95),(.5,70),(1,120)),'square',fm=1.6)*(np.sin(tau*31*t)>-.3),1,0),(band(hiss(s),200,900)*(np.sin(tau*31*t)>0),.7,0)),1.7)*env(s,.03,s*.8)
+make('button',-7.5,[plate(mixd((thud(.3,85),1.2,0),(raw(M+'metal_hit*',7,.8,s=.4),.8,.01),(chime([784,1175],.09),.9,.1)),.2)],duck=.7)
+make('airlock',-7,[plate(mixd((sweep(hiss(1.1),curve(1.1,(0,6500),(.3,3200),(1,700)),1.5)*env(1.1,.01,.5),1.1,0),(raw(M+'metal_hit*',2,.5,s=.8),1,.75),(thud(.5,55),1,.75),(bloop(.5,220,440),.4,.1)),.25)],duck=.7)
+make('web',-10.5,[mixd((squelch(.24,k+3),1,0),(twang(.4,340+60*k,210,.03,1300+k),.6,.03)) for k in range(3)])
+make('spiderHiss',-10,[mixd((sweep(hiss(.55),curve(.55,(0,3000),(.5,6500),(1,3500)),2)*(.55+.45*np.sign(np.sin(tau*24*T(.55))))*env(.55,.05,.3),1,0),(ticks(.5,26,2600+300*k,1310+k),.8,0)) for k in range(3)])
+make('spiderLeap',-9.5,[tape(mixd((spring_up(.7,260,k),1,0),(giggle(.45,620,1320+k,1.2),.4,.1)),.12,.3,.5) for k in range(3)])
+make('spiderLand',-13,[mixd(*[(klok(i+k,.7+.1*i),.8,i*.025) for i in range(8)],(thud(.16,120),.9,.02)) for k in range(3)])
+make('trooperAim',-11.5,[mixd((klok(1,1.2),.7,0),(klok(2,1.5),.7,.07),(bloop(.45,300+30*k,900+60*k,17),1,.12)) for k in range(3)])
+make('trooperShoot',-8.5,[tape(mixd((sweep(hiss(.25),curve(.25,(0,7000),(1,600)),3)*env(.25,.002,.08),1,0),(osc(curve(.35,(0,1900),(1,160)),fm=1.3)*env(.35,.002,.14),1.1,0),(bellow(.4,260+30*k,150,1330+k),.7,.12)),.1,.28,.5) for k in range(3)])
+make('helmetPop',-7.5,[mixd((glass(.5,16,1340+k),1,0),(thud(.12,260,3),1,0),(balloonrub(.75,1100,240,1343+k)*np.linspace(1,.2,int(.75*SR)),.7,.06)) for k in range(3)])
+make('craterPucker',-9,[mixd((lips(.5,k),1,0),(balloonrub(.45,140,330,1350+k),.5,.05)) for k in range(2)])
+make('craterSpit',-6,[plate(mixd((thud(.4,70,4),1.4,0),(sweep(hiss(.6),curve(.6,(0,400),(.25,5200),(1,1200)),1.8)*env(.6,.01,.18),1.1,0),(spring_up(.9,180,k),.9,.04),(squelch(.2,9+k),.7,0)),.2) for k in range(2)],duck=.6)
+make('craterGrumble',-10,[tape(mixd((bellow(.6,85,60,1360),1,0),(lips(.4,3),.6,.1)),.13,.3,.5)])
+make('craterRock',-9.5,[mixd((bellow(.4,120+15*k,190,1365+k),1,0),(rubble(5,.4,.7,1.3,1368+k),.4,.05)) for k in range(3)])
+make('moonRock',-8.5,[mixd((thud(.35,90+10*k),1.3,0),(klok(k,.55),1,0),(rubble(7,.45,.8,1.6,1372+k),.55,.02)) for k in range(3)])
+make('seleniaRaise',-8.5,[tape(mixd((haha(4,430,1380),1,0),*[(klok(i,.8+.12*i),.7,i*.07) for i in range(8)]),.13,.3,.5)])
+make('seleniaJab',-8,[mixd((thud(.35,68+7*k),1.4,0),(klok(k,.6),1,0),(band(hiss(.12),500,3800)*env(.12,.0008,.025),.8,0)) for k in range(4)])
+make('seleniaSpin',-8.5,[tape(mixd((osc(curve(1.,(0,260),(1,980))*(1+.09*np.sin(tau*np.cumsum(np.linspace(5,15,SR))/SR)),fm=.8)*env(1.,.1,.7),1,0),(sweep(hiss(1.),curve(1.,(0,500),(1,4200)),2)*env(1.,.4,.4),.7,0)),.12,.3,.5)])
+make('seleniaRing',-6.5,[plate(mixd((thud(.6,52,3),1.5,0),(sweep(hiss(.9),curve(.9,(0,3800),(1,300)),1.8)*env(.9,.01,.35),1,0),(pipes(.6,[196,233,277])*env(.6,.01,.2),.5,0)),.25)],duck=.7)
+make('seleniaWeave',-10,[mixd(*[(klok(i%4,1.9+.2*(i%2)),.8,i*.055) for i in range(14)],(twang(.6,520,260,.03,1390),.6,.1))])
+make('seleniaCall',-8,[plate(mixd((shriek(.7,1395,1250),.8,0),(ticks(.7,30,2300,1396),.6,.1)),.25)],duck=.8)
+make('seleniaSkirt',-15,[mixd((band(hiss(.16),900,5200)*env(.16,.01,.05),1,0),(thud(.1,200),.4,0)) for k in range(3)])
+make('seleniaHit',-10.5,[mixd((low(hiss(.15),1800)*env(.15,.001,.04),1,0),(thud(.15,170+15*k),1,0),(shriek(.18,1400+k,900+90*k),.35,.01)) for k in range(4)])
+make('seleniaRise',-9.5,[mixd((bloop(.8,180,520,7),.8,0),*[(klok(i,1.+.1*i),.7,.1+i*.06) for i in range(6)])])
+
 def loudness(x):                                      # loudest 60 ms, heard the way an ear hears it: mids count, rumble does not
     y=high(x,320,1)+band(x,1200,5000,1)*.6; k=int(.06*SR); return 10*np.log10(np.convolve(y**2,np.ones(k)/k,'valid').max()+1e-12) if len(y)>k else -60
 if __name__=='__main__':

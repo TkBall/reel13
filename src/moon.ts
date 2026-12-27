@@ -6,8 +6,9 @@ export const MOON = { gravity: 12, jump: 2.6, steer: 3.5, /** What firing withou
 export const MOUTH = 0.85, SPIT = 10.3, WEB = 1.05, WEB_TIME = 5;
 export class Moon {
   readonly buttons: (Point & { id: number; on: boolean })[]; readonly gates: { def: MoonDef['gates'][number]; on: boolean; k: number }[]; webs: (Point & { t: number })[] = [];
-  constructor(def: MoonDef, heights: number[][]) { this.buttons = def.buttons.map(b => ({ id: b.id, on: false, x: b.c + 0.5, y: heights[b.r][b.c], z: b.r + 0.5 })); this.gates = def.gates.map(g => ({ def: g, on: false, k: 0 })); }
-  surface(c: number, r: number): number | undefined { const g = this.gates.find(q => c >= q.def.c && c < q.def.c + q.def.w && r >= q.def.r && r < q.def.r + q.def.d); return g && g.k === 1 ? 0 : undefined; }
+  constructor(def: MoonDef, heights: number[][], private kinds: string[][]) { this.buttons = def.buttons.map(b => ({ id: b.id, on: false, x: b.c + 0.5, y: heights[b.r][b.c], z: b.r + 0.5 })); this.gates = def.gates.map(g => ({ def: g, on: false, k: 0 })); }
+  /** Past the edge of the map the fence carries on, or everybody would simply jump round the end of it. */
+  surface(c: number, r: number): number | undefined { const R = Math.max(0, Math.min(this.kinds.length - 1, r)), K = Math.max(0, Math.min(this.kinds[0].length - 1, c)); if ((R !== r || K !== c) && this.kinds[R][K] === 'fence') return 9; const g = this.gates.find(q => c >= q.def.c && c < q.def.c + q.def.w && r >= q.def.r && r < q.def.r + q.def.d); return g && g.k === 1 ? 0 : undefined; }
   /** Every action, Mr. Newton, has you going backwards off a ledge. */
   static kick(h: Hero, dx: number, dz: number, rate: number) { const l = Math.hypot(dx, dz) || 1, v = MOON.kick / rate; h.vx -= dx / l * v; h.vz -= dz / l * v; }
   /** The same goes for whoever you hit. */

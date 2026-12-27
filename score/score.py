@@ -611,6 +611,56 @@ def floor_manager():                                   # A habanera for a man wh
     for i in range(8): ch=['E4 G4 A#4 C#5','F4 G#4 B4 D5','F#4 A4 C5 D#5','G4 A#4 C#5 E5','G#4 B4 D5 F5','A4 C5 D#5 F#5','A#4 C#5 E5 G5','B4 D5 F5 G#5'][i]; b=28+i; v=.7+i*.07; c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(tps,b,f'[{ch}]>:.75 [{ch}]:.25 [{ch}]:.5 r:.5 [{ch}]>:.75 [{ch}]:.25 [{ch}]:.5 r:.5',v,-.2); c.part(tbs,b,f'[{ch}]>:1.5 r:.5 [{ch}]>:1.5 r:.5',v,.3,up=-12); c.part(roll,b,'E3:4',.3+i*.08); c.part(hn,b,f'[{ch}]:4',v*.8,-.35,up=-12); c.part(th,b,f'{ch.split()[-1]}:4',.7,up=12)
     hit(c,crashm,28,[0]); hit(c,crashm,32,[0]); swell(c,36,0); return c
 
+def the_moon():                                        # Very little gravity, a good deal of theremin
+    c=Cue(120,30); CH=['D4 F#4 A4 E5','E4 G#4 B4 D5','G4 B4 D5 F#5','F4 A4 C5 E5']; LO=['D2','E2','G2','F2']
+    M='A4:1.5 D5:.5 E5>:2 | F#5:1 E5:.5 D5:.5 G#5>:2 | F#5:1.5 E5:.5 D5:1 B4:1 | C5:1 E5:1 A5>:2 | D6>:2 C#6:.5 B5:.5 A5:1 | G#5:1.5 F#5:.5 E5:1 B4:1 | D5:1.5 E5:.5 F#5:1 B5:1 | A5>:3 r:1'
+    def drift(b,n,v=1.,band=False):
+        for i in range(n):
+            ch=CH[i%4]; a=ch.split(); c.part(harp,b+i,' '.join(f'{x}:.5' for x in a+a[::-1]),.75*v,.4,up=0); c.part(cbp,b+i,f'{LO[i%4]}:1.5 {LO[i%4]}:.5 {LO[i%4]}:2',1.2*v,.45,up=12); c.part(vtr,b+i,f'[{ch}]:4',.45*v,-.4); hit(c,wood,b+i,[0,1.5,3],.5*v,.5); hit(c,tam,b+i,[0],.12) if i%4==0 else None
+            if band: hit(c,snl,b+i,[1,2.5,3],.5*v,-.15); hit(c,bd,b+i,[0,1.5,2],.7*v); c.part(hn,b+i,f'[{ch}]:4',.65*v,-.35,up=-12); c.part(tu,b+i,f'{LO[i%4]}:1.2 r:.3 {LO[i%4]}:.5 {LO[i%4]}:1.5 r:.5',.9*v,.4)
+    c.part(gl,0,'E6:.5 r:.5 B6:.5 r:.5 F#6:.5 r:1.5 | r:1 A6:.5 r:.5 E6:.5 r:.5 D6:.5 r:.5',1.5,.4); c.part(vtr,0,'[D5 E5 A5]:8',.5,-.4); c.gliss(harp,1,2,'D4','D7',2,{0,2,4,6,7,9,11}); hit(c,tam,0,[0],.5)
+    drift(2,8,.85); c.part(th,2,M,.95); c.part(fl,2,M,.35,.3,up=12); c.part(xy,5,'r:2 A6:.25 E6:.25 C6:.25 A5:.25 r:1',.7,.6); c.part(xy,9,'r:3 A5:.25 C6:.25 E6:.25 A6:.25',.7,.6)
+    # Something with a moustache is marching about
+    P='D4>:.5 r:.25 D4:.25 F#4:.5 A4:.5 D5>:1 r:1'
+    for i in range(6): b=10+i; k=[0,2,0,2,5,3][i]; c.part(tp,b,P,.95,-.2,up=k); c.part(tb,b,'D3>:.5 r:.5 A3:.5 r:.5 D3>:.5 r:.5 A3:.5 r:.5',1.,.3,up=k); c.part(tu,b,'D2>:.5 r:.5 A2:.5 r:.5 D2>:.5 r:.5 A2:.5 r:.5',1.,.4,up=k+12); hit(c,snl,b,[0,.75,1,1.5,2,2.75,3,3.25,3.5,3.75],.8,-.15); hit(c,bd,b,[0,1,2,3],.7); c.part(pic,b,'r:2 A5:.25 B5:.25 A5:.25 F#5:.25 D5>:1',.55,.3,up=k)
+    c.part(th,14,'D6:4 Eb6:4',.8); c.part(bns,15,'r:2 A2>:.5 Ab2>:.5 G2>:1',1.2,.2); swell(c,16,0,.8)
+    hit(c,crash,16,[0]); drift(16,8,1.05,True); [c.part(i,16,M,v,p_,up=u) for i,u,v,p_ in ((vln,12,1.1,-.45),(th,0,.75,0),(hn,0,.9,-.4),(gl,12,.5,.4))]
+    for i in range(6): b=24+i; c.part(vlt,b,'[D4 E4 G#4 A#4]:4',.6+.08*i,-.1,up=i); c.part(vcp,b,'D2:.5 r:.5 D2:.5 D2:.5 r:.5 D2:.5 r:1',1.1,.4,up=i+12); c.part(xy,b,'E6:.25 D6:.25 G#5:.25 r:.25 E6:.25 D6:.25 G#5:.25 r:2.25',.8,.6 if i%2 else -.6,up=i); hit(c,wood,b,[0,.5,1.25,2,2.5,3.25],.6,.5); c.part(roll,b,'E3:4',.25+.1*i)
+    c.part(th,24,'G#5:4 A5:4 Bb5:4 B5:4 C6:4 C#6:3 r:1',.9); c.part(tbs,28,'[D3 G#3]>:4 [Eb3 A3]>:4',1.1,.3); swell(c,30,0,.8); return c
+
+def silk_works():                                      # A tarantella, as danced by the tarantula
+    c=Cue(180,60,3); CH=['A3 C4 E4']*2+['D4 F4 A4']+['A3 C4 E4']+['E4 G#4 B4']*2+['A3 C4 E4']*2; LO=['A2','A2','D3','A2','E2','E2','A2','A2']
+    T='E5>:1 F5:.5 E5:.5 D#5:.5 E5:.5 | C6>:1 B5:.5 A5:.5 G#5:.5 A5:.5 | F5>:1 G5:.5 F5:.5 E5:.5 D5:.5 | E5>:2 A4:1 | B4>:1 C5:.5 D5:.5 E5:.5 F5:.5 | G#5>:1 F5:.5 E5:.5 D5:.5 B4:.5 | C5:.5 D5:.5 E5:.5 F5:.5 G#5:.5 B5:.5 | A5>:2 r:1'
+    def reel(b,n,v=1.,k=0,big=False):
+        for i in range(n):
+            q=i%8; c.part(cbp,b+i,f'{LO[q]}:1 r:2',1.2*v,.45,up=k); c.part(vpz,b+i,f'r:1 [{CH[q]}]:.5 r:.5 [{CH[q]}]:.5 r:.5',.9*v,-.3,up=k); hit(c,wood,b+i,[0,1,1.5,2,2.5],.45*v,.5); hit(c,snl,b+i,[0,1,2,2.5] if big else [1,2],.55*v,-.15)
+            if big: hit(c,bd,b+i,[0],.9*v); c.part(tu,b+i,f'{LO[q]}:.8 r:2.2',.9*v,.4,up=k); c.part(hn,b+i,f'r:1 [{CH[q]}]:.5 r:.5 [{CH[q]}]:.5 r:.5',.75*v,-.35,up=k)
+    c.part(vcp,0,'A2:.5 r:1 A2:.5 r:1 | A2:.5 r:1 E2:.5 r:1 | A2:.5 r:1 A2:.5 r:1 | A2:.5 r:1 E2:.5 r:1',1.3,.4,up=12); c.part(xy,1,'r:1 E6:.25 F6:.25 E6:.25 D#6:.25 E6:1 | r:3 | r:1 A5:.25 C6:.25 E6:.25 G#6:.25 A6:1',.9,.6); hit(c,wood,0,[0,1.5],.8)
+    reel(4,16,.85); c.part(cl,4,T,1.1,-.2); c.part(gl,12,T,.7,.4,up=0); c.part(cl,12,T,.8,-.2); c.part(bn,12,T,.7,.2,up=-24)
+    for i in range(12): b=20+i; k=i//4; c.part(vtr,b,'[A4 D#5 E5]:3',.7+.03*i,-.4,up=k); c.part(vcp,b,'A2:.5 A2:.5 r:.5 A2:.5 D#3:.5 E3:.5',1.1,.4,up=k); c.part(harp,b,'A5:.5 G#5:.5 E5:.5 D#5:.5 C5:.5 A4:.5' if i%2 else 'A4:.5 C5:.5 D#5:.5 E5:.5 G#5:.5 A5:.5',.8,.4,up=k); hit(c,wood,b,[0,.5,1.5,2,2.5],.6,.5)
+    c.part(th,20,'E5:6 F5:6 F#5:6 G5:6 G#5:6 A5:4 r:2',.85,up=12); c.part(ob,24,'r:1 E5:.5 F5:.5 D#5:1 | E5>:3 | r:1 F5:.5 F#5:.5 E5:1 | F5>:3',1.,.2)
+    c.part(tps,31,'[E4 G#4 B4 D5]>:.5 r:.5 [E4 G#4 B4 D5]>:.5 r:1.5',1.1,-.2); hit(c,crashm,31,[0]); swell(c,32,0,.8)
+    reel(32,16,1.05,0,True); [c.part(i,32,T+' | '+T,v,p_,up=u) for i,u,v,p_ in ((vln,12,1.1,-.45),(tp,0,.85,-.2),(xy,12,.6,.5))]; c.part(tb,40,'A3>:3 C4>:3 D4>:3 C4>:3 B3>:3 G#3>:3 E3>:3 A3>:2 r:1',1.,.3); hit(c,crash,32,[0]); hit(c,crashm,40,[0])
+    for i in range(12): b=48+i; c.part(vlt,b,'[E4 G#4 B4 F5]:3',.6+.05*i,-.1,up=i//2); c.part(vcs,b,'E3>:.5 F3:.5 E3:.5 D#3:.5 E3:.5 B2:.5',1.,.4,up=i//2); c.part(roll,b,'E3:3',.2+.06*i); hit(c,snl,b,[0,.5,1,1.5,2,2.5],.35+.05*i,-.15); hit(c,bd,b,[0],.8)
+    c.part(th,48,'B5:6 C6:6 C#6:6 D6:6 D#6:6 E6:5 r:1',.8); c.part(tbs,56,'[E3 B3]>:3 [F3 C4]>:3 [E3 B3]>:3 [D#3 A3]>:3',1.1,.3); swell(c,60,0,.9); return c
+
+def queen_selenia():                                   # May she have this waltz. It was not a question
+    c=Cue(198,66,3); CH=['Bb3 D4 G4','Bb3 D4 G4','C4 Eb4 G4','C4 Eb4 A4','A3 C4 F#4','A3 C4 D4','Bb3 D4 G4','Bb3 D4 G4','Eb4 G4 Bb4','Eb4 G4 Bb4','D4 F4 Bb4','D4 F4 Bb4','C4 Eb4 A4','C4 Eb4 F#4','A3 C4 F#4','D4 F#4 C5']; LO=['G2','D2','C3','G2','D3','A2','G2','D2','Eb3','Bb2','Bb2','F2','C3','A2','D3','D2']
+    T='D5>:3 G5>:2 A5:1 Bb5>:3 A5:1 G5:1 Eb5:1 F#5>:3 A5:1 G5:1 F#5:1 G5>:3 D5:2 r:1 Eb5>:3 Bb5>:2 C6:1 D6>:3 Bb5:1 A5:1 F5:1 Eb5:1 G5:1 C6:1 Bb5>:2 A5:1 F#5:1 G5:1 A5:1 D5>:2 r:1'
+    def waltz(b,n,v=1.,k=0,big=False):
+        for i in range(n):
+            q=i%16; ch=CH[q]; c.part(cbs,b+i,f'{LO[q]}>:1 r:2',1.25*v,.45,up=k); c.part(vlt,b+i,f'r:1 [{ch}]:.7 r:.3 [{ch}]:.7 r:.3',.85*v,-.1,up=k); c.part(tu,b+i,f'{LO[q]}>:.9 r:2.1',1.05*v,.4,up=k); hit(c,bd,b+i,[0],.95*v); hit(c,snl,b+i,[1,2],.6*v,-.15)
+            if big: c.part(hn,b+i,f'r:1 [{ch}]:.7 r:.3 [{ch}]:.7 r:.3',.95*v,-.35,up=k); hit(c,crashm,b+i,[0],.5*v) if i%4==0 else None; c.part(vcs,b+i,f'{LO[q]}>:1 r:2',1.1*v,.4,up=k+12)
+    hit(c,tam,0,[0]); hit(c,crash,0,[0]); c.part(tbs,0,'[G3 Bb3 C#4]>:3 [F#3 A3 C4]>:3 [G3 Bb3 C#4]>:5 r:1',1.3,.3); c.part(org,0,'[G3 Bb3 C#4 E4]:12',.7); c.part(roll,0,'E3:12',.8); c.gliss(harp,3,0,'D4','G6',3,{0,2,3,5,6,7,9,10})
+    waltz(4,16,.95); c.part(vln,4,T,1.1,-.45); c.part(cl,4,T,.6,.2,up=-12); c.part(fl,8,'r:1 D6:.5 Eb6:.5 D6:1 | r:6 | r:1 F6:.5 D6:.5 Bb5:1',.6,.3)
+    # The knitting
+    for i in range(12): b=20+i; k=[0,0,1,1,2,2,3,3,4,4,5,5][i]; c.part(xy,b,'G5:.5 Bb5:.5 C#6:.5 E6:.5 C#6:.5 Bb5:.5',.8,.5 if i%2 else -.5,up=k); c.part(vcp,b,'G2:1 C#3:.5 r:.5 G2:.5 r:.5',1.2,.4,up=k+12); c.part(vtr,b,'[G4 Bb4 C#5 E5]:3',.6+.04*i,-.4,up=k); hit(c,wood,b,[0,.5,1,2,2.5],.6,.5); hit(c,bd,b,[0],.7); c.part(tb,b,'[G3 C#4]>:.7 r:2.3',.9,.3,up=k)
+    c.part(th,20,'C#6:6 D6:6 D#6:6 E6:6 F6:6 F#6:5 r:1',.75); swell(c,32,0)
+    hit(c,crash,32,[0]); waltz(32,16,1.1,0,True); [c.part(i,32,T,v,p_,up=u) for i,u,v,p_ in ((vln,12,1.15,-.45),(tp,0,1.05,-.2),(hn,-12,1.,-.4),(gl,12,.6,.4),(pic,12,.3,.3))]; c.part(th,32,'D6:6 G6:6 F#6:6 G6:6 Bb6:6 D7:6 C7:6 A6:5 r:1',.4)
+    waltz(48,8,1.15,3,True); c.part(tp,48,' '.join(T.split()[:15]),1.1,-.2,up=3); c.part(tb,48,' '.join(T.split()[:15]),1.,.3,up=-9); c.part(vln,48,' '.join(T.split()[:15]),1.1,-.45,up=15); c.part(steam,48,' '.join(T.split()[:15]),.35,.2,up=15)
+    for i in range(10): b=56+i; ch=['F#4 A4 C5 Eb5','G4 Bb4 C#5 E5','G#4 B4 D5 F5','A4 C5 Eb5 F#5','Bb4 C#5 E5 G5'][i//2]; v=.7+i*.05; c.part(vtr,b,f'[{ch}]:3',v,-.4,up=12); c.part(tps,b,f'[{ch}]>:.7 r:.3 [{ch}]:.4 [{ch}]:.4 [{ch}]>:.7 r:.5',v,-.2); c.part(tbs,b,f'[{ch}]>:2.5 r:.5',v,.3,up=-12); c.part(roll,b,'E3:3',.3+i*.07); hit(c,bd,b,[0,1.5],.9); hit(c,snl,b,[0,.5,1,1.5,2,2.5],.4+.05*i,-.15)
+    c.part(th,56,'Eb6:6 E6:6 F6:6 F#6:6 G6:5 r:1',.8); hit(c,crashm,56,[0]); hit(c,crashm,62,[0]); swell(c,66,0); return c
+
 def runaway_wheel():                                   # The Midway again, at a speed the Midway was never tested at
     c=Cue(176,44); CH=['C4 Eb4 G4','C4 Eb4 G4','B3 F4 G4','C4 Eb4 G4','C4 F4 Ab4','C4 Eb4 G4','D4 F#4 C5','B3 F4 G4']; LO=['C3 G2','Eb3 G2','G2 D3','C3 G2','F2 C3','Eb3 C3','D3 Ab2','G2 B2']
     T='G5>:.5 F#5:.5 G5:.5 Ab5:.5 G5>:1 C5:1 | Eb5:.5 D5:.5 Eb5:.5 F5:.5 Eb5>:1 G4:1 | F5>:.5 E5:.5 F5:.5 Gb5:.5 F5:.5 D5:.5 B4:.5 Ab4:.5 | G4:.5 B4:.5 C5:.5 D5:.5 Eb5>:2 | Ab5>:.5 G5:.5 Ab5:.5 A5:.5 Ab5>:1 F5:1 | G5:.5 F#5:.5 G5:.5 Ab5:.5 G5>:1 Eb5:1 | D5:.5 Eb5:.5 E5:.5 F5:.5 F#5:.5 G5:.5 Ab5:.5 A5:.5 | B5>:1 G5:1 G5>:1 r:1'
@@ -652,7 +702,7 @@ def sting(kind):
         for ins,u,p in ((tbs,0,.3),(tps,12,-.2),(hn,0,-.4)): c.part(ins,0,f'[{ch}]>:{.6+i*.5}',v,p,up=u)
         c.part(vtr,0,f'[{ch}]:{1.2+i}',.8*v,-.4,up=24); c.part(tu,0,f'{["D2","Eb2","F2"][i]}>:{.8+i*.5}',v,.4); c.part(timp,0,'D3>:1',1.2); hit(c,bd,0,[0]); hit(c,crashm if i<2 else crash,0,[0],.9)
     return c
-CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,castle=castle_brayne,battlements=the_battlements,brayne=baroness_brayne,diner=starlite_diner,drivein=double_feature,dessert=big_dessert,valley=lost_valley,volcano=mount_overhead,regina=her_majesty,midway=the_midway,mirrors=hall_of_mirrors,grin=mister_grin,chase=the_chase,runaway=runaway_wheel,store=the_store,vault=fur_vault,manager=floor_manager,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
+CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,castle=castle_brayne,battlements=the_battlements,brayne=baroness_brayne,diner=starlite_diner,drivein=double_feature,dessert=big_dessert,valley=lost_valley,volcano=mount_overhead,regina=her_majesty,midway=the_midway,mirrors=hall_of_mirrors,grin=mister_grin,chase=the_chase,runaway=runaway_wheel,store=the_store,vault=fur_vault,manager=floor_manager,moon=the_moon,silk=silk_works,selenia=queen_selenia,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
 def save(name,x,kbps): sf.write(f'{name}.wav',x.T,SR); subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f'{name}.wav','-c:a','libmp3lame','-b:a',f'{kbps}k',f'{name}.mp3'],check=True)
 if __name__=='__main__':
     for n in sys.argv[1:] or [*CUES,*STINGS]:

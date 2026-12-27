@@ -9,6 +9,9 @@ import * as six from './diner';
 import * as seven from './valley';
 import * as eight from './carnival';
 import * as nine from './store';
+import * as ten from './moon';
+import { moon } from '../sets/moon';
+import { seleniaStage } from '../bosses/seleniaStage';
 import { factory } from '../sets/factory';
 import { maple } from '../sets/maple';
 import { nevada } from '../sets/nevada';
@@ -181,4 +184,21 @@ const shopping: Reel = {
     : stars >= 3 ? { head: 'Chills! Thrills! Haberdashery!', body: `A first-rate fright with ample parking. ${dead === 0 ? 'Everybody got out, and one of them kept the hat' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still waiting to be served`}.` }
     : { head: 'Star turns back on picture, audience does likewise', body: 'We understand that turning one’s back was the idea. Our lead turned it on everything, including the exit.' },
 };
-export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair, shopping];
+const lunacy: Reel = {
+  title: ['Spider-Queens', 'of the Moon!'], tagline: 'One small step… into a WEB!', scenes: ten.levels(), cast: ['spider', 'trooper', 'crater', 'selenia'], cues: ['moon', 'moon', 'silk', 'selenia'], set: moon, stage: seleniaStage,
+  boss: 'Queen Selenia', useLever: '', last: [['selenia', 'Not… the… HAIR…']],
+  taunts: { 2: [['selenia', 'Four hundred years to spin this gown! You would not know QUALITY if it wrapped you up and hung you in a larder!']], 3: [['selenia', 'Enough! No more hostess! I shall use ALL my elbows, and I shall NOT say excuse me!']] },
+  splash: { tall: 'moon-tall', wide: 'moon-wide', alt: 'A towering queen in a spider-web gown, standing on eight gloved arms, looms over a cardboard Moon while {full} fires backwards in mid-air' },
+  panels: [
+    { art: 'moonrise', caption: 'THE MOON! A quarter of a million miles away, and in places nearly an inch thick.', speech: '', sting: 'panel1' },
+    { art: 'platoon', caption: 'Zorvane’s crack troops were ordered to fire. That was the first mistake.', speech: '', sting: 'panel2' },
+    { art: 'hostess', caption: '', speech: 'Eight elbows, darling. And I put ALL of them on the table.', sting: 'zorvane' },
+    { art: 'recoil', caption: '', starring: true, speech: { jet: 'Backwards is just forwards with a better view!', rosa: 'I punch the past and arrive in the future!', arjun: 'For every action… wheeee! …an equal and OPPOSITE reaction!', chip: 'I’m doing my own stunts! Nobody ASKED me to!', eight: 'I am being let go. At speed. I shall want that in writing.' }, sting: 'panel2' },
+  ],
+  photo: { art: 'curtsy', alt: '{full} and the rescued crew beside Queen Selenia, who has tied herself in a bow' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'Moon is triumph, also cardboard', body: 'All ten of the crew came down safely, most of them eventually. This paper has never seen gravity used so sparingly, nor elbows so freely.' }
+    : r.crew === 0 ? { head: 'Ten crew remain in orbit', body: 'They wave each time they pass over Burbank. The studio asks that nobody wave back, as it only encourages them.' }
+    : stars >= 3 ? { head: 'Out of this world, and nearly off the set', body: `A soaring success with visible strings. ${dead === 0 ? 'Everybody came back down' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still coming down`}.` }
+    : { head: 'Star falls off Moon, repeatedly', body: 'We counted the falls until we ran out of paper. The spiders, by contrast, were on time and knew their lines.' },
+};
+export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair, shopping, lunacy];
