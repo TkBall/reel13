@@ -30,10 +30,10 @@ leaveRide(); scene = i; told.clear(); const l = reel.scenes[i]; game = new Game(
 function startReel(n: number, from: number, fresh = true) { reel = REELS[n]; if (fresh) guns = [1, 1]; total = { crew: 0, takes: 0, time: 0, score: 0 }; if (arrived(reel.cast)) { openScene(from); return; } $('waking').hidden = false; void loadCast(reel.cast).then(() => { $('waking').hidden = true; openScene(from); }); }
 /** The comic page, then scene one. */
 function present(n: number, fresh = true) { const r = REELS[n]; void loadCast(r.cast); document.body.classList.remove('playing'); cueUp('panel0', 'panel1', 'panel2', 'zorvane', 'cut', r.cues[0]); void playMusic('title'); recast(() => { warmPages(r); showComic(r, `Reel ${n + 1}`, () => startReel(n, 0, fresh)); }); }
-// ---------- The rocket sled ----------
+// ---------- The rocket bike ----------
 /** Chapter One comes after this reel. */ const CHASE_AFTER = 3;
 let ride: { rules: Chase; stage: ChaseStage; over: boolean } | null = null;
-const SLED_SHOUTS: Partial<Record<RideEvent, string>> = { sledFall: 'MIND THE GAP!', down: 'CUT!', win: 'CLEAN THROUGH!' };
+const BIKE_SHOUTS: Partial<Record<RideEvent, string>> = { bikeFall: 'MIND THE GAP!', down: 'CUT!', win: 'CLEAN THROUGH!' };
 function presentRide() { void loadCast(serial.cast); document.body.classList.remove('playing'); cueUp('panel0', 'panel1', 'zorvane', 'cut', serial.cue); void playMusic('title'); recast(() => { warmPages(serial); showComic(serial, serial.chapter, startRide); }); }
 function startRide() {
   if (!arrived(serial.cast)) { $('waking').hidden = false; void loadCast(serial.cast).then(() => { $('waking').hidden = true; startRide(); }); return; }
@@ -46,7 +46,7 @@ function rideOn(dt: number) {
   if (hold > 0) hold -= paused ? 0 : dt;
   else if (running && !paused) { owed += dt; if (owed >= DT) { const its = readIntents(rules.cast.length, () => ({ x: 0, z: -1 })); if (isTouch) its[0].fire = true; /* two thumbs: one steers, one jumps */ while (owed >= DT) { rules.step(DT, its); owed -= DT; } } }
   for (const n of rules.notes) {
-    if (n.name !== 'act') play(n.name, ...stage.hear(n), n.n || 1); stage.event(n); if (SLED_SHOUTS[n.name]) say(SLED_SHOUTS[n.name]!); if (n.name === 'down') void sting('cut'); if (n.name === 'act') { say(acts[n.n].name.toUpperCase() + '!'); talk(serial.lines[n.n]); } if (n.name === 'take') { sceneCard(serial.chapter, acts[rules.act].name, rules.take); talk(serial.again); hold = 1.1; } if (n.name === 'shipIn') talk(serial.ship); if (n.name === 'shipFlee') talk(serial.flee);
+    if (n.name !== 'act') play(n.name, ...stage.hear(n), n.n || 1); stage.event(n); if (BIKE_SHOUTS[n.name]) say(BIKE_SHOUTS[n.name]!); if (n.name === 'down') void sting('cut'); if (n.name === 'act') { say(acts[n.n].name.toUpperCase() + '!'); talk(serial.lines[n.n]); } if (n.name === 'take') { sceneCard(serial.chapter, acts[rules.act].name, rules.take); talk(serial.again); hold = 1.1; } if (n.name === 'shipIn') talk(serial.ship); if (n.name === 'shipFlee') talk(serial.flee);
     if (n.name === 'win' && !ride!.over) { ride!.over = true; running = false; void sting('clear'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showRidden({ hits: rules.hits, takes: rules.take, tickets: rules.tickets, of: items.filter(q => q.kind === 't' || q.kind === 'T').length, beaten: rules.ship?.hp === 0, time: rules.time, score: rules.score }, startRide, null); }, 2200); }
   }
   rules.notes.length = 0; const live = running && !paused && hold <= 0; hum('rocket', live ? 1 : 0); hum('burn', live && rules.boost > 0 ? 1 : 0); hum('rayHum', live && (rules.ship?.ray.on ?? 0) > 0 ? 1 : 0); if (!paused) { stage.draw(dt); drawRide(rules); }
@@ -58,7 +58,7 @@ function wrapScene() {
   total.crew += game.crew.filter(c => c.free).length; total.takes += game.take; total.time += game.time; total.score += game.score; guns = [game.heroes[0].gun, game.heroes[1]?.gun ?? 1]; running = false;
   void sting('clear');
   if (scene < reel.scenes.length - 1) { say('CUT! PRINT IT!'); setTimeout(() => openScene(scene + 1), 1100); return; }
-  const n = REELS.indexOf(reel); say('THAT’S A WRAP!'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showReview(reel, n + 1, total, () => startReel(n, 0), n === CHASE_AFTER ? { text: 'To the rocket sled!', go: () => presentRide() } : n + 1 < REELS.length ? { text: 'Next reel', go: () => present(n + 1, false) } : null); }, 3200);
+  const n = REELS.indexOf(reel); say('THAT’S A WRAP!'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showReview(reel, n + 1, total, () => startReel(n, 0), n === CHASE_AFTER ? { text: 'To the rocket bike!', go: () => presentRide() } : n + 1 < REELS.length ? { text: 'Next reel', go: () => present(n + 1, false) } : null); }, 3200);
 }
 function handleEvents() {
   for (const e of game.events) {
@@ -105,4 +105,4 @@ function frame(now: number) {
   if (!paused) { view.draw(dt); drawHud(game, reel, running ? total.crew : total.crew - game.crew.filter(c => c.free).length, running ? total.score : total.score - game.score); }
 }
 requestAnimationFrame(frame);
-if (location.hash === '#probe') Object.assign(window, { probe: { get game() { return game; }, open: startReel, wrap: wrapScene, view, cast: setCast, ride: startRide, get sled() { return ride; } } });
+if (location.hash === '#probe') Object.assign(window, { probe: { get game() { return game; }, open: startReel, wrap: wrapScene, view, cast: setCast, ride: startRide, get bike() { return ride; } } });

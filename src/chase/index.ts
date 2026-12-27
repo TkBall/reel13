@@ -6,8 +6,8 @@ import type { Reel, Review } from '../reel';
 export interface Ridden { hits: number; takes: number; tickets: number; of: number; beaten: boolean; time: number; score: number }
 interface Serial extends Pick<Reel, 'title' | 'tagline' | 'splash' | 'panels' | 'photo'> { chapter: string; cast: CastName[]; cue: Cue; lines: Line[][]; ship: Line[]; flee: Line[]; again: Line[]; review(stars: number, r: Ridden): Review }
 export const serial: Serial = {
-  chapter: 'Chapter 1', title: ['Flight of the', 'Rocket Sled!'], tagline: 'Ninety seconds! No brakes! Several cliffs!', cast: ['sled', 'skiff', 'flagship', 'zorvane', 'scout', 'stagehand'], cue: 'chase',
-  splash: { tall: 'sled-tall', wide: 'sled-wide', alt: '{full} rides a rocket sled down a road of film with Emperor Zorvane’s flagship close behind' },
+  chapter: 'Chapter 1', title: ['Flight of the', 'Rocket Bike!'], tagline: 'Ninety seconds! No brakes! Several cliffs!', cast: ['bike', 'skiff', 'flagship', 'zorvane', 'scout', 'stagehand'], cue: 'chase',
+  splash: { tall: 'bike-tall', wide: 'bike-wide', alt: '{full} rides a rocket bike down a road of film with Emperor Zorvane’s flagship close behind' },
   panels: [
     { art: 'garage', starring: true, caption: 'LAST TIME: four pictures down, nine to go, and the next set is ninety seconds away. Uphill.', speech: { jet: 'It’s a firework with handlebars. I’ll take it.', rosa: 'Does it have a horn? It has me. That will do.', arjun: 'I calculated the brakes out of the budget.', chip: 'I’ve got one of these! Mine takes a nickel!' }, sting: 'panel1' },
     { art: 'pursuit', caption: '', speech: 'After {her}! And somebody get this in FOCUS!', sting: 'zorvane' },

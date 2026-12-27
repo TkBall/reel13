@@ -98,25 +98,28 @@ export class Figure {
 const KNEE = new THREE.Vector3(0, 0, 1), ELBOW = new THREE.Vector3(0, 0, -1), V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 export interface Move {
   /** speed along and across the way the figure faces */ fwd: number; side: number; grounded: boolean; vy: number; t: number; stride: number; hover?: boolean; kick?: number;
-  arms: 'guns' | 'box' | 'projector' | 'pistol' | 'hips' | 'bound' | 'cheer' | 'brute' | 'aim' | 'raise' | 'rest'; lean?: number; look?: number; nod?: number; /** Which fist is out. */ jab?: number;
+  arms: 'guns' | 'box' | 'projector' | 'pistol' | 'hips' | 'bound' | 'cheer' | 'brute' | 'aim' | 'raise' | 'rest' | 'bars'; /** Astride the bike, whose middle is where the feet would otherwise stand. */ astride?: boolean; lean?: number; look?: number; nod?: number; /** Which fist is out. */ jab?: number;
 }
+/** Where the bike puts you: how far the hips move, and where hands and feet go. */
+const SEAT = { hips: V3(0, .24, -.3), hand: V3(.375, 1.33, .27), foot: V3(.27, .52, -.05) };
 /** Legs, hips, spine and arms for anything with two of each. big: scale of the stride and the stance. */
 export function walk(f: Figure, m: Move, big = 1) {
   const sp = Math.hypot(m.fwd, m.side), run = clamp(sp / 4.5, 0, 1), back = m.fwd < -.3 * Math.abs(m.side) - .2, way = sp > .3 ? Math.atan2(back ? -m.side : m.side, back ? -m.fwd : m.fwd) : 0, hips = clamp(way, -1.1, 1.1) * Math.min(1, sp), ph = m.stride * (back ? -1 : 1), breathe = Math.sin(m.t * 2.6) * .006 * (1 - run);
   const bob = m.grounded ? -.045 * run * Math.cos(ph * 12.566) - .035 * run - .012 : 0, lean = (m.lean ?? 0) + run * .2 * (back ? -.5 : 1) * Math.cos(hips), roll = Math.sin(ph * 6.283) * .07 * run;
-  const hq = euler(lean * .55, hips * .75 + Math.sin(ph * 6.283) * .16 * run, roll); f.set('hips', hq, V3(0, bob * big, 0));
+  const hq = euler(lean * .55, hips * .75 + Math.sin(ph * 6.283) * .16 * run, roll); const seat = m.astride ? SEAT.hips : V3(0, 0, 0); f.set('hips', hq, V3(0, bob * big, 0).add(seat));
   const chestUp = f.bone.spine ? (f.set('spine', euler(lean * .8, hips * .35, -roll * .5)), 'chest') : 'chest', twist = m.arms === 'guns' || m.arms === 'aim' || m.arms === 'projector' ? 0 : -Math.sin(ph * 6.283) * .22 * run;
   f.set(chestUp, euler(lean * (m.arms === 'guns' ? .75 : 1) + breathe * 2, twist, 0)); if (f.bone.neck) f.set('neck', euler(lean * .4)); f.set('head', euler((m.nod ?? 0) + (f.bone.neck ? -.02 : 0), m.look ?? 0, Math.sin(m.t * 1.3) * .02));
   for (const [n, s, o] of [['L', 1, 0], ['R', -1, .5]] as const) {
     const p = ((ph + o) % 1 + 1) % 1, home = f.homeOf('foot' + n), rest = V3(home.x, home.y, -.01), foot = rest.clone(); let pitch = 0;
-    if (!m.grounded) { const up = m.vy > 0; foot.set(s * .1 * big, (up ? (s > 0 ? .42 : .2) : (s > 0 ? .22 : .12)) * big, (up ? (s > 0 ? .2 : -.24) : (s > 0 ? .14 : -.16)) * big); if (m.hover) foot.set(s * .1 * big, (.1 + s * .04 + Math.sin(m.t * 9 + s) * .012) * big, (-.13 - s * .05) * big); pitch = m.hover ? .85 : up ? .7 : .35; }
+    if (m.astride) foot.set(s * SEAT.foot.x, SEAT.foot.y, SEAT.foot.z);
+    else if (!m.grounded) { const up = m.vy > 0; foot.set(s * .1 * big, (up ? (s > 0 ? .42 : .2) : (s > 0 ? .22 : .12)) * big, (up ? (s > 0 ? .2 : -.24) : (s > 0 ? .14 : -.16)) * big); if (m.hover) foot.set(s * .1 * big, (.1 + s * .04 + Math.sin(m.t * 9 + s) * .012) * big, (-.13 - s * .05) * big); pitch = m.hover ? .85 : up ? .7 : .35; }
     else if (run > .02) {
       const L = (.2 + run * .24) * big; let z: number, y = 0;
       if (p < .42) { z = L * (1 - p / .42 * 2); pitch = p < .1 ? -.3 * run * (1 - p * 10) : p > .3 ? (p - .3) * 5 * run : 0; y = Math.max(0, pitch) * .07 * big; } else { const u = (p - .42) / .58; z = -L + 2 * L * (u * u * (3 - 2 * u)); y = Math.sin(u * Math.PI) * (.14 + .2 * run) * big + .05 * (1 - u) * big; pitch = u < .5 ? 1.05 * run * (1 - u * 1.3) : -.3 * run * u; }
       foot.z = z; foot.y += y; foot.x *= 1 - .45 * run;
     } else foot.set(home.x * 1.17, home.y, (s > 0 ? .06 : -.09) * big);
-    const turnY = m.grounded ? hips : 0; foot.applyAxisAngle(V3(0, 1, 0), turnY); const knee = V3(s * .12, 0, 1).applyAxisAngle(V3(0, 1, 0), turnY * .9 + (run < .05 ? s * .3 : 0));
-    f.reach('leg' + n, 'knee' + n, 'foot' + n, foot, knee, KNEE, euler(pitch, turnY + (run < .05 && m.grounded ? s * .32 : 0)));
+    const turnY = m.grounded && !m.astride ? hips : 0; foot.applyAxisAngle(V3(0, 1, 0), turnY); const knee = V3(s * (m.astride ? .45 : .12), 0, 1).applyAxisAngle(V3(0, 1, 0), turnY * .9 + (run < .05 ? s * .3 : 0));
+    f.reach('leg' + n, 'knee' + n, 'foot' + n, foot, knee, KNEE, euler(pitch, turnY + (run < .05 && m.grounded ? s * (m.astride ? .1 : .32) : 0)));
     const swing = Math.sin(ph * 6.283 + (s > 0 ? Math.PI : 0)), k = (m.kick ?? 0); let hand: THREE.Vector3, pole = V3(s * .75, -1, -.25);
     switch (m.arms) {
       case 'guns': hand = V3(s * .115, 1.16 + swing * .012 * run + breathe, .5 - k * .16).add(V3(0, bob * .6 + lean * -.12, lean * .5)); break;
@@ -129,9 +132,11 @@ export function walk(f: Figure, m: Move, big = 1) {
       case 'cheer': hand = V3(s * (.3 + Math.sin(m.t * 15 + s) * .09), 1.92, .06); pole = V3(s, -.3, -.1); break;
       case 'rest': hand = V3(s * .33, .94 + breathe, .1); pole = V3(s * .8, 0, -.6); break;
       case 'bound': hand = V3(s * .07, .98, -.17); pole = V3(s, 0, -.6); break;
+      case 'bars': hand = V3(s * SEAT.hand.x, SEAT.hand.y, SEAT.hand.z - k * .05); pole = V3(s * 1.1, -.35, -.3); break;
       default: hand = V3(s * .2, 1.0, .02 + (s > 0 ? 0 : 0)); pole = V3(s, 0, -.55);
     }
-    f.reach('arm' + n, 'elbow' + n, 'hand' + n, hand, pole, ELBOW, m.arms === 'guns' || m.arms === 'box' || m.arms === 'projector' || m.arms === 'pistol' && s < 0 ? basis(V3(m.arms === 'guns' ? -s * .04 : 0, m.arms === 'pistol' ? k * .5 : 0, 1), V3(0, 1, 0)).multiply(basis(f.rest('elbow' + n, 'hand' + n), KNEE).invert()) : undefined);
+    if (m.arms !== 'bars') hand.add(seat);
+    f.reach('arm' + n, 'elbow' + n, 'hand' + n, hand, pole, ELBOW, m.arms === 'guns' || m.arms === 'box' || m.arms === 'projector' || m.arms === 'bars' || m.arms === 'pistol' && s < 0 ? basis(V3(m.arms === 'guns' ? -s * .04 : 0, m.arms === 'pistol' ? k * .5 : 0, 1), V3(0, 1, 0)).multiply(basis(f.rest('elbow' + n, 'hand' + n), KNEE).invert()) : undefined);
   }
   return { bob, lean, run };
 }

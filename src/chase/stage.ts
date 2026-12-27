@@ -1,15 +1,16 @@
-// Draws the chase, from just behind the sled. The road is a strip of film the width of a street.
+// Draws the chase, from just behind the bike. The road is a strip of film the width of a street.
 import * as THREE from 'three';
 import type { View } from '../view';
 import { wordTexture } from '../view';
 import { ball, box, build, C, flat, rays, ring, shared, soft, toon, tube, type Shape } from '../ink';
 import { figure } from '../library';
-import { ACT, actScout, actStagehand } from '../acting';
+import { ACT, actBike, actScout, actStagehand, PILLION } from '../acting';
 import { euler, walk, type Figure } from '../figure';
 import { PROPS as RESORT } from '../sets/lagoon';
 import { PROPS as DESERT } from '../sets/nevada';
 import { acts, LENGTH, type Act, type Mark } from './course';
 import { HOLE, type Bolt, type Chase, type Foe, type Note, type Thing } from './rules';
+/** How high the riders sit. With two aboard they lean apart from here, so that both can be seen. */ const SADDLE = 1.1;
 const PI = Math.PI, HALF = 4.75, FAR = 112;
 interface Look { sky: [number, number]; ground: [number, number]; film: number; gap: number }
 const LOOK: Record<Act['look'], Look> = {
@@ -55,12 +56,12 @@ interface Bit { o: THREE.Object3D; v: THREE.Vector3; life: number; full: number;
 
 export class ChaseStage {
   private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(56, 1, .1, 400); private back = rays(0, 0); private road = film(); private land = plain(); private ink = toon(); private kit = new Map<string, THREE.Object3D>();
-  private sled = figure('sled'); private crew: Figure[]; private things = new Map<Thing, THREE.Object3D>(); private foes = new Map<Foe, { root: THREE.Group; figs: Figure[] }>(); private bolts = new Map<Bolt, THREE.Mesh>(); private bits: Bit[] = []; private side: { o: THREE.Object3D; s: number }[] = []; private last = 0; private shake = 0; private lean = 0; private wide = 0; private tip = 0; private laid = 0;
+  private bike = figure('bike'); private crew: Figure[]; private things = new Map<Thing, THREE.Object3D>(); private foes = new Map<Foe, { root: THREE.Group; figs: Figure[] }>(); private bolts = new Map<Bolt, THREE.Mesh>(); private bits: Bit[] = []; private side: { o: THREE.Object3D; s: number }[] = []; private last = 0; private shake = 0; private lean = 0; private rear = 0; private roll = 0; private wide = 0; private tip = 0; private laid = 0;
   private ship: { root: THREE.Group; fig: Figure; him: Figure; x: number; y: number; ray: THREE.Mesh; burn: THREE.Mesh; mark: THREE.Mesh } | null = null; private screen: THREE.Object3D; private shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-PI / 2), flat(C.ink, .4)); private sight = new THREE.Mesh(new THREE.RingGeometry(.42, .56, 24), flat(C.yellow, .95)); private lines: THREE.Mesh[] = []; private pits = [0, 1, 2, 3].map(() => new THREE.Mesh(new THREE.PlaneGeometry(90, HOLE + .8).rotateX(-PI / 2), flat(0x120a24)));
   private boltGeo = new THREE.CapsuleGeometry(.075, .9, 3, 8).rotateX(PI / 2); private orb = new THREE.IcosahedronGeometry(.3, 1); private cube = new THREE.BoxGeometry(.3, .3, .3); private m = { cream: flat(C.cream), yellow: flat(C.yellow), red: flat(C.red), ink: flat(C.ink), cyan: flat(C.cyan), pink: flat(C.pink), orange: flat(C.orange), tin: flat(0xb9c4dc) }; private halo = new THREE.MeshBasicMaterial({ color: C.ink, side: THREE.BackSide });
 
   constructor(private view: View, private ride: Chase) {
-    const track = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, FAR + 24, 1, 1).rotateX(-PI / 2).translate(0, 0, -FAR / 2 + 6), this.road), ground = new THREE.Mesh(new THREE.PlaneGeometry(420, FAR + 160).rotateX(-PI / 2).translate(0, -1.3, -FAR / 2 - 60), this.land); this.scene.add(this.back, track, ground, this.sled.root, this.shadow, this.sight); this.sight.visible = ride.cast.length === 2; this.sight.renderOrder = 5; this.scene.add(...this.pits);
+    const track = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, FAR + 24, 1, 1).rotateX(-PI / 2).translate(0, 0, -FAR / 2 + 6), this.road), ground = new THREE.Mesh(new THREE.PlaneGeometry(420, FAR + 160).rotateX(-PI / 2).translate(0, -1.3, -FAR / 2 - 60), this.land); this.scene.add(this.back, track, ground, this.bike.root, this.shadow, this.sight); this.sight.visible = ride.cast.length === 2; this.sight.renderOrder = 5; this.scene.add(...this.pits);
     this.crew = ride.cast.map(who => { const f = figure(who); this.scene.add(f.root); return f; });
     for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, 7), flat(C.cream, .6)); m.position.set((i % 2 ? 1 : -1) * (5.6 + (i * 7 % 9) * .9), .4 + (i * 5 % 11) * .62, -(i * 37 % 90)); this.scene.add(m); this.lines.push(m); }
     // The biggest screen in the world, and the way out
@@ -75,7 +76,7 @@ export class ChaseStage {
       for (const side of [-1, 1]) { if (this.last > LENGTH - 26) continue; const kinds = SIDE[a.look], i = (n * 3 + (side > 0 ? 2 : 0) + (n % 4 === 0 ? 1 : 0)) % kinds.length, o = this.piece(`${a.look}${i}`, kinds[i], .04), x = side * ((a.look === 'canyon' ? 9.4 : 8.2) + n * 5 % 4 * (a.look === 'tunnel' ? .3 : 1.1)); o.position.set(x, -1.2, 0); o.rotation.y = a.look === 'tunnel' ? -side * .7 : -side * (.35 + n % 3 * .12) + (kinds.length > 3 && a.look === 'drivein' ? PI * (n % 2) : 0); o.userData.x = x; this.scene.add(o); this.side.push({ o, s: this.last + side * 2 }); } }
     this.side = this.side.filter(q => { if (q.s > c.s - 14) return true; this.scene.remove(q.o); return false; });
   }
-  dispose() { this.sled.dispose(); for (const f of this.crew) f.dispose(); for (const f of this.foes.values()) f.figs.forEach(q => q.dispose()); this.ship?.fig.dispose(); this.ship?.him.dispose(); for (const o of this.kit.values()) o.traverse(n => { (n as THREE.Mesh).geometry?.dispose(); }); }
+  dispose() { this.bike.dispose(); for (const f of this.crew) f.dispose(); for (const f of this.foes.values()) f.figs.forEach(q => q.dispose()); this.ship?.fig.dispose(); this.ship?.him.dispose(); for (const o of this.kit.values()) o.traverse(n => { (n as THREE.Mesh).geometry?.dispose(); }); }
 
   word(text: string, star: string, x: number, y: number, z: number, size = 2) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: wordTexture(text, star), depthTest: false })); s.position.set(x, y, z); s.renderOrder = 8; this.scene.add(s); this.bits.push({ o: s, v: new THREE.Vector3(0, 1.4, 0), life: .6, full: .6, word: size }); }
   private chunks(n: number, mats: THREE.Material[], x: number, y: number, z: number, size = 1, force = 1) { for (let i = 0; i < n; i++) { const o = new THREE.Mesh(i % 2 ? this.orb : this.cube, mats[i % mats.length]); o.position.set(x, y, z); o.scale.setScalar(size * (.5 + Math.random())); this.scene.add(o); const life = .4 + Math.random() * .4; this.bits.push({ o, v: new THREE.Vector3((Math.random() - .5) * 11 * force, (2 + Math.random() * 7) * force, (Math.random() - .2) * 9 * force), life, full: life, word: 0 }); } }
@@ -84,10 +85,10 @@ export class ChaseStage {
   event(n: Note) {
     const { cream, yellow, red, ink, cyan, pink, orange, tin } = this.m, z = Math.min(1, this.z(n.s)), jolt = (k: number) => { this.shake = Math.max(this.shake, k); }, pick = (...w: string[]) => w[Math.floor(Math.random() * w.length)];
     switch (n.name) {
-      case 'sledHit': this.word(pick('CRUNCH!', 'OOF!', 'WALLOP!'), '#e4251b', n.x, 3, 0, 3); this.chunks(16, [red, yellow, tin], n.x, 1, -1, 1, 1.1); jolt(.5); break;
-      case 'sledFall': this.word('AIEEEEE!', '#2b7c8c', n.x, 3.2, 0, 3); jolt(.6); break;
-      case 'sledLand': this.chunks(5, [cream, yellow], n.x, .1, .6, .5, .5); jolt(.12); break;
-      case 'sledJump': this.word('HUP!', '#fff1cf', n.x + 1.6, 1.8, 0, 1.3); break;
+      case 'bikeHit': this.word(pick('CRUNCH!', 'OOF!', 'WALLOP!'), '#e4251b', n.x, 3, 0, 3); this.chunks(16, [red, yellow, tin], n.x, 1, -1, 1, 1.1); jolt(.5); break;
+      case 'bikeFall': this.word('AIEEEEE!', '#2b7c8c', n.x, 3.2, 0, 3); jolt(.6); break;
+      case 'bikeLand': this.chunks(5, [cream, yellow], n.x, .1, .6, .5, .5); jolt(.12); break;
+      case 'bikeJump': this.word('HUP!', '#fff1cf', n.x + 1.6, 1.8, 0, 1.3); break;
       case 'boost': this.word('FWOOOOSH!', '#f26b1d', n.x, 3.4, 0, 3.6); this.chunks(18, [orange, yellow, red], n.x, .6, 2, 1, 1.2); jolt(.3); break;
       case 'ticket': this.chunks(4, [yellow, cream], n.x, n.y + .4, z, .35, .5); if (n.n % 10 === 0) this.word(`${n.n} TICKETS!`, '#f26b1d', n.x, 3, 0, 2.4); break;
       case 'near': this.word(pick('CLOSE!', 'PHEW!', 'A WHISKER!'), '#2b7c8c', n.x * .6, 2.8, -1, 2); break;
@@ -95,7 +96,7 @@ export class ChaseStage {
       case 'hit': this.chunks(3, [cream, yellow], n.x, n.y, z, .5, .6); break;
       case 'boom': this.word(pick('KA-BLAM!', 'BOOM!', 'KRAKK!'), '#e4251b', n.x, n.y + 1.4, z, 4); this.chunks(22, [tin, orange, yellow, ink], n.x, n.y, z, 1.4, 1.5); jolt(.3); break;
       case 'mine': this.word('CLONK!', '#6a35b8', n.x, 1.8, z, 1.8); break;
-      case 'sledRam': this.word('SHUNT!', '#6a35b8', n.x, 2.6, z, 2.6); break;
+      case 'bikeRam': this.word('SHUNT!', '#6a35b8', n.x, 2.6, z, 2.6); break;
       case 'snack': this.word('SNACK!', '#2b7c8c', n.x, 2.6, 0, 2); this.chunks(10, [cream, yellow], n.x, 1, 0, .5); break;
       case 'bombUp': this.word('+1 BOMB', '#2b7c8c', n.x, 2.6, 0, 2); break;
       case 'bomb': this.word('KA-WHOOOM!', '#f26b1d', 0, 3.6, -8, 6); this.chunks(34, [yellow, orange, cream], n.x, 1, -10, 1.8, 2.2); jolt(.7); break;
@@ -113,19 +114,19 @@ export class ChaseStage {
   draw(dt: number) {
     const c = this.ride, t = performance.now() / 1000, cam = this.cam, k = (n: number) => 1 - Math.exp(-dt * n), hot = c.boost > 0; shared.uTime.value = t; this.stock();
     // Camera: low, close, and wider the faster it goes
-    const aspect = innerWidth / innerHeight; this.wide += ((hot ? 1 : 0) - this.wide) * k(5); const fov = Math.max(54, 2 * Math.atan(Math.tan(.44) / aspect) * 180 / PI) + this.wide * 13; cam.aspect = aspect; cam.fov = Math.min(100, fov); cam.updateProjectionMatrix(); this.shake = Math.max(0, this.shake - dt); const j = () => (Math.random() - .5) * (this.shake * 1.1 + this.wide * .05), tall = aspect < .8 ? 1 : 0;
-    cam.position.set(c.x * .62 + j(), 3.7 + tall * 1.7 + c.y * .35 + j(), 8.3 + tall * .6 + this.wide * 1.2); cam.up.set(-c.vx * .008, 1, 0); this.tip += ((c.ship ? .9 : 0) - this.tip) * k(1.2); cam.lookAt(c.x * .5, 2.35 - tall * .5 + this.tip + c.y * .2, -9); cam.updateMatrixWorld();
+    const aspect = innerWidth / innerHeight; this.wide += ((hot ? 1 : 0) - this.wide) * k(5); const fov = Math.max(58, 2 * Math.atan(Math.tan(.44) / aspect) * 180 / PI) + this.wide * 13; cam.aspect = aspect; cam.fov = Math.min(100, fov); cam.updateProjectionMatrix(); this.shake = Math.max(0, this.shake - dt); const j = () => (Math.random() - .5) * (this.shake * 1.1 + this.wide * .05), tall = aspect < .8 ? 1 : 0;
+    cam.position.set(c.x * .62 + j(), 3.2 + tall * 1.9 + c.y * .35 + j(), 7.7 + tall * .9 + this.wide * 1.2); cam.up.set(-c.vx * .008, 1, 0); this.tip += ((c.ship ? .9 : 0) - this.tip) * k(1.2); cam.lookAt(c.x * .5, 2.35 - tall * .5 + this.tip + c.y * .2, -9); cam.updateMatrixWorld();
     const e = cam.matrixWorld.elements; shared.uRight.value.set(e[0], e[1], e[2]); shared.uUp.value.set(e[4], e[5], e[6]); shared.uCam.value.set(e[8], e[9], e[10]); shared.uSun.value.set(.3, .8, .55).normalize(); shared.uDots.value = 4.5; shared.uSeen.value = 0; shared.uLine.value = .019;
     const L = LOOK[(acts[c.act] ?? acts[3]).look], u = this.land.uniforms, sky = (this.back.material as THREE.ShaderMaterial).uniforms, blend = (q: THREE.Color, n: number) => q.lerp(new THREE.Color(n), this.first ? 1 : k(1.6)); blend(sky.a.value, L.sky[0]); blend(sky.b.value, L.sky[1]); sky.res.value.set(Math.max(1, aspect), Math.max(1, 1 / aspect)); sky.mid.value.set(0, .16 - this.tip * .05); blend(u.a.value, L.ground[0]); blend(u.b.value, L.ground[1]); blend(this.road.uniforms.tint.value, L.film); this.first = false; u.at.value = c.s; this.road.uniforms.at.value = c.s;
     const holes = c.things.filter(q => q.kind === '=').slice(0, 4); for (let i = 0; i < 4; i++) { this.road.uniforms.cut.value[i] = holes[i]?.s ?? -999; this.pits[i].visible = !!holes[i]; if (holes[i]) this.pits[i].position.set(0, -1.2, this.z(holes[i].s)); }
-    // The sled and whoever is on it
-    this.lean += (c.vx * .034 - this.lean) * k(10); const b = this.sled, pitch = c.grounded ? Math.sin(t * 31) * .008 : -c.vy * .035, bob = c.grounded ? Math.abs(Math.sin(t * 23)) * .03 : 0, out = c.down > 0 ? 1.6 - c.down : 0; b.root.position.set(c.x, c.y + bob, 0); b.root.rotation.set(pitch + out * 1.2, PI - this.lean * .7 + out * 6, this.lean * .8, 'YXZ'); b.set('body'); b.set('bars', euler(0, -this.lean * 1.6)); b.set('flame', euler(Math.sin(t * 40) * .05)); const puff = (hot ? 2.3 : .8) + Math.random() * .4; b.bone.flame.scale.set(hot ? 1.5 : 1, hot ? 1.5 : 1, puff); b.root.visible = !(c.safe > 0 && c.boost <= 0 && Math.sin(t * 40) > .35); if (hot && Math.random() < .8) this.chunks(2, [this.m.orange, this.m.yellow], c.x, .6 + c.y, 1.9, .6, .5);
-    this.crew.forEach((f, i) => { const who = c.cast[i]; ACT[who](f, { grounded: true, fwd: 0, side: 0, t, lean: i ? .1 : .34 + (hot ? .15 : 0), nod: -.2, kick: Math.max(0, i ? c.cool2 * 5 : c.cool * 7), jab: c.cool > .07 ? 1 : 0, hover: false }); const seat = new THREE.Vector3(0, i ? 1.3 : .8, i ? -.95 : this.crew.length > 1 ? .28 : -.12).applyEuler(b.root.rotation); f.root.position.copy(b.root.position).add(seat); f.root.rotation.copy(b.root.rotation); f.root.rotation.x = pitch + out * 1.2; if (i) f.root.rotation.y += Math.max(-.7, Math.min(.7, (c.x - c.gx) * .14)); f.root.scale.setScalar(.98); f.root.visible = b.root.visible; });
-    this.shadow.position.set(c.x, .03, .1); this.shadow.scale.set(.9, 1, 1.9).multiplyScalar(Math.max(.5, 1 - c.y * .2)); this.shadow.visible = !holes.some(q => Math.abs(q.s - c.s) < HOLE / 2); this.sight.position.set(c.gx, 1.6, -19); this.sight.scale.setScalar(1.8 + Math.sin(t * 8) * .1);
+    // The bike and whoever is on it. It banks into turns, lifts its front wheel when the burners light, and goes over the handlebars when it all goes wrong
+    this.lean += (c.vx * .034 - this.lean) * k(10); this.rear += ((hot && c.grounded ? .24 : 0) - this.rear) * k(9); const b = this.bike, pitch = (c.grounded ? Math.sin(t * 31) * .006 : -c.vy * .035) - this.rear, bob = c.grounded ? Math.abs(Math.sin(t * 23)) * .02 : 0, out = c.down > 0 ? 1.6 - c.down : 0; this.roll += c.v * dt / .42; b.root.position.set(c.x, c.y + bob + Math.sin(this.rear) * 1.02, 0); b.root.rotation.set(pitch + out * 1.2, PI - this.lean * .7 + out * 6, this.lean * 1.15, 'YXZ'); actBike(b, this.roll, this.lean, (hot ? 2.4 : 1) + Math.random() * .3); b.root.visible = !(c.safe > 0 && c.boost <= 0 && Math.sin(t * 40) > .35); if (hot && Math.random() < .8) this.chunks(2, [this.m.orange, this.m.yellow], c.x, .6 + c.y, 1.9, .6, .5);
+    this.crew.forEach((f, i) => { const who = c.cast[i]; ACT[who](f, { astride: true, t, ...(i ? {} : { arms: 'bars' as const }), lean: i ? .12 : .6 + (hot ? .16 : 0), nod: i ? 0 : -.06, look: i ? 0 : -this.lean * .7, kick: Math.max(0, i ? c.cool2 * 5 : c.cool * 7), jab: c.cool > .07 ? 1 : 0 }); const tilt = this.crew.length > 1 ? (i ? .2 : -.16) : 0; f.root.quaternion.copy(b.root.quaternion).multiply(euler(0, 0, tilt)); f.root.position.copy(b.root.position).add(new THREE.Vector3(Math.sin(tilt) * SADDLE, i * PILLION.y + (1 - Math.cos(tilt)) * SADDLE, -i * PILLION.z).applyEuler(b.root.rotation)); if (i) f.root.rotation.y += Math.max(-.5, Math.min(.5, (c.x - c.gx) * .14)); f.root.visible = b.root.visible; });
+    this.shadow.position.set(c.x, .03, .1); this.shadow.scale.set(.62, 1, 1.8).multiplyScalar(Math.max(.5, 1 - c.y * .2)); this.shadow.visible = !holes.some(q => Math.abs(q.s - c.s) < HOLE / 2); this.sight.position.set(c.gx, 1.6, -19); this.sight.scale.setScalar(1.8 + Math.sin(t * 8) * .1);
     this.drawRoad(t, dt); this.drawFoes(t, dt); this.drawShip(t, dt);
     for (const [q, o] of this.bolts) if (!c.bolts.includes(q)) { this.scene.remove(o); this.bolts.delete(q); }
     for (const q of c.bolts) { let o = this.bolts.get(q); if (!o) { o = new THREE.Mesh(q.enemy ? this.orb : this.boltGeo, q.enemy ? this.m.red : this.m.cyan); const h = new THREE.Mesh(o.geometry, this.halo); h.scale.setScalar(1.35); o.add(h); this.bolts.set(q, o); this.scene.add(o); } o.position.set(q.x, q.y, this.z(q.s)); if (q.enemy) o.scale.setScalar(1.2 + Math.sin(t * 30) * .25); else o.rotation.y = -Math.atan2(q.vx, q.vs - c.v); }
-    for (const m of this.lines) { m.position.z += c.v * dt * (1.5 + this.wide * 1.5); if (m.position.z > 10) m.position.z -= 100; m.scale.z = .6 + this.wide * 2.4; }
+    for (const m of this.lines) { m.position.z += c.v * dt * (1.5 + this.wide * 1.5); if (m.position.z > 10) m.position.z -= 100; m.scale.z = 1.2 + this.wide * 2.4; }
     this.bits = this.bits.filter(q => { q.life -= dt; if (q.life <= 0) { this.scene.remove(q.o); return false; } const a = 1 - q.life / q.full; q.o.position.addScaledVector(q.v, dt); if (q.word) { const s = q.word * (a < .18 ? a / .18 * 1.15 : 1); q.o.scale.set(s, s * .7, 1); } else { q.v.y -= 20 * dt; q.o.position.z += c.v * dt * .5; q.o.rotation.x += dt * 9; } return true; });
     for (const q of this.side) { const z = this.z(q.s), far = Math.min(1, Math.max(.01, (FAR - 4 + z) / 16)); q.o.position.z = z; q.o.scale.setScalar(far); q.o.visible = z < 9; } this.screen.position.set(0, -1, this.z(LENGTH + 5)); this.screen.visible = c.s > LENGTH - 380; const d = LENGTH - c.s; this.screen.scale.setScalar(d > 100 ? Math.max(.05, 100 / d) : 1); if (d > 100) this.screen.position.z = -105;
     this.view.film(this.scene, cam);

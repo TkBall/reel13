@@ -1,7 +1,7 @@
 // The road, drawn as rows of seven lanes. Read each block from the top: the first row reaches you first.
 //   c film cans (jump or dodge)   F set flat (shoot it or dodge)   = a hole right across (jump)   L or R giant clapperboard, blocks that half
-//   r reel rolling at you (dodge or jump)   s flying scout   p stagehand on a sled   t ticket   T ticket in the air   h popcorn   b bomb
-export const LANES = 7, LANE = 1.15, ROW = 15;
+//   r reel rolling at you (dodge or jump)   s flying scout   p stagehand on a bike   t ticket   T ticket in the air   h popcorn   b bomb
+export const LANES = 7, LANE = 1.15, ROW = 17;
 export type Mark = 'c' | 'F' | '=' | 'L' | 'R' | 'r' | 's' | 'p' | 't' | 'T' | 'h' | 'b';
 export interface Item { s: number; x: number; kind: Mark }
 export interface Act { name: string; /** The road ahead looks like this. */ look: 'backlot' | 'canyon' | 'tunnel' | 'drivein'; from: number; to: number }

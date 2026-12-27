@@ -16,6 +16,10 @@ export function actRosa(f: Figure, m: Partial<Move>) { const v = { ...still, arm
 export function actArjun(f: Figure, m: Partial<Move>) { const v = { ...still, arms: 'projector' as const, ...m }, { run } = walk(f, v), wind = Math.min(1, run + (v.grounded ? 0 : .5)); for (const [n, s] of [['L', 1], ['R', -1]] as const) f.set('tail' + n, euler(.34 * wind + air(v) * .5 + Math.sin(v.t * 11 + s) * .07 * wind, 0, s * (.05 + .1 * wind))); f.set('spark'); }
 export function actChip(f: Figure, m: Partial<Move>) { const v = { ...still, arms: 'pistol' as const, ...m }; walk(f, v); f.set('tag1', euler(Math.sin(v.t * 7) * .3, 0, Math.sin(v.t * 5.3) * .4)); f.set('quiff', f.world('head').clone().multiply(euler(Math.sin(v.t * 9) * .05 - (v.grounded ? 0 : .12)))); }
 export const ACT: Record<HeroName, (f: Figure, m: Partial<Move>) => void> = { jet: actJet, rosa: actRosa, arjun: actArjun, chip: actChip };
+/** The bike under its riders. lean: which way it is being steered. puff: how long the flames are. */
+export function actBike(f: Figure, roll: number, lean: number, puff: number) { f.set('body'); f.set('bars', euler(0, -lean * .5)); f.set('wheelF', f.world('bars').clone().multiply(euler(roll))); f.set('wheelB', euler(roll)); for (const n of ['flameL', 'flameR']) { f.set(n); f.bone[n].scale.set(1 + puff * .12, 1 + puff * .12, puff * (.9 + Math.random() * .2)); } }
+/** Where the gunner sits, up and back from the driver. */
+export const PILLION = { y: .15, z: .48 };
 /** warn: 0..1, how close it is to firing. */
 export function actStagehand(f: Figure, m: Partial<Move>, warn = 0) {
   const v = { ...still, arms: 'brute' as const, ...m }; if (warn > 0) { v.arms = 'aim'; v.fwd = v.side = 0; v.lean = .1; }

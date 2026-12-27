@@ -1,10 +1,11 @@
-// The rocket-sled chase. Knows nothing about drawing, sound or buttons. s is how far along the road, x is across it.
+// The rocket-bike chase. Knows nothing about drawing, sound or buttons. s is how far along the road, x is across it.
 import type { HeroName } from '../heroes';
 import type { Intent } from '../sim';
 import { acts, items, LENGTH, ROW, SHIP_AT, type Item, type Mark } from './course';
-export const EDGE = 3.9, GRAVITY = 24, HOP = 1.95, HOLE = 7, HEARTS = 5, SHIP_HP = 170;
-const STEER = 10, GUN = 1 / 7, GUNNER = 1 / 5;
-export type RideEvent = 'sledJump' | 'sledLand' | 'sledHit' | 'sledFall' | 'boost' | 'ticket' | 'near' | 'smash' | 'clap' | 'mine' | 'sledRam' | 'shipIn' | 'shipReels' | 'shipHit' | 'shipFlee' | 'shoot' | 'boom' | 'hit' | 'bomb' | 'snack' | 'bombUp' | 'scoutWarn' | 'scoutShoot' | 'rayWarn' | 'ray' | 'down' | 'take' | 'act' | 'win';
+export const EDGE = 3.9, GRAVITY = 24, HOP = 1.95, HOLE = 8.5, HEARTS = 5, SHIP_HP = 170;
+/** Metres a second at the start of the road. It climbs from there. */
+const CRUISE = 27, STEER = 12, GUN = 1 / 7, GUNNER = 1 / 5;
+export type RideEvent = 'bikeJump' | 'bikeLand' | 'bikeHit' | 'bikeFall' | 'boost' | 'ticket' | 'near' | 'smash' | 'clap' | 'mine' | 'bikeRam' | 'shipIn' | 'shipReels' | 'shipHit' | 'shipFlee' | 'shoot' | 'boom' | 'hit' | 'bomb' | 'snack' | 'bombUp' | 'scoutWarn' | 'scoutShoot' | 'rayWarn' | 'ray' | 'down' | 'take' | 'act' | 'win';
 export interface Note { name: RideEvent; x: number; y: number; s: number; n: number }
 export interface Bolt { x: number; y: number; s: number; vx: number; vs: number; enemy: boolean; life: number }
 export interface Foe { kind: 'scout' | 'chaser'; x: number; s: number; hp: number; t: number; age: number; warn: number; flash: number; side: number }
@@ -14,7 +15,7 @@ const thing = (kind: Mark, s: number, x: number): Thing => ({ kind, s, x, gone: 
 
 export class Chase {
   s = 0; x = 0; y = 0; v = 0; vx = 0; vy = 0; grounded = true; hearts = HEARTS; safe = 0; /** Seconds of afterburner left, and until the next. */ boost = 0; rest = 0; bombs = 1; cool = 0; cool2 = 0; /** Where the gunner is pointing. */ gx = 0;
-  tickets = 0; score = 0; take = 1; time = 0; hits = 0; won = false; down = 0; act = 0; bolts: Bolt[] = []; foes: Foe[] = []; things: Thing[] = []; notes: Note[] = []; private ahead = 0; private was: boolean[] = [false, false, false]; private shopping = { tickets: 0, score: 0 };
+  tickets = 0; score = 0; take = 1; time = 0; hits = 0; won = false; down = 0; act = 0; bolts: Bolt[] = []; foes: Foe[] = []; things: Thing[] = []; notes: Note[] = []; private ahead = 0; /** Road up to here has sent out its scouts and chasers. */ private sent = 0; private was: boolean[] = [false, false, false]; private shopping = { tickets: 0, score: 0 };
   /** Zorvane, in person. ray: a lane he is about to burn, or is burning. */
   ship: { x: number; hp: number; t: number; move: number; flash: number; ray: { x: number; warn: number; on: number } } | null = null;
   constructor(readonly cast: HeroName[]) {}
@@ -25,11 +26,11 @@ export class Chase {
     if (this.won) return; this.time += dt;
     if (this.down > 0) { this.down -= dt; this.v *= 1 - dt * 3; this.s += this.v * dt; if (this.down <= 0) this.retake(); return; }
     this.safe -= dt; this.boost -= dt; this.rest -= dt; this.cool -= dt; this.cool2 -= dt;
-    const it = its[0], hot = this.boost > 0; this.v += ((21 + this.way * 7 + (hot ? 13 : 0)) - this.v) * Math.min(1, dt * (hot ? 5 : 1.6)); this.s += this.v * dt;
+    const it = its[0], hot = this.boost > 0; this.v += ((CRUISE + this.way * 8 + (hot ? 17 : 0)) - this.v) * Math.min(1, dt * (hot ? 5 : 1.6)); this.s += this.v * dt;
     // Steer. Up the screen and to the left are the same way here as everywhere else in the picture.
     const want = Math.max(-1, Math.min(1, it.mx * 1.42)) * STEER; this.vx += (want - this.vx) * Math.min(1, dt * (this.grounded ? 9 : 5)); this.x += this.vx * dt; if (Math.abs(this.x) > EDGE) { this.x = Math.sign(this.x) * EDGE; this.vx = 0; }
-    if (it.jump && !this.was[0] && this.grounded) { this.vy = Math.sqrt(2 * GRAVITY * HOP); this.grounded = false; this.emit('sledJump'); }
-    if (!this.grounded) { this.vy -= GRAVITY * dt; this.y += this.vy * dt; if (this.y <= 0 && !this.overHole()) { this.y = 0; this.vy = 0; this.grounded = true; this.emit('sledLand'); } }
+    if (it.jump && !this.was[0] && this.grounded) { this.vy = Math.sqrt(2 * GRAVITY * HOP); this.grounded = false; this.emit('bikeJump'); }
+    if (!this.grounded) { this.vy -= GRAVITY * dt; this.y += this.vy * dt; if (this.y <= 0 && !this.overHole()) { this.y = 0; this.vy = 0; this.grounded = true; this.emit('bikeLand'); } }
     else if (this.overHole()) { if (hot) this.y = 0; else this.fall(); }
     if (this.y < -1.2) this.fall();
     if (it.trick && !this.was[1] && this.rest <= 0) { this.boost = 1.15; this.rest = 5.5; this.safe = Math.max(this.safe, 1.3); this.emit('boost'); }
@@ -40,19 +41,20 @@ export class Chase {
     const a = acts.findIndex(q => this.s < q.to), now = a < 0 ? acts.length - 1 : a; if (now !== this.act) { this.act = now; this.shopping = { tickets: this.tickets, score: this.score }; this.emit('act', 0, this.s, 0, now); }
     if (this.s >= LENGTH) { this.won = true; this.emit('win'); }
   }
-  /** Over a hole in the road, give or take a sled's length. */
+  /** Over a hole in the road, give or take a bike's length. */
   private overHole() { return this.things.some(t => t.kind === '=' && this.s > t.s - HOLE / 2 && this.s < t.s + HOLE / 2); }
-  private fall() { const t = this.things.find(q => q.kind === '=' && Math.abs(q.s - this.s) < HOLE); this.emit('sledFall'); this.y = 0; this.vy = 0; this.grounded = true; if (t) { this.s = t.s + HOLE / 2 + 0.6; } this.safe = 0; this.hurt(); }
+  private fall() { const t = this.things.find(q => q.kind === '=' && Math.abs(q.s - this.s) < HOLE); this.emit('bikeFall'); this.y = 0; this.vy = 0; this.grounded = true; if (t) { this.s = t.s + HOLE / 2 + 0.6; } this.safe = 0; this.hurt(); }
   hurt(): boolean {
-    if (this.safe > 0) return false; this.hearts--; this.hits++; this.safe = 1.5; this.v *= 0.62; this.emit('sledHit');
+    if (this.safe > 0) return false; this.hearts--; this.hits++; this.safe = 1.5; this.v *= 0.62; this.emit('bikeHit');
     if (this.hearts <= 0) { this.down = 1.6; this.bolts = []; this.emit('down'); } return true;
   }
   /** Back to the start of this stretch, with everything as it was. */
-  private retake() { this.take++; const a = acts[this.act], from = a.from - ROW * 2; Object.assign(this, { s: from, x: 0, y: 0, vx: 0, vy: 0, v: 14, grounded: true, hearts: HEARTS, safe: 2, boost: 0, rest: 0, bombs: Math.max(1, this.bombs), foes: [], bolts: [], things: [], ship: null, ...this.shopping }); this.ahead = items.findIndex(q => q.s >= from); this.emit('take'); }
+  private retake() { this.take++; const a = acts[this.act], from = a.from - ROW * 2; Object.assign(this, { s: from, x: 0, y: 0, vx: 0, vy: 0, v: CRUISE * .7, grounded: true, hearts: HEARTS, safe: 2, boost: 0, rest: 0, bombs: Math.max(1, this.bombs), foes: [], bolts: [], things: [], ship: null, ...this.shopping }); this.ahead = items.findIndex(q => q.s >= from); this.sent = from; this.emit('take'); }
   /** Puts the next stretch of road out in front. */
   private arrive() {
     while (this.ahead < items.length && items[this.ahead].s < this.s + 115) { const q = items[this.ahead++]; if (q.kind === 's' || q.kind === 'p') continue; this.things.push(thing(q.kind, q.s, q.x)); }
-    for (const q of items) if ((q.kind === 's' || q.kind === 'p') && q.s <= this.s && q.s > this.s - this.v / 55) this.foes.push(q.kind === 's' ? { kind: 'scout', x: q.x * 2.2, s: this.s + 60, hp: 4, t: 1.6, age: 0, warn: 0, flash: 0, side: q.x < 0 ? -1 : 1 } : { kind: 'chaser', x: q.x < 0 ? -EDGE : EDGE, s: this.s - 9, hp: 6, t: 2.4, age: 0, warn: 0, flash: 0, side: q.x < 0 ? -1 : 1 });
+    for (const q of items) if ((q.kind === 's' || q.kind === 'p') && q.s <= this.s && q.s > this.sent) this.foes.push(q.kind === 's' ? { kind: 'scout', x: q.x * 2.2, s: this.s + 60, hp: 4, t: 1.6, age: 0, warn: 0, flash: 0, side: q.x < 0 ? -1 : 1 } : { kind: 'chaser', x: q.x < 0 ? -EDGE : EDGE, s: this.s - 9, hp: 6, t: 2.4, age: 0, warn: 0, flash: 0, side: q.x < 0 ? -1 : 1 });
+    this.sent = this.s;
     if (!this.ship && this.s > SHIP_AT) { this.ship = { x: 0, hp: SHIP_HP, t: 3, move: 0, flash: 0, ray: { x: 0, warn: 0, on: 0 } }; this.emit('shipIn', 0, this.s + 30, 4); }
   }
   private moveThings(dt: number) {
@@ -73,7 +75,7 @@ export class Chase {
         if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) { f.t = 1.9; const time = (f.s - this.s) / 26; this.bolts.push({ x: f.x, y: 0.8, s: f.s - 1, vx: (this.x - f.x) / time, vs: this.v - 26, enemy: true, life: 3 }); this.emit('scoutShoot', f.x, f.s, 1.8); } } else if (f.t <= 0 && !leave) { f.warn = 0.5; this.emit('scoutWarn', f.x, f.s, 1.8); } }
       else { const leave = f.age > 10, spot = leave ? -20 : f.age < 1.6 ? -9 + f.age * 13 : 11; f.s += this.v * dt + (this.s + spot - f.s - this.v * dt) * Math.min(1, dt * 2.6); if (f.age > 1.6) f.x += Math.max(-3.4, Math.min(3.4, (this.x - f.x) * 1.4)) * dt; if (leave && f.age > 13) f.hp = 0;
         if (f.t <= 0 && !leave) { f.t = 1.5; this.things.push({ ...thing('c', f.s - 1.6, f.x) }); this.emit('mine', f.x, f.s); }
-        if (Math.abs(f.s - this.s) < 1.8 && Math.abs(f.x - this.x) < 1.2 && this.y < 1) { if (this.boost > 0) this.damage(f, 9); else if (this.hurt()) this.emit('sledRam', f.x, f.s); } }
+        if (Math.abs(f.s - this.s) < 1.8 && Math.abs(f.x - this.x) < 1.2 && this.y < 1) { if (this.boost > 0) this.damage(f, 9); else if (this.hurt()) this.emit('bikeRam', f.x, f.s); } }
     }
     this.foes = this.foes.filter(f => f.hp > 0);
   }

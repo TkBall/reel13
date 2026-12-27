@@ -4,16 +4,31 @@ const PI = Math.PI, INK = 0x1a1030, CREAM = 0xfff1cf, RED = 0xe4251b, YELLOW = 0
 type Js = Record<string, Joint>;
 const lathe = (pts: [number, number][], k = .05) => U(k, ...pts.slice(1).map((b, i) => limb([0, 0, pts[i][0]], [0, 0, b[0]], pts[i][1], b[1])));
 
-/** The hero's ride: half bobsleigh, half firework, borrowed from a serial. Nose points along +z. */
-export function sled(): Figure {
-  const j: Js = { body: { p: [0, .3, 0], up: null }, flame: { p: [0, .62, -1.5], up: 'body', tip: [0, .62, -2.3] }, bars: { p: [0, .95, .62], up: 'body' } }, parts: Part[] = [];
-  const hull = put(lathe([[-1.35, .3], [-.6, .42], [.4, .4], [1.3, .22], [1.85, .05]], .12), [0, .52, 0]); parts.push({ s: cut(.03, hull, box([0, 1.05, -.25], [.32, .3, .95], .12)), c: RED, k: K.enamel, cell: .0175, j: 'body', paint: (x, y, z) => z > 1.42 ? YELLOW : Math.abs(x) < .06 && y > .7 ? CREAM : Math.abs(y - .52) < .035 && z < 1.3 ? CREAM : null }, { s: box([0, .76, -.25], [.3, .03, .92], .02), c: 0x3a2f5a, k: K.leather, cell: .014, j: 'body' });
-  // Tail fins and one big rocket
-  parts.push({ s: U(.03, ...[0, 1, 2].map(i => put(cut(.02, ell([0, .42, -1.2], [.035, .5, .42]), box([0, .5, -1.9], [.2, .9, .36], .02)), [0, .52, 0], turn(0, 0, i * PI * 2 / 3)))), c: YELLOW, k: K.enamel, cell: .0155, j: 'body', paint: (_x, _y, z) => z < -1.35 ? RED : null }, { s: cut(.02, put(cyl([0, 0, 0], .3, .2, .03, turn(PI / 2, 0, 0), .36), [0, .52, -1.45]), put(cyl([0, 0, 0], .24, .3, .02, turn(PI / 2, 0, 0)), [0, .52, -1.6])), c: STEEL, k: K.chrome, cell: .0135, j: 'body' });
-  parts.push({ s: put(lathe([[0, .22], [-.25, .25], [-.9, .03]], .06), [0, .52, -1.5]), c: 0xffb01f, k: K.glow, cell: .016, j: 'flame', paint: (_x, _y, z) => z > -1.8 ? 0xfff1a0 : z < -2.1 ? 0xff5a1f : null });
-  // Runners
-  parts.push({ s: both(U(.03, curve([[.58, .1, -1.3], [.6, .08, .6], [.56, .16, 1.25], [.5, .42, 1.55]], [.055, .06, .055, .03], .04), ...[-.9, 0, .8].map(z => limb([.58, .1, z], [.3, .4, z], .04, .05)))), c: STEEL, k: K.chrome, cell: .0145, j: 'body' }, { s: both(U(.02, put(lathe([[-.5, .1], [.15, .13], [.5, .02]], .04), [.52, .5, -.55]))), c: YELLOW, k: K.enamel, cell: .0135, j: 'body' }, { s: both(ball([.52, .5, -1.08], .08)), c: 0xffb01f, k: K.glow, cell: .012, j: 'body' });
-  parts.push({ s: U(.02, limb([-.3, 1.05, .62], [.3, 1.05, .62], .032), limb([0, .8, .72], [0, 1.05, .62], .045)), c: STEEL, k: K.chrome, cell: .0105, j: 'bars' }, { s: both(limb([.2, 1.05, .62], [.36, 1.05, .6], .046)), c: INK, k: K.leather, cell: .0105, j: 'bars' }, { s: both(U(.01, put(lathe([[-.3, .06], [.35, .05]], .02), [.3, .72, 1.0]), ring([.3, .72, 1.3], .055, .018, turn(PI / 2, 0, 0)))), c: STEEL, k: K.chrome, cell: .0105, j: 'body' }, { s: layer(hull, .02, box([0, .55, 1.0], [.6, .3, .02], .01)), c: BRASS, k: K.chrome, cell: .0125, j: 'body' });
+/** The hero's ride: half motorcycle, half firework, borrowed from a serial. Front wheel points along +z, tyres on the floor. */
+export const AXLE = { front: 1.32, back: -1.02, high: .42 };
+export function bike(): Figure {
+  const j: Js = { body: { p: [0, .3, 0], up: null }, flameL: { p: [.33, .56, -1.62], up: 'body', tip: [.33, .56, -2.3] }, flameR: { p: [-.33, .56, -1.62], up: 'body', tip: [-.33, .56, -2.3] }, bars: { p: [0, 1.0, .5], up: 'body' }, wheelF: { p: [0, AXLE.high, AXLE.front], up: 'bars' }, wheelB: { p: [0, AXLE.high, AXLE.back], up: 'body' } }, parts: Part[] = [];
+  const side = turn(0, 0, PI / 2);
+  // Fat whitewall tyres on chrome wheels, with holes so that you can see them spin
+  for (const [n, z, w] of [['wheelF', AXLE.front, .1], ['wheelB', AXLE.back, .15]] as const) { const c: [number, number, number] = [0, AXLE.high, z];
+    parts.push({ s: U(.02, ring(c, .315, .105, side), ...(w > .1 ? [ring([.055, AXLE.high, z], .315, .1, side), ring([-.055, AXLE.high, z], .315, .1, side)] : [])), c: 0x2a2150, k: K.leather, cell: .0165, j: n, paint: (_x, y, q) => { const r = Math.hypot(y - AXLE.high, q - z); return r > .235 && r < .315 ? CREAM : null; } });
+    parts.push({ s: cut(.015, cyl(c, .235, w * .55, .02, side), ...[0, 1, 2, 3, 4].map(i => { const a = i / 5 * PI * 2; return cyl([0, AXLE.high + Math.cos(a) * .145, z + Math.sin(a) * .145], .05, .3, .01, side); })), c: STEEL, k: K.chrome, cell: .0125, j: n }, { s: cyl(c, .06, w + .06, .02, side), c: RED, k: K.enamel, cell: .012, j: n }); }
+  // The rocket you sit on
+  const hull = put(lathe([[-.95, .1], [-.45, .22], [.15, .29], [.6, .2], [.98, .03]], .12), [0, .84, 0]);
+  parts.push({ s: hull, c: RED, k: K.enamel, cell: .0165, j: 'body', paint: (x, y, z) => z > .66 ? YELLOW : z > .62 ? CREAM : Math.abs(x) < .05 && y > 1 ? CREAM : Math.abs(y - .84 - z * .06) < .03 ? CREAM : null });
+  parts.push({ s: U(.05, box([0, 1.07, -.3], [.17, .04, .24], .04), box([0, 1.1, -.76], [.155, .045, .24], .045), ell([0, 1.12, -.54], [.15, .07, .08])), c: 0x3a2f5a, k: K.leather, cell: .0135, j: 'body', paint: (_x, y) => y < 1.045 ? CREAM : null });
+  // Mudguard and a pair of tail fins off somebody's Cadillac
+  parts.push({ s: cut(.02, U(.03, cyl([0, AXLE.high, AXLE.back], .52, .2, .06, side)), cyl([0, AXLE.high, AXLE.back], .46, .6, .02, side), box([0, .1, AXLE.back], [.5, .42, .8], .02), box([0, .4, AXLE.back + .6], [.5, .42, .3], .02)), c: RED, k: K.enamel, cell: .0155, j: 'body' });
+  parts.push({ s: both(put(cut(.012, box([0, .2, -1.25], [.032, .42, .75], .02), box([0, .775, -1.04], [.3, .5, 1.6], .01, turn(.43, 0, 0)), box([0, .08, -2.02], [.3, 1.2, .4], .01, turn(-.49, 0, 0))), [.2, .86, 0], turn(0, 0, -.25))), c: YELLOW, k: K.enamel, cell: .0135, j: 'body' }, { s: both(ell([.335, 1.35, -1.72], [.05, .05, .12])), c: 0xff3a2a, k: K.glow, cell: .0115, j: 'body' });
+  // One engine for each leg
+  parts.push({ s: both(put(lathe([[-1.2, .17], [-.85, .19], [-.45, .15], [-.12, .025]], .08), [.33, .56, 0])), c: RED, k: K.enamel, cell: .0145, j: 'body', paint: (_x, _y, z) => z > -.42 ? YELLOW : z > -.47 ? CREAM : null }, { s: both(cut(.015, put(cyl([0, 0, 0], .2, .2, .025, turn(PI / 2, 0, 0), .24), [.33, .56, -1.42]), put(cyl([0, 0, 0], .155, .3, .02, turn(PI / 2, 0, 0)), [.33, .56, -1.58]))), c: STEEL, k: K.chrome, cell: .0125, j: 'body' });
+  for (const [n, s] of [['flameL', 1], ['flameR', -1]] as const) parts.push({ s: put(lathe([[0, .14], [-.18, .16], [-.72, .02]], .05), [.33 * s, .56, -1.55]), c: 0xffb01f, k: K.glow, cell: .0145, j: n, paint: (_x, _y, z) => z > -1.78 ? 0xfff1a0 : z < -2.02 ? 0xff5a1f : null });
+  // Motor, pegs and pipes
+  parts.push({ s: U(.02, box([0, .5, .12], [.13, .13, .24], .05), ...[-.1, 0, .1].map(k => box([0, .56 + k * .9, .12], [.19, .018, .19], .015))), c: STEEL, k: K.chrome, cell: .0135, j: 'body' }, { s: U(.015, limb([-.36, .46, -.04], [.36, .46, -.04], .032), both(limb([.1, .5, -.2], [.1, AXLE.high, AXLE.back], .035)), both(curve([[.13, .5, .3], [.24, .42, .2], [.27, .4, -.3], [.3, .46, -.6]], [.04, .045, .045, .04], .03))), c: STEEL, k: K.chrome, cell: .0125, j: 'body' });
+  // Forks, bars and a lamp like a flying saucer
+  parts.push({ s: U(.015, both(limb([.15, AXLE.high, AXLE.front], [.13, 1.16, .56], .036)), limb([-.17, AXLE.high, AXLE.front], [.17, AXLE.high, AXLE.front], .036), limb([-.14, 1.14, .57], [.14, 1.14, .57], .04), both(curve([[.05, 1.16, .55], [.2, 1.3, .5], [.33, 1.32, .36], [.4, 1.3, .24]], [.03, .03, .03, .028], .02))), c: STEEL, k: K.chrome, cell: .0115, j: 'bars' }, { s: both(limb([.34, 1.318, .345], [.42, 1.294, .2], .042)), c: INK, k: K.leather, cell: .0105, j: 'bars' });
+  parts.push({ s: put(lathe([[-.2, .03], [-.04, .13], [.1, .15], [.13, .14]], .04), [0, 1.13, .72]), c: STEEL, k: K.chrome, cell: .0115, j: 'bars' }, { s: ell([0, 1.13, .85], [.12, .12, .05]), c: 0xffe88a, k: K.glow, cell: .0105, j: 'bars' });
+  parts.push({ s: cut(.02, cyl([0, AXLE.high, AXLE.front], .5, .14, .05, side), cyl([0, AXLE.high, AXLE.front], .445, .6, .02, side), box([0, .1, AXLE.front], [.5, .42, .8], .02), box([0, .5, AXLE.front + .6], [.5, .62, .34], .02)), c: RED, k: K.enamel, cell: .0145, j: 'bars' });
   return { joints: j, parts };
 }
 /** Studio transport, stagehands for the use of. */

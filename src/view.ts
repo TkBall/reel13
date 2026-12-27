@@ -40,7 +40,7 @@ export interface Actor extends cast.Model { shadow: THREE.Mesh }
 export interface Player { fig: Figure; root: THREE.Group; paint: THREE.ShaderMaterial; shadow: THREE.Mesh; stride: number; yaw: number; x: number; z: number }
 const WALL = 0x8f3f2a;
 const SHADE: Record<FoeKind, [CastName, number]> = { robot: ['stagehand', .46], trolley: ['trolley', .55], drone: ['drone', .4], greebly: ['greebly', .3], mower: ['mower', .5], scout: ['scout', .42], ant: ['ant', .5], scorpion: ['scorpion', .5], weed: ['weed', .42], gill: ['gill', .42], lily: ['lily', .5], leech: ['leech', .3] };
-const PACE = 2.5, SHOT_LIFT = .9, SIZE: Record<CastName, number> = { jet: 1.28, rosa: 1.28, arjun: 1.28, chip: 1.28, stagehand: 1.14, gaffer: 1.2, makeup: 1.2, runner: 1.2, lizard: 1.2, trolley: 1.12, drone: 1.15, foreman: 1.05, greebly: 1.28, mower: 1.2, scout: 1.25, abductor: 1.12, mothership: 1, ant: 1.25, scorpion: 1.2, weed: 1.2, queen: 1, gill: 1.15, lily: 1.15, leech: 1.35, gilbert: 1, sled: 1, skiff: 1, flagship: 1, zorvane: 1.2 };   // shots are drawn at gun height; the rules only care about the floor plan
+const PACE = 2.5, SHOT_LIFT = .9, SIZE: Record<CastName, number> = { jet: 1.28, rosa: 1.28, arjun: 1.28, chip: 1.28, stagehand: 1.14, gaffer: 1.2, makeup: 1.2, runner: 1.2, lizard: 1.2, trolley: 1.12, drone: 1.15, foreman: 1.05, greebly: 1.28, mower: 1.2, scout: 1.25, abductor: 1.12, mothership: 1, ant: 1.25, scorpion: 1.2, weed: 1.2, queen: 1, gill: 1.15, lily: 1.15, leech: 1.35, gilbert: 1, bike: 1, skiff: 1, flagship: 1, zorvane: 1.2 };   // shots are drawn at gun height; the rules only care about the floor plan
 interface Bit { o: THREE.Object3D; v: THREE.Vector3; spin: number; life: number; full: number; kind: 'chunk' | 'word' | 'ring' }
 
 export class View {

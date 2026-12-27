@@ -70,7 +70,7 @@ export function setupMenus(onPause: (p: boolean) => void, onScene: (reel: number
   for (const k of ['music', 'fx'] as const) { const i = $(`v-${k}`) as HTMLInputElement; i.value = `${volume[k] * 100}`; i.oninput = () => { volume[k] = Number(i.value) / 100; setVolume(); }; if (k === 'fx') i.onchange = () => play('shoot'); }
 }
 
-const rideButton = (go: () => void) => { const t = document.createElement('b'), b = document.createElement('button'); t.textContent = 'Rocket sled'; b.textContent = serial.title.join(' '); b.onclick = go; return [t, b]; };
+const rideButton = (go: () => void) => { const t = document.createElement('b'), b = document.createElement('button'); t.textContent = 'Rocket bike'; b.textContent = serial.title.join(' '); b.onclick = go; return [t, b]; };
 interface Edition { stars: number; head: string; body: string; art: string; alt: string; rows: [string, string][]; note: string; /** The poster on offer, if it has been earned. */ poster: Poster | null; label: string; again: () => void; next: { text: string; go: () => void } | null }
 /** Tomorrow's paper. */
 function print(e: Edition) {
@@ -97,7 +97,7 @@ export function drawRide(c: Chase) {
 }
 /** One button per picture on the title page. */
 export function setupTitle(reels: Reel[], start: (reel: number) => void, ride: () => void) {
-  $('reels').replaceChildren(...reels.map((r, i) => { const b = document.createElement('button'); b.disabled = true; b.innerHTML = `<small>Reel ${i + 1}</small>${r.title.join(' ')}`; b.onclick = () => { b.blur(); $('start').hidden = true; start(i); }; return b; })); const b = document.createElement('button'); b.disabled = true; b.className = 'ride'; b.innerHTML = `<small>Rocket sled, ${serial.chapter}</small>${serial.title.join(' ')}`; b.onclick = () => { b.blur(); $('start').hidden = true; ride(); }; $('reels').append(b);
+  $('reels').replaceChildren(...reels.map((r, i) => { const b = document.createElement('button'); b.disabled = true; b.innerHTML = `<small>Reel ${i + 1}</small>${r.title.join(' ')}`; b.onclick = () => { b.blur(); $('start').hidden = true; start(i); }; return b; })); const b = document.createElement('button'); b.disabled = true; b.className = 'ride'; b.innerHTML = `<small>Rocket bike, ${serial.chapter}</small>${serial.title.join(' ')}`; b.onclick = () => { b.blur(); $('start').hidden = true; ride(); }; $('reels').append(b);
 }
 export function openTitle() { $('loading').hidden = true; for (const b of $('reels').querySelectorAll('button')) b.disabled = false; }
 

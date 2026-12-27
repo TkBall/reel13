@@ -10,7 +10,7 @@ A browser game: isometric platform action in the spirit of *Escape from the Plan
 | Reel 2 | Maple Street | The Mothership |
 | Reel 3 | The Anthill That Ate Nevada! | The Queen |
 | Reel 4 | Horror of Lagoon Nine! | Old Gilbert |
-| Chapter 1 | Flight of the Rocket Sled! (a chase between acts) | Zorvane's flagship |
+| Chapter 1 | Flight of the Rocket Bike! (a chase between acts) | Zorvane's flagship |
 
 Thirteen reels are planned.
 
@@ -39,7 +39,7 @@ Opening `index.html` by double-clicking won't work, because the game loads its c
 
 - `src/`: the game. `sim.ts` holds the rules, `view.ts` draws them, `hud.ts` is the comic pages and on-screen display.
 - `src/reels/`, `src/sets/`, `src/bosses/`: each picture's levels, scenery and boss.
-- `src/chase/`: the rocket sled, which has its own rules and camera.
+- `src/chase/`: the rocket-bike chase, which has its own rules and camera.
 - `sculpt/`: code that sculpts the characters.
 - `public/`: finished characters, comic pages, music and sound effects.
 - `score/`: Python code that performs the music and sound effects. It reads the free VSCO 2 Community Edition samples from the folder named at the top of `band.py`; change that line to wherever you keep them.
