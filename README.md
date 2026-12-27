@@ -14,6 +14,12 @@ A browser game: isometric platform action in the spirit of *Escape from the Plan
 
 Thirteen reels are planned.
 
+## Play it now
+
+https://tkball.github.io/reel13/
+
+That page shows whatever is in the `dist` folder, so run `npm run build` and push `dist` to update it.
+
 ## Play it on your computer
 
 1. Install [Node.js](https://nodejs.org) (version 22 is the one used here).
