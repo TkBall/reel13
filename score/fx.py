@@ -329,6 +329,35 @@ def bopper():                                          # the same three chords, 
     return loop(band(ring(x[:int(s*SR)],1.)*0+x[:int(s*SR)],220,2600),.05)
 make('bopper',-22,[bopper()],is_loop=True)
 
+# ---------- Reel 7: the valley ----------
+make('milkshake',-12,[mixd((squelch(.4,80+k),1,0),(thud(.2,110),.7,0),(drops(.35,6,800+k,400,1500),.6,.05)) for k in range(3)])
+make('rock',-9,[mixd((thud(.35,70,4),1.2,0),(rubble(5,.3,.4,1.,seed=810+k),.8,0),(band(hiss(.25),300,2400)*env(.25,.002,.07),.7,0)) for k in range(3)])
+make('lava',-8,[mixd((high(hiss(1.),1800)*env(1.,.02,.45),1,0),(squelch(.6,84+k),.8,.02),(thud(.4,60),.8,0),(osc(curve(.5,(0,900),(1,200)),fm=1.2)*env(.5,.01,.2),.5,0)) for k in range(2)],duck=.75)
+make('barrierSmash',-5,[plate(tape(mixd((thud(1.,42,5),1.4,0),(rubble(22,.8,.35,1.1,seed=820+k),1.1,0),(raw('Percussion/Claves1_Hit_v2*',k,.35,s=.4),1,.01),(raw('Percussion/Claves1_Hit_v2*',k+1,.5,s=.4),1,.09),(band(hiss(.8),250,3600)*env(.8,.003,.22),1,0)),.1,.3,.5),.2) for k in range(2)],duck=.45)
+make('barrierCrack',-8,[mixd((thud(.6,55,4),1.2,0),(rubble(9,.5,.4,1.,seed=830+k),1,0),(ticks(.3,60,1100,835+k),.8,.02)) for k in range(2)],duck=.7)
+def beast(s,f0,f1,k,rough=17,growl=.8): t=T(s); return dirt(mixd((osc(curve(s,(0,f0),(.25,f1),(.7,f1*.8),(1,f0*.6))*(1+.1*np.sin(tau*rough*t)),'square',fm=2.1),1,0),(band(hiss(s),200,2600)*(.6+.4*np.sin(tau*rough*1.5*t)),growl,0),(osc(curve(s,(0,f0*3.1),(.3,f1*3.2),(1,f0*2)),fm=1.7,ratio=.5),.5,0)),1.7)*env(s,.05,s*.55,s*.2)
+make('snort',-9.5,[mixd((band(hiss(.35),250,1700)*env(.35,.03,.1),1.2,0),(band(hiss(.4),250,1500)*env(.4,.03,.12),1,.32),(beast(.6,70,110+12*k,k),.7,.05)) for k in range(3)])
+make('stampede',-9,[mixd((beast(1.,85,170+15*k,k,13),1,0),(thud(.4,55),.8,0),(thud(.4,55),.8,.16),(thud(.4,55),.8,.3)) for k in range(2)],duck=.7)
+make('tankBonk',-9,[mixd((raw(M+'cymb_gong*',0,1.5+.2*k,s=1.1),1,0),(thud(.3,85),1,0),(boing(.7,300+40*k,13,.3),.5,.05)) for k in range(2)])
+make('raptorCall',-10.5,[mixd((shriek(.55,850+k,1300+150*k),1,0),(giggle(.35,420+40*k,855+k),.5,.18)) for k in range(3)])
+make('raptorPounce',-12,[mixd((shriek(.3,860+k,1700),.8,0),(sweep(hiss(.3),curve(.3,(0,600),(1,3200)),3)*env(.3,.02,.12),1,0)) for k in range(3)])
+make('pteroWarn',-11.5,[mixd((shriek(.4,870+k,900+90*k),1,0),(shriek(.25,875+k,1050),.8,.3)) for k in range(3)])
+make('pteroDive',-13,[mixd((osc(curve(.8,(0,1700+120*k),(1,420)),fm=.3)*env(.8,.02,.5),1,0),(band(hiss(.3),500,2500)*env(.3,.04,.1),.5,0)) for k in range(2)])
+make('reginaRoar',-4.5,[plate(tape(mixd((beast(1.7,62,150,1,15,1.),1.3,0),(bellow(1.6,58,105,880),1,0),(shriek(1.2,881,620),.4,.1),(thud(.8,40),.7,0)),.13,.35,.6),.35)],duck=.35)
+make('reginaMark',-9,[mixd((beast(.8,75,125+10*k,k,20),1,0),(giggle(.5,210,885+k),.4,.2)) for k in range(2)])
+make('reginaLunge',-7.5,[mixd((beast(.6,95,210,k,23),1,0),(raw('Percussion/Claves1_Hit_v2*',k,.6,s=.25),1.2,.42),(thud(.3,60),1,.42)) for k in range(2)],duck=.7)
+make('reginaWind',-10,[mixd((sweep(hiss(.8),curve(.8,(0,250),(1,900)),3)*env(.8,.3,.3),1,0),(beast(.6,60,90,k),.7,0)) for k in range(1)])
+make('reginaSweep',-7.5,[mixd((sweep(hiss(.6),curve(.6,(0,500),(.4,2600),(1,300)),2)*env(.6,.08,.2),1.3,0),(thud(.5,50),1,.1),(rubble(5,.3,seed=890+k),.5,.1)) for k in range(2)],duck=.75)
+make('reginaDown',-4.5,[plate(tape(mixd((thud(1.2,34,6),1.6,.25),(beast(.9,160,80,2,19),1,0),(rubble(12,.7,.3,.9,seed=895),.8,.27),(china(.7,10,896),.5,.3),(low(hiss(.9),420)*env(.9,.004,.3),1,.25)),.12,.4,.6),.28)],duck=.35)
+make('reginaRise',-10,[mixd((beast(.9,55,100,k),1,0),(giggle(.4,230,898+k),.4,.4)) for k in range(1)])
+make('reginaHit',-11.5,[mixd((thud(.2,130),1,0),(squelch(.18,90+k),.6,0),(raw(M+'metal_hit*',k+3,1.3,s=.15),.35,0)) for k in range(4)])
+def thunder():
+    s=2.2; x=np.zeros(int(s*SR)+SR); r=np.random.default_rng(900)
+    for i in range(30): y=thud(.3,r.uniform(48,85))*r.uniform(.5,1); a=int((i+r.random()*.5)*s/31*SR); x[a:a+len(y)]+=y
+    return loop(mixd((x[:int(s*SR)],1,0),(band(hiss(s),120,900),.2,0)),.2)
+make('thunder',-15,[thunder()],is_loop=True)
+
+
 def loudness(x):                                      # loudest 60 ms, heard the way an ear hears it: mids count, rumble does not
     y=high(x,320,1)+band(x,1200,5000,1)*.6; k=int(.06*SR); return 10*np.log10(np.convolve(y**2,np.ones(k)/k,'valid').max()+1e-12) if len(y)>k else -60
 if __name__=='__main__':

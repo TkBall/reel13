@@ -55,7 +55,7 @@ export type EventName = 'jump' | 'land' | 'shoot' | 'robotShoot' | 'hit' | 'boom
   | 'valve' | 'gurgle' | 'gillLeap' | 'flop' | 'splut' | 'lilyOpen' | 'snap' | 'wriggle' | 'pop' | 'gilCall' | 'gilLunge' | 'gilBeached' | 'gilHit' | 'gilSpit' | 'gilWave' | 'gilBack'
   | 'coilTurn' | 'power' | 'gateOpen' | 'shock' | 'stormWarn' | 'alive' | 'stitchWarn' | 'stitchSlam' | 'unstitch' | 'batWake' | 'batDive' | 'brainWarn' | 'thought' | 'shatter' | 'brayneMark' | 'brayneCharge' | 'brayneVolley' | 'brayneCall' | 'brayneStorm' | 'strike' | 'brayneShort' | 'brayneHit' | 'brayneRise'
   | 'freeze' | 'canFull' | 'thaw' | 'eaten' | 'gloop' | 'iceSmash' | 'blobHop' | 'blobSplit' | 'greaserSnap' | 'shake' | 'comb' | 'jukeWarn' | 'jukeBeat' | 'jukeDisc' | 'jukeDie' | 'glorp' | 'dessertCrouch' | 'dessertJump' | 'dessertLand' | 'dessertGurgle' | 'dessertSpit' | 'dessertFrozen' | 'dessertHit' | 'dessertThaw'
-  | 'barrierCrack' | 'barrierSmash' | 'snort' | 'stampede' | 'tankBonk' | 'raptorCall' | 'raptorPounce' | 'pteroWarn' | 'pteroDive' | 'reginaDown' | 'reginaWind' | 'reginaRoar' | 'reginaMark' | 'reginaLunge' | 'reginaSweep' | 'reginaRise' | 'reginaHit';
+  | 'barrierCrack' | 'barrierSmash' | 'snort' | 'stampede' | 'tankBonk' | 'raptorCall' | 'raptorPounce' | 'pteroWarn' | 'pteroDive' | 'reginaDown' | 'reginaWind' | 'reginaRoar' | 'reginaMark' | 'reginaLunge' | 'reginaSweep' | 'reginaRise' | 'reginaHit' | 'rock' | 'milkshake' | 'lava';
 export interface GameEvent extends Point { name: EventName; n: number }
 
 export const STEP = 0.3;
@@ -210,7 +210,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   }
   lob(from: Point, to: Point, time: number) { this.lobs.push({ x: from.x, y: from.y, z: from.z, tx: to.x, ty: to.y, tz: to.z, k: 0, time }); this.emit('lob', from); }
   private moveLobs(dt: number) {
-    for (const l of this.lobs) { l.k += dt / l.time; if (l.k < 1) continue; this.emit('acid', { x: l.tx, y: l.ty, z: l.tz }); this.ooze?.spill({ x: l.tx, y: l.ty, z: l.tz }, 0.8, 5); for (const h of this.standing()) if (Math.hypot(h.x - l.tx, h.z - l.tz) < 1.05 && Math.abs(h.y - l.ty) < 1) this.hurt(h, h.x - l.tx + 0.01, h.z - l.tz); }
+    for (const l of this.lobs) { l.k += dt / l.time; if (l.k < 1) continue; this.emit(this.ooze ? 'milkshake' : this.herd ? 'rock' : 'acid', { x: l.tx, y: l.ty, z: l.tz }); this.ooze?.spill({ x: l.tx, y: l.ty, z: l.tz }, 0.8, 5); for (const h of this.standing()) if (Math.hypot(h.x - l.tx, h.z - l.tz) < 1.05 && Math.abs(h.y - l.ty) < 1) this.hurt(h, h.x - l.tx + 0.01, h.z - l.tz); }
     this.lobs = this.lobs.filter(l => l.k < 1);
   }
   private moveMachines(dt: number) {
@@ -293,7 +293,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     } else { h.y = ny; h.grounded = false; }
     const wet = h.y < -0.5 && this.level.kinds[Math.floor(h.z)]?.[Math.floor(h.x)] === 'pool' || !!this.tide?.covers(h) && this.surface(h.x, h.z, h.y) > -Infinity, stuck = !!this.ooze?.covers(h);
     if (h.y < -6 || wet || stuck) {
-      if (stuck) this.emit('gloop', h); else if (wet) this.emit('splash', { x: h.x, y: this.tide?.y ?? -0.3, z: h.z }); else this.emit('fall', { x: h.sx, y: h.sy, z: h.sz });
+      if (stuck) this.emit('gloop', h); else if (wet) this.emit(this.herd ? 'lava' : 'splash', { x: h.x, y: this.tide?.y ?? -0.3, z: h.z }); else this.emit('fall', { x: h.sx, y: h.sy, z: h.sz });
       h.x = h.sx; h.y = h.sy; h.z = h.sz; h.vx = h.vy = h.vz = h.cx = h.cz = 0; h.safe = 0;
       this.hurt(h, 0, 0);
     }

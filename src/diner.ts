@@ -54,7 +54,7 @@ export class Diner {
       case 'blobSplit': view.word(pick('SPLORCH!', 'TWO OF THEM?!', 'SPLUB!'), '#ff3a86', e.x, e.y + .9, e.z, 2); view.chunks(12, [goo, pale, goo], e, .6); view.jolt(.1); return true;
       case 'greaserSnap': view.word('SNAP!', '#6a35b8', e.x + .3, e.y + 2.6, e.z, 1.2); return true;
       case 'shake': view.word('ORDER UP!', '#fff1cf', e.x, e.y + 2.8, e.z, 1.7); return true;
-      case 'acid': view.word(pick('SPLAT!', 'STRAWBERRY!', 'SPLOOSH!'), '#ff5fa8', e.x, e.y + .8, e.z, 1.7); view.wave(e.x, e.y + .08, e.z, 1.1, PALE); view.chunks(11, [pale, cream, red], { ...e, y: e.y + .2 }, .5, .8); return true;
+      case 'milkshake': view.word(pick('SPLAT!', 'STRAWBERRY!', 'SPLOOSH!'), '#ff5fa8', e.x, e.y + .8, e.z, 1.7); view.wave(e.x, e.y + .08, e.z, 1.1, PALE); view.chunks(11, [pale, cream, red], { ...e, y: e.y + .2 }, .5, .8); return true;
       case 'comb': view.word('SHWIP!', '#e4251b', e.x, e.y + 1.7, e.z, 1.7); view.wave(e.x, e.y + .9, e.z, .8, C.cream); return true;
       case 'splat': view.word(pick('WIPE-OUT!', 'SPLORT!', 'DADDY-NO!'), '#6fbf2a', e.x, e.y + 1, e.z, 2.1); view.chunks(16, [this.view.mats.cyan, flat(0x9ad83a), ink, flat(0x9ad83a)], e, .7, 1.1); view.jolt(.15); return true;
       case 'jukeWarn': view.word(e.n ? 'DOOM… DOOM…' : 'SCRRRATCH', '#6a35b8', e.x, e.y + 2.9, e.z, 1.6); if (e.n) view.wave(e.x, e.y + .08, e.z, 2.7, 0xffc81f); return true;

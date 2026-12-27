@@ -1,28 +1,29 @@
 // Reel 7: a valley that time forgot, and that the Accounts department would like to.
-import { parseLevel, type Legend, type SceneDef } from '../level';
+import { parseLevel, type Legend, type Prop, type SceneDef } from '../level';
 import { NEST, Regina } from '../bosses/regina';
 // GROUND: g grass, d dirt, W cliff at the back, w rock wall, x a barrier the herd can break, e ledge, h high ledge, "~" lava, "." empty.
 // THINGS: S start, D door, t club-tailed tank, r raptor, p pterosaur, C crew, G gem, H popcorn, B bomb, K mic. Barriers are listed with each scene.
 const legend: Legend = {
   '.': { h: -Infinity, kind: 'nothing' }, '~': { h: -Infinity, kind: 'pool' }, g: { h: 0, kind: 'grass' }, d: { h: 0, kind: 'dirt' }, W: { h: 5, kind: 'cliff' }, w: { h: 2.4, kind: 'rock' }, x: { h: 2.2, kind: 'barrier' }, e: { h: 1, kind: 'ledge' }, h: { h: 2, kind: 'high' },
 };
-const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, levers: {}, legend, signs: [], props: [] };
+const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, levers: {}, legend, signs: [] };
+const P = (kind: string, x: number, z: number, turn = 0, y = 0): Prop => ({ kind, x, y, z, turn });
 const path: SceneDef = {
   ...bare, name: 'The Jungle Path', boss: null, herd: { barriers: [{ c: 8, r: 5, w: 2, d: 1, to: 0, hits: 1 }, { c: 14, r: 8, w: 1, d: 2, to: 0, hits: 1 }] },
   ground: [
     'WWWWWWWWWWWWWWWWWWWW',
-    'WgggggggggggggwggggW',
-    'WgggggggggggggwggggW',
-    'WgggggggggggggwggggW',
-    'WgggggggggggggwggggW',
-    'WwwwwwwwxxwwwwwggggW',
-    'WgggggggddggggwggggW',
-    'WgggggggddggggwggggW',
-    'WggggggdddddddxddggW',
-    'WggggggdddddddxddggW',
-    'WgggggggddggggwggggW',
-    'WeegggggddggggwggggW',
-    'WhegggggddggggwggggW',
+    'Wgggggggggggggwggggg',
+    'Wgggggggggggggwggggg',
+    'Wgggggggggggggwggggg',
+    'Wgggggggggggggwggggg',
+    'Wwwwwwwwxxwwwwwggggg',
+    'Wgggggggddggggwggggg',
+    'Wgggggggddggggwggggg',
+    'Wggggggdddddddxddggg',
+    'Wggggggdddddddxddggg',
+    'Wgggggggddggggwggggg',
+    'Weegggggddggggwggggg',
+    'Whegggggddggggwggggg',
     'Whegggggggggggwggg..',
     'Whegggggggggg.wgg...',
   ],
@@ -43,6 +44,7 @@ const path: SceneDef = {
     '................H...',
     '.....S..B...........',
   ],
+  props: [P('palm', 1.6, 6.6), P('palm', 6.5, 1.6), P('fern', 13.4, 6.6), P('fern', 12.5, 13.5), P('fern', 5.6, 4.4), P('shroom', 2.5, 9.4), P('skull', 12.4, 1.7, -.4), P('palm', 15.6, 1.6), P('fern', 15.5, 11.6), P('board', 7.4, 13.4, .3), P('desk', 1.8, 3.7, .5)],
   opening: [['zorvane', 'DINOSAURS! Extinct for sixty-five million years, and STILL cheaper than actors.'], ['vivian', 'Nothing hurts the big ones with the club tails. So don’t hurt them. Stand in front of a barrier, get their attention, and MOVE.'], ['hero', { jet: 'Olé, sweetheart.', rosa: 'A bull with a hammer for a tail. Finally, a fair fight.', arjun: 'They never lived in the same period! I shall be writing to somebody.', chip: 'Here, lizard lizard lizard!' }]],
 };
 const volcano: SceneDef = {
@@ -81,6 +83,7 @@ const volcano: SceneDef = {
     '...............p......',
     '..S...B...............',
   ],
+  props: [P('palm', 1.6, 13.4), P('geyser', 7.4, 8.5), P('shroom', 6.5, 13.4), P('palm', 20.5, 1.7), P('fern', 13.5, 1.6), P('geyser', 20.5, 9.6), P('ribs', 12, 13.4, .9), P('fern', 1.6, 9.5), P('skull', 1.7, 4.6, .6), P('fern', 11.5, 7.5)],
   opening: [['vivian', 'One herd each side of the wall. The first lets you through to the second.'], ['zorvane', 'The volcano is real! The insurance is NOT!']],
 };
 const nests: SceneDef = {
@@ -95,8 +98,8 @@ const nests: SceneDef = {
     'Wggg~~~~ggwggggddggggg',
     'Wgggggggggwggggddggggg',
     'Wgggggggggwggggddggggg',
-    'WgdddddddgxddddddgggWW',
-    'WgdddddddgxddddddgggWW',
+    'Wgdddddddgxddddddggggg',
+    'Wgdddddddgxddddddggggg',
     'Wgggggggggwggggddggggg',
     'Wgggggggggwggggggggggg',
     'Wggggggg~~~~gggggggg..',
@@ -119,13 +122,15 @@ const nests: SceneDef = {
     '..................H...',
     '...S..B...............',
   ],
+  props: [P('nest', 2.6, 7.4), P('nest', 19.5, 5.7), P('nest', 11.6, 1.6), P('palm', 1.6, 12.5), P('palm', 20.3, 1.7), P('fern', 5.5, 12.6), P('desk', 12.6, 5.7, -.4), P('fern', 12.5, 12.5), P('shroom', 1.6, 2.6), P('skull', 17.5, 12.4, -.6), P('palm', 20.4, 11.6)],
   opening: [['vivian', 'Those boulders are thicker. The herd will need more than one go. Try not to BE the last go.'], ['hero', { jet: 'Three tons, no brakes. I’ve dated him.', rosa: 'Again! Harder! Not at ME!', arjun: 'Force equals mass times my bad idea.', chip: 'Do we get stunt pay for this? Do THEY?' }]],
 };
 const nest: SceneDef = {
   ...bare, name: 'Tyrannosaurus Regina', boss: () => new Regina(), herd: { barriers: [] },
   ground: Array.from({ length: NEST.d }, (_, r) => (r === 0 || r === NEST.d - 1 ? '.' + 'g'.repeat(13) + '.' : 'g'.repeat(15))),
   things: Array.from({ length: NEST.d }, (_, r) => r === 10 ? '....S..........' : r === 3 ? '.t.............' : r === 9 ? '.............t.' : r === 0 ? '.......H.......' : r === 12 ? '...........G...' : '...............'),
-  opening: [['vivian', 'She’s too big to feel your gun. The tanks aren’t. Put her between one of them and you.']],
+  props: [P('fern', .6, .9), P('palm', 14.3, .8), P('fern', 14.4, 11.8), P('nest', .8, 11.9)],
+  opening: [['regina', 'Who left all this FOOD standing about? And why is it wearing BOOTS?'], ['vivian', 'She’s too big to feel your gun. The club-tails aren’t. Put her between one of them and you.']],
 };
 export const scenes = [path, volcano, nests, nest];
 export const levels = () => scenes.map(parseLevel);

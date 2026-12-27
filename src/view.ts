@@ -6,11 +6,12 @@ import type { BossStage, Reel } from './reel';
 import { beamMaterial, beltMaterial, box, build, C, flat, free, rays, shared, soft, toon, tube, type Shape } from './ink';
 import * as cast from './models';
 import { CREW, figure, type CastName } from './library';
-import { ACT, actAbductor, actAnt, actBat, actBrain, actCrew, actDrone, actGill, actGreebly, actLeech, actLily, actMower, actScorpion, actScout, actStagehand, actStitch, actTrolley, actBlob, actGreaser, actJukebox } from './acting';
+import { ACT, actAbductor, actAnt, actBat, actBrain, actCrew, actDrone, actGill, actGreebly, actLeech, actLily, actMower, actScorpion, actScout, actStagehand, actStitch, actTrolley, actBlob, actGreaser, actJukebox, actRaptor, actPtero, actTank, byHand } from './acting';
 import { Desert } from './desert';
 import { Lagoon } from './lagoon';
 import { Castle } from './castle';
 import { Diner } from './diner';
+import { Valley } from './valley';
 import type { Figure } from './figure';
 
 const CAM = new THREE.Vector3(1, 1, 1).normalize(), RIGHT = new THREE.Vector3(1, 0, -1).normalize(), UP = new THREE.Vector3(-1, 2, -1).normalize();
@@ -41,12 +42,12 @@ export interface Actor extends cast.Model { shadow: THREE.Mesh }
 /** A sculpted character. stride counts paces, so feet match the ground covered. */
 export interface Player { fig: Figure; root: THREE.Group; paint: THREE.ShaderMaterial; shadow: THREE.Mesh; stride: number; yaw: number; x: number; z: number }
 const WALL = 0x8f3f2a;
-const SHADE: Record<FoeKind, [CastName, number]> = { robot: ['stagehand', .46], trolley: ['trolley', .55], drone: ['drone', .4], greebly: ['greebly', .3], mower: ['mower', .5], scout: ['scout', .42], ant: ['ant', .5], scorpion: ['scorpion', .5], weed: ['weed', .42], gill: ['gill', .42], lily: ['lily', .5], leech: ['leech', .3], stitch: ['stitch', .5], bat: ['bat', .34], brain: ['brain', .42], blob: ['blob', .5], greaser: ['greaser', .36], jukebox: ['jukebox', .55] };
-const BLOB = [0, .62, .95, 1.36], PACE = 2.5, SHOT_LIFT = .9, SIZE: Record<CastName, number> = { jet: 1.28, rosa: 1.28, arjun: 1.28, chip: 1.28, stagehand: 1.14, gaffer: 1.2, makeup: 1.2, runner: 1.2, lizard: 1.2, trolley: 1.12, drone: 1.15, foreman: 1.05, greebly: 1.28, mower: 1.2, scout: 1.25, abductor: 1.12, mothership: 1, ant: 1.25, scorpion: 1.2, weed: 1.2, queen: 1, gill: 1.15, lily: 1.15, leech: 1.35, gilbert: 1, stitch: 1.2, bat: 1.35, brain: 1.2, brayne: .92, blob: 1, greaser: 1.24, jukebox: 1.16, dessert: 1, bike: 1, skiff: 1, flagship: 1, zorvane: 1.2 };   // shots are drawn at gun height; the rules only care about the floor plan
+const SHADE: Record<FoeKind, [CastName, number]> = { robot: ['stagehand', .46], trolley: ['trolley', .55], drone: ['drone', .4], greebly: ['greebly', .3], mower: ['mower', .5], scout: ['scout', .42], ant: ['ant', .5], scorpion: ['scorpion', .5], weed: ['weed', .42], gill: ['gill', .42], lily: ['lily', .5], leech: ['leech', .3], stitch: ['stitch', .5], bat: ['bat', .34], brain: ['brain', .42], blob: ['blob', .5], greaser: ['greaser', .36], jukebox: ['jukebox', .55], raptor: ['raptor', .42], ptero: ['ptero', .4], tank: ['tank', .78] };
+const BLOB = [0, .62, .95, 1.36], PACE = 2.5, SHOT_LIFT = .9, SIZE: Record<CastName, number> = { jet: 1.28, rosa: 1.28, arjun: 1.28, chip: 1.28, stagehand: 1.14, gaffer: 1.2, makeup: 1.2, runner: 1.2, lizard: 1.2, trolley: 1.12, drone: 1.15, foreman: 1.05, greebly: 1.28, mower: 1.2, scout: 1.25, abductor: 1.12, mothership: 1, ant: 1.25, scorpion: 1.2, weed: 1.2, queen: 1, gill: 1.15, lily: 1.15, leech: 1.35, gilbert: 1, stitch: 1.2, bat: 1.35, brain: 1.2, brayne: .92, blob: 1, greaser: 1.24, jukebox: 1.16, dessert: 1, raptor: 1.25, ptero: 1.15, tank: 1.12, regina: 1, bike: 1, skiff: 1, flagship: 1, zorvane: 1.2 };   // shots are drawn at gun height; the rules only care about the floor plan
 interface Bit { o: THREE.Object3D; v: THREE.Vector3; spin: number; life: number; full: number; kind: 'chunk' | 'word' | 'ring' }
 
 export class View {
-  private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.OrthographicCamera(); readonly room = new THREE.Group(); private back: THREE.Mesh; private reel!: Reel; private stage: BossStage | null = null; private desert!: Desert; private lagoon!: Lagoon; private castle!: Castle; private diner!: Diner; private yawns = new Map<object, number>(); private craft: { fig: Figure; beam: THREE.Mesh; pool: THREE.Mesh }[] = [];
+  private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.OrthographicCamera(); readonly room = new THREE.Group(); private back: THREE.Mesh; private reel!: Reel; private stage: BossStage | null = null; private desert!: Desert; private lagoon!: Lagoon; private castle!: Castle; private diner!: Diner; private valley!: Valley; private yawns = new Map<object, number>(); private craft: { fig: Figure; beam: THREE.Mesh; pool: THREE.Mesh }[] = [];
   private game!: Game; private heroes: Player[] = []; private foes = new Map<object, Player>(); private crew: Player[] = []; private picks: Actor[] = []; private levers: Actor[] = []; private mics: Actor[] = [];
   private shots = new Map<object, THREE.Mesh>(); private bits: Bit[] = []; private belts: { m: THREE.ShaderMaterial; b: Belt }[] = []; private steps: { mesh: THREE.Mesh[]; i: number }[] = []; private lifts: THREE.Mesh[] = [];
   private flats: { o: THREE.Object3D; tip: number }[] = []; private cones = new Map<object, { cone: THREE.Mesh; pool: THREE.Mesh; mat: THREE.MeshBasicMaterial }>(); readonly spin: { o: THREE.Object3D; v: number }[] = [];
@@ -72,7 +73,7 @@ export class View {
     const sky = (this.back.material as THREE.ShaderMaterial).uniforms; sky.a.value.setHex(reel.set.sky[0]); sky.b.value.setHex(reel.set.sky[1]); free(this.room); this.room.clear(); this.first = true;
     this.heroes = []; this.crew = []; this.picks = []; this.levers = []; this.mics = []; this.belts = []; this.steps = []; this.lifts = []; this.flats = []; this.craft = []; this.spin.length = 0; this.bulbs = []; this.bits = [];
     this.foes.clear(); this.shots.clear(); this.cones.clear(); this.leaves = []; this.mat = null;
-    reel.set.build(this, game.level); this.buildSigns(); this.buildMachines(); this.desert = new Desert(this, game); this.lagoon = new Lagoon(this, game); this.castle = new Castle(this, game); this.diner = new Diner(this, game); this.stage = game.boss ? reel.stage(this, game) : null;
+    reel.set.build(this, game.level); this.buildSigns(); this.buildMachines(); this.desert = new Desert(this, game); this.lagoon = new Lagoon(this, game); this.castle = new Castle(this, game); this.diner = new Diner(this, game); this.valley = new Valley(this, game); this.stage = game.boss ? reel.stage(this, game) : null;
   }
 
   private buildSigns() {
@@ -147,7 +148,7 @@ export class View {
   finale(where: () => { x: number; y: number; z: number }, mats: THREE.Material[]) { const words = ['BOOM!', 'KRAK!', 'KABOOM!', 'SPROING!'], stage = this.stage; for (let i = 0; i < 7; i++) setTimeout(() => { if (this.stage !== stage) return; const p = where(); this.word(words[i % 4], '#e4251b', p.x, p.y, p.z, 2.6); this.chunks(12, mats, p, 1.5, 1.4); this.jolt(.5); }, i * 330); }
   onEvent(e: GameEvent) {
     const { cream, yellow, red, tin, ink, pink, cyan, orange } = this.mats, pick = (...w: string[]) => w[Math.floor(Math.random() * w.length)], shake = (n: number) => this.jolt(n);
-    if (this.stage?.event(e) || this.diner.event(e) || this.castle.event(e) || this.lagoon.event(e) || this.desert.event(e)) return;
+    if (this.stage?.event(e) || this.valley.event(e) || this.diner.event(e) || this.castle.event(e) || this.lagoon.event(e) || this.desert.event(e)) return;
     switch (e.name) {
       case 'boom': this.word(pick('KRAK!', 'SPROING!', 'KA-CLANK!', 'FZZT!'), '#e4251b', e.x, e.y + 1, e.z); this.chunks(14, [tin, ink, orange], e, 1); shake(.2); break;
       case 'hit': this.chunks(3, [cream, yellow], e, .5); break;
@@ -201,7 +202,7 @@ export class View {
       a.root.visible = !h.down && (game.through(h) || !(h.safe > 0 && h.dash <= 0 && Math.sin(t * 40) > .3)); if (h.down) a.shadow.visible = false; else if (!game.through(h)) shared.uHeroes.value[shared.uSeen.value++].set(h.x, h.y, h.z);
       if (h.hovering && Math.random() < .6) this.chunks(1, [this.mats.cream], { x: h.x - h.fx * .3, y: h.y + .5, z: h.z - h.fz * .3 }, .35, .25);
     });
-    this.drawFoes(dt, t); this.drawThings(dt, t); this.desert.draw(t, dt); this.lagoon.draw(t, dt); this.castle.draw(t, dt); this.diner.draw(t, dt); this.stage?.draw(t, dt);
+    this.drawFoes(dt, t); this.drawThings(dt, t); this.desert.draw(t, dt); this.lagoon.draw(t, dt); this.castle.draw(t, dt); this.diner.draw(t, dt); this.valley.draw(t, dt); this.stage?.draw(t, dt);
     for (const [s, m] of this.shots) if (!game.shots.includes(s as never)) { this.room.remove(m); this.shots.delete(s); }
     for (const s of game.shots) {
       let m = this.shots.get(s);
@@ -235,7 +236,7 @@ export class View {
     for (const [f, a] of this.foes) if (!game.foes.includes(f as never)) { this.room.remove(a.root, a.shadow); a.fig.dispose(); this.foes.delete(f); const c = this.cones.get(f); if (c) { this.room.remove(c.cone, c.pool); this.cones.delete(f); } }
     for (const f of game.foes) {
       let a = this.foes.get(f); if (!a) this.foes.set(f, a = this.player(...SHADE[f.kind]));
-      const floor = f.path ? f.path.floor : f.kind === 'scout' || f.kind === 'greebly' || f.kind === 'weed' || f.kind === 'bat' || f.kind === 'blob' || f.air && (f.kind === 'gill' || f.kind === 'leech') ? game.groundAt(f.x, f.z, f.y) : f.y, went = Number.isNaN(a.yaw) ? 0 : Math.hypot(f.x - a.x, f.z - a.z); this.step(a, f.x, f.y, f.z, f.fx, f.fz, f.vy < 0 && f.kind === 'trolley' ? -Infinity : floor, dt); if (f.path) a.shadow.visible = false;
+      const floor = f.path ? f.path.floor : f.kind === 'scout' || f.kind === 'greebly' || f.kind === 'weed' || f.kind === 'bat' || f.kind === 'blob' || f.kind === 'raptor' || f.kind === 'ptero' || f.air && (f.kind === 'gill' || f.kind === 'leech') ? game.groundAt(f.x, f.z, f.y) : f.y, went = Number.isNaN(a.yaw) ? 0 : Math.hypot(f.x - a.x, f.z - a.z); this.step(a, f.x, f.y, f.z, f.fx, f.fz, f.vy < 0 && f.kind === 'trolley' ? -Infinity : floor, dt); if (f.path) a.shadow.visible = false;
       a.root.visible = this.inShot(f.x, f.z); const fl = a.paint.uniforms.uFlash.value; if (f.flash > 0) fl.set(1, 1, 1, .85); else fl.set(.89, .15, .1, f.warn > 0 && Math.sin(t * 45) > 0 ? .65 : 0); if (f.kind === 'blob') { const k = BLOB[f.size]; a.root.scale.setScalar(k); a.shadow.scale.multiplyScalar(k); }
       if (f.ice > 0) { if (f.flash <= 0) fl.set(.72, .93, 1, .72); a.root.rotation.z = 0; continue; }
       const dizzy = f.dazed > 0; a.root.rotation.z = f.drop !== null ? Math.sin(t * 1.7 + f.wander) * 1.1 : dizzy ? Math.sin(t * 9) * .22 : 0; if (dizzy && Math.random() < .12) this.chunks(1, [this.mats.yellow], { x: f.x, y: f.y + 1.9, z: f.z }, .45, .3);
@@ -256,6 +257,9 @@ export class View {
       if (f.kind === 'blob') actBlob(a.fig, t, f.wander, f.air ? 'air' : f.warn > 0 ? 'gather' : 'ooze', f.vy);
       if (f.kind === 'greaser') { a.stride += went / 1.1; actGreaser(a.fig, t, a.stride, went / Math.max(dt, .001), f.warn > 0 ? f.charging ? 'comb' : 'snap' : 'cool', f.wander); }
       if (f.kind === 'jukebox') { a.stride += went / .7; actJukebox(a.fig, t, a.stride, f.warn > 0 ? f.charging ? 'bass' : 'pick' : 'walk', f.wander); }
+      if (f.kind === 'raptor') { a.stride += went / 1.3; actRaptor(a.fig, byHand(t), byHand(a.stride, 10), f.air ? 'air' : f.warn > 0 ? 'call' : 'run', f.wander); }
+      if (f.kind === 'ptero') { actPtero(a.fig, byHand(t), f.warn > 0 ? 'warn' : 'fly', f.wander); a.root.position.y += .45; }
+      if (f.kind === 'tank') { a.stride += went / 1.5; actTank(a.fig, byHand(t), byHand(a.stride, 10), f.charging ? 'charge' : f.warn > 0 ? 'snort' : f.air ? f.timer > 0 ? 'dazed' : 'walk' : 'graze', f.hx + f.hz); }
       if (f.path) {
         actDrone(a.fig, t, f.warn > 0, f.path.ax); a.root.position.y += .12 + Math.sin(t * 3) * .06;
         let c = this.cones.get(f); if (!c) { const mat = flat(C.cream, .3); mat.side = THREE.DoubleSide; c = { mat, cone: new THREE.Mesh(new THREE.CylinderGeometry(.3, LIGHT, DRONE_UP - .25, 28, 1, true), mat), pool: new THREE.Mesh(new THREE.CircleGeometry(LIGHT, 30).rotateX(-Math.PI / 2), mat) }; this.room.add(c.cone, c.pool); this.cones.set(f, c); }

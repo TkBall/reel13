@@ -6,7 +6,7 @@ export class Regina implements Boss {
   readonly max = 90; hp = 90; phase = 1; flash = 0; dead = 0; readonly burning = false; private chunk = CHUNK; private moves = 0; private seed = 0;
   x = 7.5; z = 2.6; fx = 0; fz = 1; t = 2.6; mode: 'stalk' | 'mark' | 'lunge' | 'wind' | 'roar' | 'floored' | 'rise' = 'stalk'; /** Where the lunge ends. */ goal = { x: 7.5, z: 6 };
   get open() { return this.mode === 'floored'; }
-  get tip() { return this.open ? 'She’s down! Everything you’ve got!' : this.mode === 'mark' ? 'She’s going to lunge!' : this.mode === 'wind' ? 'The tail! Jump!' : 'Get a tank to run her over!'; }
+  get tip() { return this.open ? 'She’s down! Everything you’ve got!' : this.mode === 'mark' ? 'She’s going to lunge!' : this.mode === 'wind' ? 'The tail! Jump!' : 'Make a club-tail run her over!'; }
   marks() { return this.open ? [{ x: this.x, y: 0.9, z: this.z }] : []; }
   floor() { return null; }
   beam() { return null; }

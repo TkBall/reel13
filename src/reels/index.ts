@@ -6,18 +6,21 @@ import * as three from './nevada';
 import * as four from './lagoon';
 import * as five from './castle';
 import * as six from './diner';
+import * as seven from './valley';
 import { factory } from '../sets/factory';
 import { maple } from '../sets/maple';
 import { nevada } from '../sets/nevada';
 import { lagoon } from '../sets/lagoon';
 import { castle } from '../sets/castle';
 import { diner } from '../sets/diner';
+import { valley } from '../sets/valley';
 import { foremanStage } from '../bosses/foremanStage';
 import { mothershipStage } from '../bosses/mothershipStage';
 import { queenStage } from '../bosses/queenStage';
 import { gilbertStage } from '../bosses/gilbertStage';
 import { brayneStage } from '../bosses/brayneStage';
 import { dessertStage } from '../bosses/dessertStage';
+import { reginaStage } from '../bosses/reginaStage';
 
 const stagehands: Reel = {
   title: ['Attack of the', 'Stagehands!'], tagline: 'They work for scale. They kill for overtime.', scenes: one.levels(), cast: ['stagehand', 'trolley', 'drone', 'foreman'], cues: ['bay', 'line', 'line', 'foreman'], set: factory, stage: foremanStage,
@@ -121,4 +124,21 @@ const ooze: Reel = {
     : stars >= 3 ? { head: 'A wobbly picture that sets nicely', body: `Rich, sticky and a little hard to swallow. ${dead === 0 ? 'Everybody left alive, and nobody left a tip' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still in the fridge, under “Tuesday”`}.` }
     : { head: 'Lead dissolves in own picture', body: 'We were told the ooze could not be reasoned with. Neither, on this evidence, can a leading player who keeps walking into it.' },
 };
-export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze];
+const lizards: Reel = {
+  title: ['Valley of the', 'Lost Lizards!'], tagline: 'Big teeth! Bigger appetites! TINY LITTLE ARMS!', scenes: seven.levels(), cast: ['raptor', 'ptero', 'tank', 'regina'], cues: ['valley', 'volcano', 'valley', 'regina'], set: valley, stage: reginaStage,
+  boss: 'Tyrannosaurus Regina', useLever: '', last: [['regina', 'Sixty-five… million years… and nobody… EVER asked me… to DANCE…']],
+  taunts: { 2: [['regina', 'I had this SET this MORNING! Do you know how long it takes, with THESE ARMS?']], 3: [['regina', 'BOYS! Leave the filing! Mother needs a HAND!']] },
+  splash: { tall: 'valley-tall', wide: 'valley-wide', alt: 'A tyrannosaur in curlers and pearls roars over a jungle valley while {full} runs from a pack of raptors in neckties' },
+  panels: [
+    { art: 'valley', caption: 'THE LOST VALLEY. Unmapped, untouched, and eleven weeks behind on its paperwork.', speech: '', sting: 'panel1' },
+    { art: 'meeting', caption: 'The raptors hunt in packs. They call it a “breakfast meeting”.', speech: 'Let’s put a PIN in this one.', sting: 'panel2' },
+    { art: 'madam', caption: '', speech: 'I don’t eat PEOPLE, darling. I eat PORTIONS.', sting: 'zorvane' },
+    { art: 'matador', caption: '', starring: true, speech: { jet: 'Easy, big fella. The wall. You hate that WALL.', rosa: '¡Toro! …It is not a bull. It does not matter. ¡TORO!', arjun: 'It’s a herbivore. We’re perfectly safe. It’s a herbivore. We’re perfectly—', chip: 'Nice doggy! Biiiig doggy! Doggy with a MACE!' }, sting: 'panel2' },
+  ],
+  photo: { art: 'flattened', alt: '{full} and the rescued crew in front of Tyrannosaurus Regina, who is lying down' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'Dinosaurs extinct again, by popular demand', body: 'All ten of the crew came home, and nobody was eaten who had not asked to be. The lizards are plainly rubber. We were frightened of them anyway.' }
+    : r.crew === 0 ? { head: 'Crew survive ice age, not leading player', body: 'Ten people waited in that valley for help. They are now a very promising layer of sediment.' }
+    : stars >= 3 ? { head: 'Picture tramples plot, plot had it coming', body: `Thunderous stuff. ${dead === 0 ? 'Everybody got out, though the fence will never be the same' : `${dead} of the crew ${dead === 1 ? 'has' : 'have'} been taken into the lizards’ accounts department`}.` }
+    : { head: 'Star run over by own idea', body: 'The trick, we gather, is to get out of the way afterwards. Our leading player had clearly only read the first half of the trick.' },
+};
+export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards];

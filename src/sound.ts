@@ -2,7 +2,7 @@
 import type { EventName } from './sim';
 import type { RideEvent } from './chase/rules';
 import REEL from './fx.json';
-type Loop = 'hover' | 'drone' | 'trolley' | 'mower' | 'scout' | 'beam' | 'rayHum' | 'skitter' | 'lapping' | 'torrent' | 'rocket' | 'burn' | 'coil' | 'bubble' | 'bopper'; type Clip = { clips: number[][]; duck: number; loop?: boolean };
+type Loop = 'hover' | 'drone' | 'trolley' | 'mower' | 'scout' | 'beam' | 'rayHum' | 'skitter' | 'lapping' | 'torrent' | 'rocket' | 'burn' | 'coil' | 'bubble' | 'bopper' | 'thunder'; type Clip = { clips: number[][]; duck: number; loop?: boolean };
 const FX = REEL as unknown as Record<string, Clip>;
 let ctx: AudioContext | undefined, fx: GainNode, music: GainNode, dip: GainNode, tapeFx: AudioBuffer | null = null, late = 0;
 export const volume = { music: 0.6, fx: 0.8 };
@@ -43,8 +43,8 @@ export const hush = (on: boolean) => { quiet = on; if (!ctx) return; for (const 
 
 // ---------- The score ----------
 // Recorded by score/score.py with real orchestra samples. Loops carry half a second of overlap at each end so they join cleanly.
-export type Cue = 'title' | 'bay' | 'line' | 'foreman' | 'maple' | 'rooftops' | 'mothership' | 'doomtown' | 'anthill' | 'queen' | 'lagoon' | 'showboat' | 'gilbert' | 'castle' | 'battlements' | 'brayne' | 'diner' | 'drivein' | 'dessert' | 'chase' | 'credits'; export type Sting = 'zorvane' | 'cut' | 'clear' | 'panel0' | 'panel1' | 'panel2';
-const LENGTH: Record<Cue, number> = { title: 54.5455, bay: 66.2069, line: 55.6522, foreman: 50.5263, credits: 38.4, maple: 77.1429, rooftops: 62.6087, mothership: 48.6076, doomtown: 64.7619, anthill: 64.8649, queen: 62.9508, lagoon: 70.3448, showboat: 63.1579, gilbert: 65.0847, castle: 62.6087, battlements: 63.1579, brayne: 61.8182, diner: 60, drivein: 60, dessert: 60, chase: 61.3953 }, OVERLAP = .5, tapes = new Map<string, Promise<AudioBuffer>>();
+export type Cue = 'title' | 'bay' | 'line' | 'foreman' | 'maple' | 'rooftops' | 'mothership' | 'doomtown' | 'anthill' | 'queen' | 'lagoon' | 'showboat' | 'gilbert' | 'castle' | 'battlements' | 'brayne' | 'diner' | 'drivein' | 'dessert' | 'valley' | 'volcano' | 'regina' | 'chase' | 'credits'; export type Sting = 'zorvane' | 'cut' | 'clear' | 'panel0' | 'panel1' | 'panel2';
+const LENGTH: Record<Cue, number> = { title: 54.5455, bay: 66.2069, line: 55.6522, foreman: 50.5263, credits: 38.4, maple: 77.1429, rooftops: 62.6087, mothership: 48.6076, doomtown: 64.7619, anthill: 64.8649, queen: 62.9508, lagoon: 70.3448, showboat: 63.1579, gilbert: 65.0847, castle: 62.6087, battlements: 63.1579, brayne: 61.8182, diner: 60, drivein: 60, dessert: 60, valley: 60, volcano: 60, regina: 60, chase: 61.3953 }, OVERLAP = .5, tapes = new Map<string, Promise<AudioBuffer>>();
 let now: { cue: Cue; gain: GainNode; src: AudioBufferSourceNode } | null = null, wanted: Cue | null = null;
 function tape(name: Cue | Sting) { let t = tapes.get(name); if (!t) { t = fetch(`music/${name}.mp3`).then(r => { if (!r.ok) throw new Error(`Could not load the music "${name}" (${r.status})`); return r.arrayBuffer(); }).then(b => ctx!.decodeAudioData(b)); tapes.set(name, t); } return t; }
 export const cueUp = (...names: (Cue | Sting)[]) => { if (ctx) for (const n of names) void tape(n); };

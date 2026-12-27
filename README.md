@@ -13,6 +13,7 @@ A browser game: isometric platform action in the spirit of *Escape from the Plan
 | Chapter 1 | Flight of the Rocket Bike! (a chase between acts) | Zorvane's flagship |
 | Reel 5 | Castle of Baroness Brayne! | Baroness Brayne |
 | Reel 6 | It Oozed at Midnight! | The Big Dessert |
+| Reel 7 | Valley of the Lost Lizards! | Tyrannosaurus Regina |
 
 Thirteen reels are planned.
 
