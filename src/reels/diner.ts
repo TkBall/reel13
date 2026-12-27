@@ -49,7 +49,7 @@ const diner: SceneDef = {
   ],
   signs: [{ text: 'OUR SPECIAL TONIGHT: YOU', x: 12.5, y: 2.6, z: .5, w: 4.4, side: 'front' }],
   props: [booth(17.4, 1.7), booth(11.4, 1.6), stool(2.6, 11.5), stool(6.6, 11.5), booth(2, 13.8, 1.57), { kind: 'menu', x: 15.5, y: 2.6, z: 1.04 }, { kind: 'neon', x: 4, y: 4.2, z: 1.06 }, { kind: 'pie', x: 2.2, y: 2.5, z: 2.4 }, { kind: 'till', x: 5.6, y: 2.5, z: 1.6 }, { kind: 'plant', x: 15.4, y: 0, z: 13.4 }, { kind: 'mop', x: 8.6, y: 0, z: 13.9 }],
-  opening: [['zorvane', 'At LAST, a meal! I ordered the pudding nine days ago. It has since ordered the kitchen.'], ['vivian', 'It eats the floor and it hates the cold. Shoot a yellow ice canister, then walk on whatever goes solid. Quickly.'], ['hero', { jet: 'I’ve landed on ice before. Mostly on purpose.', rosa: 'Somebody has let a dessert get above itself.', arjun: 'A non-Newtonian CUSTARD! Nobody eat the evidence.', chip: 'I’ll have whatever’s having him!' }]],
+  opening: [['zorvane', 'At LAST, a meal! I ordered the pudding nine days ago. It has since ordered the kitchen.'], ['vivian', 'It eats the floor and it hates the cold. Shoot a yellow ice canister, then walk on whatever goes solid. Quickly.'], ['hero', { jet: 'I’ve landed on ice before. Mostly on purpose.', rosa: 'Somebody has let a dessert get above itself.', arjun: 'A non-Newtonian CUSTARD! Nobody eat the evidence.', chip: 'I’ll have whatever’s having him!', eight: 'Wet floor. Frozen floor. EATEN floor. Three separate forms.' }]],
 };
 const kitchen: SceneDef = {
   ...bare, name: 'The Kitchen', boss: null, ooze: { pace: 3, tall: 1.35, cans: [{ c: 18, r: 6 }, { c: 13, r: 5 }, { c: 5, r: 9 }] },
@@ -132,7 +132,7 @@ const drivein: SceneDef = {
   ],
   signs: [],
   props: [car(7.5, 6, 0xff5f6e, 1.57), car(6, 10.5, 0x59c4e8), car(12, 7.5, 0xffc81f), car(10.5, 12, 0x86d6a0, 1.57), car(15.5, 12, 0xc58aff, 1.57), { kind: 'screen', x: 4.5, y: 0, z: 1.1 }, { kind: 'speaker', x: 1.4, y: 0, z: 13.4 }, { kind: 'speaker', x: 8.6, y: 0, z: 3.5 }, { kind: 'popcorn', x: 20.5, y: 3, z: 2 }, { kind: 'projector', x: 17.4, y: 3, z: 3.2 }, { kind: 'cone', x: 5.5, y: 0, z: 15.4 }, { kind: 'cone', x: 2.6, y: 0, z: 5.4 }],
-  opening: [['zorvane', 'A drive-in! They came for a double bill. They will be SERVED as one.'], ['vivian', 'The whole car park is going under! Stay on the cars, and keep moving!'], ['hero', { jet: 'Get off my hood? Lady, that’s a RUNWAY.', rosa: 'I have danced on worse cars than these.', arjun: 'Structurally, a roof is a floor with ambition.', chip: 'That’s MY picture showing! Nobody stopped to watch it?!' }]],
+  opening: [['zorvane', 'A drive-in! They came for a double bill. They will be SERVED as one.'], ['vivian', 'The whole car park is going under! Stay on the cars, and keep moving!'], ['hero', { jet: 'Get off my hood? Lady, that’s a RUNWAY.', rosa: 'I have danced on worse cars than these.', arjun: 'Structurally, a roof is a floor with ambition.', chip: 'That’s MY picture showing! Nobody stopped to watch it?!', eight: 'Working at height, over dessert, without a harness. Noted.' }]],
 };
 const lot: SceneDef = {
   ...bare, name: 'The Big Dessert', boss: () => new Dessert(), ooze: { pace: 0, tall: 0, cans: [{ c: 1, r: 1 }, { c: 13, r: 1 }, { c: 1, r: 11 }, { c: 13, r: 11 }] },

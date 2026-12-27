@@ -10,7 +10,7 @@ const one: Serial = {
   chapter: 'Chapter 1', course: flight, bossName: 'Zorvane’s Flagship', note: { won: 'Flagship defeated. The Chapter 1 poster is yours.', lost: 'Bring down the flagship to win the poster.' }, out: 'CLEAN THROUGH!', after: 3, title: ['Flight of the', 'Rocket Bike!'], tagline: 'Ninety seconds! No brakes! Several cliffs!', cast: ['bike', 'skiff', 'flagship', 'zorvane', 'scout', 'stagehand'], cue: 'chase',
   splash: { tall: 'bike-tall', wide: 'bike-wide', alt: '{full} rides a rocket bike down a road of film with Emperor Zorvane’s flagship close behind' },
   panels: [
-    { art: 'garage', starring: true, caption: 'LAST TIME: four pictures down, nine to go, and the next set is ninety seconds away. Uphill.', speech: { jet: 'It’s a firework with handlebars. I’ll take it.', rosa: 'Does it have a horn? It has me. That will do.', arjun: 'I calculated the brakes out of the budget.', chip: 'I’ve got one of these! Mine takes a nickel!' }, sting: 'panel1' },
+    { art: 'garage', starring: true, caption: 'LAST TIME: four pictures down, nine to go, and the next set is ninety seconds away. Uphill.', speech: { jet: 'It’s a firework with handlebars. I’ll take it.', rosa: 'Does it have a horn? It has me. That will do.', arjun: 'I calculated the brakes out of the budget.', chip: 'I’ve got one of these! Mine takes a nickel!', eight: 'This vehicle has no brakes, no belt and no seat. I love it. Strike that.' }, sting: 'panel1' },
     { art: 'pursuit', caption: '', speech: 'After {her}! And somebody get this in FOCUS!', sting: 'zorvane' },
   ],
   photo: { art: 'ripped', alt: 'A drive-in screen with a hole in it the shape of {full}' },
@@ -31,7 +31,7 @@ const two: Serial = {
   after: 7, title: ['The Runaway', 'Wheel!'], tagline: 'It turns! It burns! It never signals!', cast: ['bike', 'horse', 'zorvane'], cue: 'runaway',
   splash: { tall: 'runaway-tall', wide: 'runaway-wide', alt: '{full} rides a rocket bike down a pier while Emperor Zorvane runs on top of a loose big wheel' },
   panels: [
-    { art: 'loosebolt', starring: true, caption: 'MEANWHILE, at Whispering Pier: one bolt, eleven tons, and a gentle slope.', speech: { jet: 'Was that bolt load-bearing? …It’s always the load-bearing one.', rosa: 'I only leaned on it. I lean very well.', arjun: 'In my defense, the label said “DO NOT REMOVE” in a very small font.', chip: 'I found a souvenir!' }, sting: 'panel1' },
+    { art: 'loosebolt', starring: true, caption: 'MEANWHILE, at Whispering Pier: one bolt, eleven tons, and a gentle slope.', speech: { jet: 'Was that bolt load-bearing? …It’s always the load-bearing one.', rosa: 'I only leaned on it. I lean very well.', arjun: 'In my defense, the label said “DO NOT REMOVE” in a very small font.', chip: 'I found a souvenir!', eight: 'I tightened that bolt in March. I have a RECEIPT.' }, sting: 'panel1' },
     { art: 'treadmill', caption: '', speech: 'This is PLANNED! I am DRIVING it! With my FEET!', sting: 'zorvane' },
   ],
   photo: { art: 'gulped', alt: '{full} on a rocket bike leaves by the mouth of a giant painted clown' },

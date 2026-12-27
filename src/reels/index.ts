@@ -32,9 +32,9 @@ const stagehands: Reel = {
   splash: { tall: 'splash-tall', wide: 'splash-wide', alt: 'A giant robot looms over {full}, who is running and firing' },
   panels: [
     { art: 'vanish', caption: 'HOLLYWOOD, 1957. Thirteen film sets vanish overnight. So does the catering.', speech: '', sting: 'panel1' },
-    { art: 'wake', starring: true, caption: { jet: 'Captain Jet Baptiste, stunt pilot, wakes on the wrong planet.', rosa: 'Rosa “La Cometa” Delgado, undefeated, wakes on the wrong planet.', arjun: 'Dr Arjun Mehta, technical adviser, wakes on the wrong planet.', chip: 'Chip Sterling, TV space captain, wakes on an actual planet.' }, speech: { jet: 'I was promised a TRAILER.', rosa: 'Whoever carried me here is going to carry themselves OUT.', arjun: 'I SAID the set was a spaceship. I sent a MEMO.', chip: 'Great set! Who do I see about parking?' }, sting: 'panel2' },
+    { art: 'wake', starring: true, caption: { jet: 'Captain Jet Baptiste, stunt pilot, wakes on the wrong planet.', rosa: 'Rosa “La Cometa” Delgado, undefeated, wakes on the wrong planet.', arjun: 'Dr Arjun Mehta, technical adviser, wakes on the wrong planet.', chip: 'Chip Sterling, TV space captain, wakes on an actual planet.', eight: 'Stagehand 88, robot, clocks on at the wrong planet. For the last time.' }, speech: { jet: 'I was promised a TRAILER.', rosa: 'Whoever carried me here is going to carry themselves OUT.', arjun: 'I SAID the set was a spaceship. I sent a MEMO.', chip: 'Great set! Who do I see about parking?', eight: 'I was promised a PENSION.' }, sting: 'panel2' },
     { art: 'throne', caption: '', speech: 'WELCOME TO MY PICTURE! You will be playing… the VICTIMS!', sting: 'zorvane' },
-    { art: 'ready', caption: '', starring: true, speech: { jet: 'Sorry, sweetie. I don’t do death scenes.', rosa: 'I’ve never lost to a man in a cape. And I OWN a cape.', arjun: 'Statistically, you’re about to have a dreadful afternoon.', chip: 'I’ve done this forty times! Indoors! With a stuntman!' }, sting: 'panel2' },
+    { art: 'ready', caption: '', starring: true, speech: { jet: 'Sorry, sweetie. I don’t do death scenes.', rosa: 'I’ve never lost to a man in a cape. And I OWN a cape.', arjun: 'Statistically, you’re about to have a dreadful afternoon.', chip: 'I’ve done this forty times! Indoors! With a stuntman!', eight: 'I am giving notice. The notice is these rivets.' }, sting: 'panel2' },
   ],
   photo: { art: 'wreck', alt: '{full} and the rescued crew in front of the wrecked Foreman' },
   review: (stars, r, dead, lead) => stars === 5 ? { head: `${lead.kind} survives entire picture`, body: 'In a shocking break with tradition, the lead refused to die, the crew went home alive and the crane did not. This paper demands a refund, and a sequel.' }
@@ -51,7 +51,7 @@ const invaders: Reel = {
     { art: 'street', caption: 'MAPLE STREET. Nice lawns. Nice neighbours. Lately, rather more sky than usual.', speech: '', sting: 'panel1' },
     { art: 'gnomes', caption: 'Nobody remembers buying the gnomes.', speech: 'Hee hee hee.', sting: 'panel2' },
     { art: 'admiral', caption: '', speech: 'EARTHLING! Take me to your LEADER! Or your FRIDGE!', sting: 'zorvane' },
-    { art: 'lift', caption: '', starring: true, speech: { jet: 'Going up. I’d like it noted that I didn’t press anything.', rosa: 'Put me down. One of us will regret this, and only one of us is in a jar.', arjun: 'Fascinating. Inverted gravity. I’d take notes, but there goes my pen.', chip: 'Nobody panic! In the script I’m back by page nine!' }, sting: 'panel2' },
+    { art: 'lift', caption: '', starring: true, speech: { jet: 'Going up. I’d like it noted that I didn’t press anything.', rosa: 'Put me down. One of us will regret this, and only one of us is in a jar.', arjun: 'Fascinating. Inverted gravity. I’d take notes, but there goes my pen.', chip: 'Nobody panic! In the script I’m back by page nine!', eight: 'Being carried by management. This never ends in a promotion.' }, sting: 'panel2' },
   ],
   photo: { art: 'crashed', alt: '{full} and the rescued crew in front of the crashed Mothership' },
   review: (stars, r, dead) => stars === 5 ? { head: 'Suburb saved, house prices ruined', body: 'All ten residents are home, the Admiral is in pieces and the lawns have never been shorter. Your critic wept, chiefly at the property tax.' }
@@ -68,7 +68,7 @@ const anthill: Reel = {
     { art: 'testtown', caption: 'NEVADA, 5:29 a.m. The Army builds a town, fills it with dummies, and stands well back.', speech: '', sting: 'panel1' },
     { art: 'picnic', caption: 'Forty feet down, something smells the potato salad.', speech: 'Mother… SANDWICHES.', sting: 'panel2' },
     { art: 'megatherma', caption: '', speech: 'You may call me Your Majesty. You may also call me at DINNER TIME.', sting: 'zorvane' },
-    { art: 'sinking', caption: '', starring: true, speech: { jet: 'I’ve ditched planes in softer ground. Not by much.', rosa: 'So the FLOOR wants a fight now.', arjun: 'Quicksand is rarely fatal. The ants are the peer-reviewed part.', chip: 'Is this the sand scene? They told me it would be BRAN!' }, sting: 'panel2' },
+    { art: 'sinking', caption: '', starring: true, speech: { jet: 'I’ve ditched planes in softer ground. Not by much.', rosa: 'So the FLOOR wants a fight now.', arjun: 'Quicksand is rarely fatal. The ants are the peer-reviewed part.', chip: 'Is this the sand scene? They told me it would be BRAN!', eight: 'I weigh four hundred pounds. I would like that minuted.' }, sting: 'panel2' },
   ],
   photo: { art: 'buriedqueen', alt: '{full} and the rescued crew in front of the Queen, who is stuck in the ground' },
   review: (stars, r, dead) => stars === 5 ? { head: 'Nevada un-eaten in stunning reversal', body: 'All ten of the crew came up out of the ground alive, which is more than most of us manage. The Queen’s hair deserves its own billing.' }
@@ -85,7 +85,7 @@ const horror: Reel = {
     { art: 'brochure', caption: 'LAGOON NINE. Sun, sea and a very long waiting list. Nobody has checked out since March.', speech: '', sting: 'panel1' },
     { art: 'poolside', caption: 'The other guests keep to themselves. They mostly keep to the deep end.', speech: 'Is anyone… using… this lounger?', sting: 'panel2' },
     { art: 'oldgilbert', caption: '', speech: 'You’re sat in my chair. You’re sat in my LAKE.', sting: 'zorvane' },
-    { art: 'swanboat', caption: '', starring: true, speech: { jet: 'Four thousand hours in the air, and I’m going to die in a SWAN.', rosa: 'Keep pedalling, bird. I have a fish to put to sleep.', arjun: 'A freshwater shark is a myth. I am less sure about the freshwater GILBERT.', chip: 'I do my own swimming! In the shallow end! With the armbands!' }, sting: 'panel2' },
+    { art: 'swanboat', caption: '', starring: true, speech: { jet: 'Four thousand hours in the air, and I’m going to die in a SWAN.', rosa: 'Keep pedalling, bird. I have a fish to put to sleep.', arjun: 'A freshwater shark is a myth. I am less sure about the freshwater GILBERT.', chip: 'I do my own swimming! In the shallow end! With the armbands!', eight: 'I am not rated for water. The swan is not rated for ME.' }, sting: 'panel2' },
   ],
   photo: { art: 'landed', alt: '{full} and the rescued crew with the biggest fish ever landed' },
   review: (stars, r, dead) => stars === 5 ? { head: 'Biggest fish in history: picture shown', body: 'All ten guests have checked out alive, a first for the resort. Our critic was moved to tears, and then to higher ground.' }
@@ -102,7 +102,7 @@ const gothic: Reel = {
     { art: 'castle', caption: 'CASTLE BRAYNE. Nine husbands, eleven assistants and one very long extension lead.', speech: '', sting: 'panel1' },
     { art: 'alive', caption: 'The new butler is ready. Most of him is quite old.', speech: 'Whose… LEGS… these?', sting: 'panel2' },
     { art: 'hortensia', caption: '', speech: 'Do come in, darling. I’m simply DYING for a new body.', sting: 'zorvane' },
-    { art: 'conductor', caption: '', starring: true, speech: { jet: 'Lady, I’ve seen better legs on a table. Oh. Those WERE a table.', rosa: 'A head with no body. Finally, someone with nowhere to hide the chair.', arjun: 'A brain with no body! In my field we call that “the faculty”.', chip: 'She wants me for my MIND? That’s a first!' }, sting: 'panel2' },
+    { art: 'conductor', caption: '', starring: true, speech: { jet: 'Lady, I’ve seen better legs on a table. Oh. Those WERE a table.', rosa: 'A head with no body. Finally, someone with nowhere to hide the chair.', arjun: 'A brain with no body! In my field we call that “the faculty”.', chip: 'She wants me for my MIND? That’s a first!', eight: 'You kept the head and let the rest go. That is called downsizing.' }, sting: 'panel2' },
   ],
   photo: { art: 'shorted', alt: '{full} and the rescued crew in front of the Baroness’s smoking throne' },
   review: (stars, r, dead) => stars === 5 ? { head: 'Baroness out of her jar, says jar', body: 'All ten of the crew left the castle with the same number of arms they brought. For this genre that is a triumph. Bring a jumper; the wiring is live.' }
@@ -119,7 +119,7 @@ const ooze: Reel = {
     { art: 'starlite', caption: 'THE STARLITE DINER, 11:58 p.m. Tuesday’s special has been on the counter since Tuesday.', speech: '', sting: 'panel1' },
     { art: 'cool', caption: 'The local youth have gone soft. Then runny.', speech: 'Like, dig it, daddy-o. We’re FORTY PER CENT CREAM.', sting: 'panel2' },
     { art: 'secondhelping', caption: '', speech: 'Blub. We are… the SWEET course. YOU are the starter.', sting: 'zorvane' },
-    { art: 'service', caption: '', starring: true, speech: { jet: 'Cheque, please. And a parachute.', rosa: 'I have fought men with less spine. Only two. But still.', arjun: 'It’s a colloid with AMBITION. That is also what they called my uncle.', chip: 'Nobody told me it was dinner THEATRE!' }, sting: 'panel2' },
+    { art: 'service', caption: '', starring: true, speech: { jet: 'Cheque, please. And a parachute.', rosa: 'I have fought men with less spine. Only two. But still.', arjun: 'It’s a colloid with AMBITION. That is also what they called my uncle.', chip: 'Nobody told me it was dinner THEATRE!', eight: 'It eats through metal. I am mostly metal. I shall take lunch outside.' }, sting: 'panel2' },
   ],
   photo: { art: 'leftovers', alt: '{full} and the rescued crew in front of what is left of the Big Dessert' },
   review: (stars, r, dead) => stars === 5 ? { head: 'Pudding beaten, critics whipped', body: 'All ten of the crew got out before the bill came. It is the first picture we have seen that is improved by being served cold.' }
@@ -136,7 +136,7 @@ const lizards: Reel = {
     { art: 'valley', caption: 'THE LOST VALLEY. Unmapped, untouched, and eleven weeks behind on its paperwork.', speech: '', sting: 'panel1' },
     { art: 'meeting', caption: 'The raptors hunt in packs. They call it a “breakfast meeting”.', speech: 'Let’s put a PIN in this one.', sting: 'panel2' },
     { art: 'madam', caption: '', speech: 'I don’t eat PEOPLE, darling. I eat PORTIONS.', sting: 'zorvane' },
-    { art: 'matador', caption: '', starring: true, speech: { jet: 'Easy, big fella. The wall. You hate that WALL.', rosa: '¡Toro! …It is not a bull. It does not matter. ¡TORO!', arjun: 'It’s a herbivore. We’re perfectly safe. It’s a herbivore. We’re perfectly—', chip: 'Nice doggy! Biiiig doggy! Doggy with a MACE!' }, sting: 'panel2' },
+    { art: 'matador', caption: '', starring: true, speech: { jet: 'Easy, big fella. The wall. You hate that WALL.', rosa: '¡Toro! …It is not a bull. It does not matter. ¡TORO!', arjun: 'It’s a herbivore. We’re perfectly safe. It’s a herbivore. We’re perfectly—', chip: 'Nice doggy! Biiiig doggy! Doggy with a MACE!', eight: 'No hard hat. No high-visibility vest. No HORNS below head height, please.' }, sting: 'panel2' },
   ],
   photo: { art: 'flattened', alt: '{full} and the rescued crew in front of Tyrannosaurus Regina, who is lying down' },
   review: (stars, r, dead) => stars === 5 ? { head: 'Dinosaurs extinct again, by popular demand', body: 'All ten of the crew came home, and nobody was eaten who had not asked to be. The lizards are plainly rubber. We were frightened of them anyway.' }
@@ -153,7 +153,7 @@ const funfair: Reel = {
     { art: 'fair', caption: 'WHISPERING PIER FUNFAIR. Closed since the accident. Closed DURING the accident, too.', speech: '', sting: 'panel1' },
     { art: 'waxworks', caption: 'The waxworks are astonishingly lifelike. The visitors, less so.', speech: 'Youse can look, see? But youse can’t LEAVE.', sting: 'panel2' },
     { art: 'mrgrin', caption: '', speech: 'Say hello to the nice VICTIMS, Humphrey! …He’s shy. He’s been dead since Tuesday.', sting: 'zorvane' },
-    { art: 'reflection', caption: '', starring: true, speech: { jet: 'Four of me. That fella’s having a bad night.', rosa: 'Finally. A tag team I can trust.', arjun: 'One of us has the correct answer. Statistically, it’s the short one.', chip: 'At LAST! A picture with enough close-ups!' }, sting: 'panel2' },
+    { art: 'reflection', caption: '', starring: true, speech: { jet: 'Four of me. That fella’s having a bad night.', rosa: 'Finally. A tag team I can trust.', arjun: 'One of us has the correct answer. Statistically, it’s the short one.', chip: 'At LAST! A picture with enough close-ups!', eight: 'Four of me and still short-staffed.' }, sting: 'panel2' },
   ],
   photo: { art: 'dropped', alt: '{full} and the rescued crew beside Mr. Grin, whose partner has fallen over' },
   review: (stars, r, dead) => stars === 5 ? { head: 'Dummy floored, audience board… bored? NEVER', body: 'All ten of the crew went home with a goldfish. The leading player hit everything they aimed at, and several things they did not, from round the corner.' }

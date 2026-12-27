@@ -55,7 +55,7 @@ const maple: SceneDef = {
     chimney(6.4, 1.6), lamp(1.5, 9.5), lamp(13.5, 9.5), lamp(5.5, 13.5), lamp(18.5, 13.5), tree(18.5, 6.2), tree(.6, 6.2), tree(.7, 14.4), flamingo(2.5, 8.6, .4), flamingo(3.1, 8.3, -.5), flamingo(18.6, 8.5, 1), { kind: 'postbox', x: 7.4, y: 0, z: 9.3 }, { kind: 'postbox', x: 12.6, y: 0, z: 13.4 }, { kind: 'hydrant', x: 16.6, y: 0, z: 9.4 },
   ],
   opening: [['zorvane', 'BEHOLD, the natural habitat of the human! They worship short grass! Release the GARDENERS!'], ['vivian', 'Those gnomes were not in the script. Climb the car, get on the garage and turn that TV aerial.']],
-  levers: { 1: [['vivian', 'You just tuned in a flying saucer. It’s over the pink house. Stand in its beam.'], ['hero', { jet: 'My mother warned me about men with beams.', rosa: 'I’ve been carried out of better places.', arjun: 'A tractor beam. So I was right in 1949 as well.', chip: 'Do I hit my mark before or after it vaporises me?' }]] },
+  levers: { 1: [['vivian', 'You just tuned in a flying saucer. It’s over the pink house. Stand in its beam.'], ['hero', { jet: 'My mother warned me about men with beams.', rosa: 'I’ve been carried out of better places.', arjun: 'A tractor beam. So I was right in 1949 as well.', chip: 'Do I hit my mark before or after it vaporises me?', eight: 'Unscheduled lifting. That requires two people and a form.' }]] },
 };
 
 const gardens: SceneDef = {
@@ -157,7 +157,7 @@ const rooftops: SceneDef = {
     { kind: 'house', x: 5.5, y: 0, z: 2.5, w: 9, d: 3, h: 4, color: 0x8ad9c4 }, { kind: 'house', x: 8, y: 0, z: 5, w: 4, d: 2, h: 4, color: 0x8ad9c4 }, { kind: 'house', x: 19, y: 0, z: 4, w: 6, d: 6, h: 4, color: 0xffa3b5 }, { kind: 'house', x: 11.5, y: 0, z: 11, w: 5, d: 4, h: 4, color: 0xffd87a },
     { kind: 'garage', x: 2, y: 0, z: 9.5, w: 4, d: 3, h: 2, color: 0x9db8ff }, { kind: 'garage', x: 21, y: 0, z: 9.5, w: 2, d: 3, h: 2, color: 0x8ad9c4 }, chimney(17.2, 1.7), chimney(9.8, 12.2), chimney(8.4, 1.6), tree(1, 13.5), tree(9.3, 16.8), lamp(11.5, 15.4), lamp(19.5, 15.4), flamingo(6.5, 13.4), { kind: 'postbox', x: 14, y: 0, z: 17.4 },
   ],
-  opening: [['zorvane', 'I have taken away the GROUND! Let us see {her} out-act GRAVITY!'], ['hero', { jet: 'I’ve worked with worse.', rosa: 'Gravity and I have met. It tapped out.', arjun: 'Gravity is still here. I checked. That’s rather the problem.', chip: 'There’s usually a mattress. Is there a mattress?' }], ['vivian', 'That saucer on the right is already running. Three roofs, two aerials, one exit.']],
+  opening: [['zorvane', 'I have taken away the GROUND! Let us see {her} out-act GRAVITY!'], ['hero', { jet: 'I’ve worked with worse.', rosa: 'Gravity and I have met. It tapped out.', arjun: 'Gravity is still here. I checked. That’s rather the problem.', chip: 'There’s usually a mattress. Is there a mattress?', eight: 'Gravity has always been fair with me. Firm, but fair.' }], ['vivian', 'That saucer on the right is already running. Three roofs, two aerials, one exit.']],
   levers: { 1: [['vivian', 'Next saucer’s at the corner of this roof. It crosses nothing. A lot of nothing.']], 2: [['zorvane', 'ADMIRAL! Bring down the BIG one! The one we are still paying for!']] },
 };
 

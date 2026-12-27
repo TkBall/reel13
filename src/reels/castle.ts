@@ -51,7 +51,7 @@ const hall: SceneDef = {
   ],
   signs: [{ text: 'DO NOT TOUCH. THIS MEANS YOU, IGOR.', x: 5.2, y: 1.5, z: 6.5, w: 4.2, side: 'front' }],
   props: [{ kind: 'armour', x: 12.5, y: 0, z: 7.5 }, { kind: 'armour', x: 8.5, y: 0, z: 7.5 }, { kind: 'portrait', x: 9.5, y: 2.6, z: 1.03 }, { kind: 'portrait', x: 15.5, y: 2.6, z: 1.03, w: 1 }, candle(1.5, 7.5), candle(14.5, 5.4), candle(6.5, 1.5), candle(13.5, 13.4), { kind: 'coffin', x: 5, y: 0, z: 1.8, turn: .2 }, { kind: 'organ', x: 11.5, y: 0, z: 1.6 }, bench(16.4, 11.6, .3), { kind: 'cobweb', x: 1.05, y: 3.4, z: 1.05 }],
-  opening: [['zorvane', 'A CASTLE! With a BARONESS! Her last eleven assistants gave notice. We still have most of the notice.'], ['vivian', 'That lightning has to reach a socket. Stand by the coil in the middle and turn it. And you can jump the bolt, if you must.'], ['hero', { jet: 'Jump the lightning. Sure. I’ve flown through it.', rosa: 'I have been hit by a chair. By a car. Lightning can get in line.', arjun: 'Those coils are wired in series. IN SERIES. I may faint.', chip: 'I love a light switch! Which bit’s the switch?' }]],
+  opening: [['zorvane', 'A CASTLE! With a BARONESS! Her last eleven assistants gave notice. We still have most of the notice.'], ['vivian', 'That lightning has to reach a socket. Stand by the coil in the middle and turn it. And you can jump the bolt, if you must.'], ['hero', { jet: 'Jump the lightning. Sure. I’ve flown through it.', rosa: 'I have been hit by a chair. By a car. Lightning can get in line.', arjun: 'Those coils are wired in series. IN SERIES. I may faint.', chip: 'I love a light switch! Which bit’s the switch?', eight: 'I run on that. This is a buffet.' }]],
 };
 const laboratory: SceneDef = {
   ...bare, name: 'The Laboratory', boss: null, lifts: [{ c: 18, r: 4, base: 0, top: 2, lever: 2 }],
@@ -137,7 +137,7 @@ const battlements: SceneDef = {
   ],
   signs: [],
   props: [gargoyle(.6, 11.5, .8), gargoyle(21.4, 9.6, -.8), gargoyle(12.6, 1.6, .4), gargoyle(8.4, 7.4, .8), { kind: 'flag', x: 12.5, y: 0, z: 9.5 }, { kind: 'flag', x: 20.6, y: 0, z: 1.5 }, { kind: 'flag', x: 5.6, y: 0, z: 1.5 }, { kind: 'telescope', x: 13.6, y: 0, z: 14.4 }, candle(1.4, 5.5), candle(8.4, 14.6), { kind: 'chimney', x: 21.2, y: 0, z: 14 }],
-  opening: [['splice', 'Madame Splice. Editor. I am cutting this scene, darling. And the bridges. And you.'], ['vivian', 'She’s taken the bridges out. The storm still works: watch the rod, it comes and goes. Sockets will swing the drawbridges up.'], ['hero', { jet: 'A thunderstorm, no rail and no parachute. Now I’m comfortable.', rosa: 'Up here there are no ropes. Good. I never liked the ropes.', arjun: 'We are on the highest point, in a storm, next to a metal pole. Wonderful.', chip: 'Nobody told me she had SCISSORS!' }]],
+  opening: [['splice', 'Madame Splice. Editor. I am cutting this scene, darling. And the bridges. And you.'], ['vivian', 'She’s taken the bridges out. The storm still works: watch the rod, it comes and goes. Sockets will swing the drawbridges up.'], ['hero', { jet: 'A thunderstorm, no rail and no parachute. Now I’m comfortable.', rosa: 'Up here there are no ropes. Good. I never liked the ropes.', arjun: 'We are on the highest point, in a storm, next to a metal pole. Wonderful.', chip: 'Nobody told me she had SCISSORS!', eight: 'A metal person on a tall roof in a storm. I will be filing in triplicate.' }]],
 };
 const throne: SceneDef = {
   ...bare, name: 'Baroness Brayne', boss: () => new Brayne(),

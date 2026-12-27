@@ -102,7 +102,7 @@ const tunnels: SceneDef = {
   props: [
     { kind: 'diner', x: 10.5, y: 1, z: 9.5 }, dummy(9.5, 9.4, .8, 0xff7fa0, 1), dummy(11.6, 9.4, -.7, 0xffc81f, 1), dummy(1.2, 12.8, 1, 0x4f9ce0), dummy(1.8, 13.5, .4, 0xff7fa0), { kind: 'jeep', x: 18.4, y: 0, z: 11, turn: 1.8 }, cactus(20.6, 8.6), cactus(7.6, 5.2, 0, 1), cactus(1.3, 1.7, 0, 2), cactus(11.4, 15.3), barrel(8.4, 9), barrel(20.4, 4.6), barrel(4.6, 1.5), { kind: 'post', x: 1.5, y: 0, z: 8.6 }, skull(8.6, 12.6, 1), { kind: 'post', x: 12.6, y: 0, z: 9.5 }, { kind: 'bomb', x: 15.4, y: 0, z: 1.8 },
   ],
-  opening: [['zorvane', 'My ants have been down there for WEEKS! They have eaten two camels and a UNION REPRESENTATIVE!'], ['hero', { jet: 'So we’re the relief crew.', rosa: 'Ants lift fifty times their weight. So do I.', arjun: 'At that size they should collapse under their own mass. Nobody has told them.', chip: 'I’m fine with ants. I’ve had picnics.' }], ['vivian', 'Mind the wind: it’s bringing tumbleweeds, and they glow. The plunger’s on the mesa past the second arch.']],
+  opening: [['zorvane', 'My ants have been down there for WEEKS! They have eaten two camels and a UNION REPRESENTATIVE!'], ['hero', { jet: 'So we’re the relief crew.', rosa: 'Ants lift fifty times their weight. So do I.', arjun: 'At that size they should collapse under their own mass. Nobody has told them.', chip: 'I’m fine with ants. I’ve had picnics.', eight: 'They work all day, carry fifty times their weight and have no weekend. I must speak to these ants.' }], ['vivian', 'Mind the wind: it’s bringing tumbleweeds, and they glow. The plunger’s on the mesa past the second arch.']],
   levers: { 1: [['vivian', 'That cleared the tunnel under Main Street. Back down, and keep left.']] },
 };
 

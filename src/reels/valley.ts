@@ -45,7 +45,7 @@ const path: SceneDef = {
     '.....S..B...........',
   ],
   props: [P('palm', 1.6, 6.6), P('palm', 6.5, 1.6), P('fern', 13.4, 6.6), P('fern', 12.5, 13.5), P('fern', 5.6, 4.4), P('shroom', 2.5, 9.4), P('skull', 12.4, 1.7, -.4), P('palm', 15.6, 1.6), P('fern', 15.5, 11.6), P('board', 7.4, 13.4, .3), P('desk', 1.8, 3.7, .5)],
-  opening: [['zorvane', 'DINOSAURS! Extinct for sixty-five million years, and STILL cheaper than actors.'], ['vivian', 'Nothing hurts the big ones with the club tails. So don’t hurt them. Stand in front of a barrier, get their attention, and MOVE.'], ['hero', { jet: 'Olé, sweetheart.', rosa: 'A bull with a hammer for a tail. Finally, a fair fight.', arjun: 'They never lived in the same period! I shall be writing to somebody.', chip: 'Here, lizard lizard lizard!' }]],
+  opening: [['zorvane', 'DINOSAURS! Extinct for sixty-five million years, and STILL cheaper than actors.'], ['vivian', 'Nothing hurts the big ones with the club tails. So don’t hurt them. Stand in front of a barrier, get their attention, and MOVE.'], ['hero', { jet: 'Olé, sweetheart.', rosa: 'A bull with a hammer for a tail. Finally, a fair fight.', arjun: 'They never lived in the same period! I shall be writing to somebody.', chip: 'Here, lizard lizard lizard!', eight: 'Large, angry and shouting. I have had this supervisor.' }]],
 };
 const volcano: SceneDef = {
   ...bare, name: 'Mount Overhead', boss: null, herd: { barriers: [{ c: 9, r: 11, w: 1, d: 2, to: 0, hits: 1 }, { c: 17, r: 6, w: 2, d: 1, to: 0, hits: 1 }] },
@@ -123,7 +123,7 @@ const nests: SceneDef = {
     '...S..B...............',
   ],
   props: [P('nest', 2.6, 7.4), P('nest', 19.5, 5.7), P('nest', 11.6, 1.6), P('palm', 1.6, 12.5), P('palm', 20.3, 1.7), P('fern', 5.5, 12.6), P('desk', 12.6, 5.7, -.4), P('fern', 12.5, 12.5), P('shroom', 1.6, 2.6), P('skull', 17.5, 12.4, -.6), P('palm', 20.4, 11.6)],
-  opening: [['vivian', 'Those boulders are thicker. The herd will need more than one go. Try not to BE the last go.'], ['hero', { jet: 'Three tons, no brakes. I’ve dated him.', rosa: 'Again! Harder! Not at ME!', arjun: 'Force equals mass times my bad idea.', chip: 'Do we get stunt pay for this? Do THEY?' }]],
+  opening: [['vivian', 'Those boulders are thicker. The herd will need more than one go. Try not to BE the last go.'], ['hero', { jet: 'Three tons, no brakes. I’ve dated him.', rosa: 'Again! Harder! Not at ME!', arjun: 'Force equals mass times my bad idea.', chip: 'Do we get stunt pay for this? Do THEY?', eight: 'They stampede at ten, two and four. It is in the rota.' }]],
 };
 const nest: SceneDef = {
   ...bare, name: 'Tyrannosaurus Regina', boss: () => new Regina(), herd: { barriers: [] },

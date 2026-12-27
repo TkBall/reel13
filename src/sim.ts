@@ -27,7 +27,7 @@ export interface Foe extends Point {
   kind: FoeKind; fx: number; fz: number; hp: number; timer: number; warn: number; flash: number; wander: number; vy: number; charging: boolean; asleep: boolean; air: boolean; /** Seconds left of seeing stars. */ dazed: number; /** Seconds left of being untouchable, thanks to a brain. */ guard: number; /** Where it lives. */ hx: number; hz: number; /** How fast a hop is carrying it along. */ leap: number; /** Seconds left as a statue. */ ice: number; /** How much of it there is. Only blobs come in sizes. */ size: number; /** Seconds left of having far too much electricity in it. */ charge: number; /** Floating: the height it will be dropped back to. */ drop: number | null;
   path?: { ax: number; az: number; bx: number; bz: number; floor: number }; to: 1 | 0;
 }
-export interface Shot extends Point { vx: number; vy: number; vz: number; life: number; enemy: boolean; power: number; size: number; kind: 'bolt' | 'fist' | 'slug' | 'spit' | 'thought' | 'disc'; /** How many mirrors it has met. */ bounced?: number }
+export interface Shot extends Point { vx: number; vy: number; vz: number; life: number; enemy: boolean; power: number; size: number; kind: 'bolt' | 'fist' | 'slug' | 'spit' | 'thought' | 'disc' | 'rivet'; /** Walls it may still come back off. */ skips?: number; /** How many mirrors it has met. */ bounced?: number }
 export interface Crew extends Point { free: boolean }
 export interface Pickup extends Point { kind: 'gem' | 'snack' | 'bomb'; taken: boolean }
 export interface Lever extends Point { id: number; on: boolean }
@@ -58,7 +58,7 @@ export type EventName = 'jump' | 'land' | 'shoot' | 'robotShoot' | 'hit' | 'boom
   | 'freeze' | 'canFull' | 'thaw' | 'eaten' | 'gloop' | 'iceSmash' | 'blobHop' | 'blobSplit' | 'greaserSnap' | 'shake' | 'comb' | 'jukeWarn' | 'jukeBeat' | 'jukeDisc' | 'jukeDie' | 'glorp' | 'dessertCrouch' | 'dessertJump' | 'dessertLand' | 'dessertGurgle' | 'dessertSpit' | 'dessertFrozen' | 'dessertHit' | 'dessertThaw'
   | 'barrierCrack' | 'barrierSmash' | 'snort' | 'stampede' | 'tankBonk' | 'raptorCall' | 'raptorPounce' | 'pteroWarn' | 'pteroDive' | 'reginaDown' | 'reginaWind' | 'reginaRoar' | 'reginaMark' | 'reginaLunge' | 'reginaSweep' | 'reginaRise' | 'reginaHit' | 'rock' | 'milkshake' | 'lava'
   | 'ping' | 'lampOn' | 'shutter' | 'mirrorTurn' | 'balloonPuff' | 'balloonBurst' | 'pop2' | 'waxAim' | 'waxGun' | 'waxMelt' | 'waxBack' | 'whinny'
-  | 'grinMark' | 'grinSlam' | 'grinJuggle' | 'grinLaugh' | 'grinTurn' | 'grinCrack' | 'grinOpen' | 'grinHit' | 'grinRise' | 'grinHop';
+  | 'grinMark' | 'grinSlam' | 'grinJuggle' | 'grinLaugh' | 'grinTurn' | 'grinCrack' | 'grinOpen' | 'grinHit' | 'grinRise' | 'grinHop' | 'rivet' | 'ricochet' | 'teaBreak' | 'crate' | 'returned';
 export interface GameEvent extends Point { name: EventName; n: number }
 
 export const STEP = 0.3;
@@ -248,7 +248,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     const beam = this.beamAt(h), skill = HEROES[h.who];
     if (h.grounded || beam) h.fresh = true;
     if (skill.trick && it.trick && !h.prev.trick && h.rest <= 0 && h.fresh) { const l = Math.hypot(it.mx, it.mz), go = l > 0.2; h.fresh = false; skill.trick(this, h, go ? it.mx / l : h.fx, go ? it.mz / l : h.fz); }
-    if (h.dash > 0) { h.vx = h.dashX; h.vz = h.dashZ; if (h.who === 'rosa') this.barge(h); }
+    if (h.dash > 0) { h.vx = h.dashX; h.vz = h.dashZ; if (h.who === 'rosa') this.barge(h); if (h.who === 'eight') this.refuse(h); }
     if (beam) { h.cx = beam.vx; h.cz = beam.vz; } else if (h.grounded) [h.cx, h.cz] = this.carry(h.x, h.z);   // a jump keeps the speed of the belt it left
     const mate = this.heroes.find(o => o !== h && !o.down);
     const tryMove = (nx: number, nz: number) => {
@@ -423,16 +423,23 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     this.boss?.blast(this, p, radius, n);
   }
 
+  /** Return to sender. Anything that hits the packing case goes back the way it came. */
+  private refuse(h: Hero) { for (const s of this.shots) if (s.enemy && Math.hypot(s.x - h.x, s.z - h.z) < 1 && s.y > h.y - 0.3 && s.y < h.y + 1.6) { Object.assign(s, { enemy: false, vx: -s.vx * 1.3, vz: -s.vz * 1.3, vy: 0, life: 1, power: 2, size: 0.1, kind: 'rivet', skips: 0 }); this.emit('returned', { x: s.x, y: s.y, z: s.z }); } }
+  /** A rivet that meets a wall comes off it at the angle you would hope for, and twice as angry. */
+  private skip(s: Shot, dt: number): boolean {
+    if (!s.skips) return false; const x = s.x - s.vx * dt, z = s.z - s.vz * dt, side = this.surface(s.x, z, s.y) > s.y, end = this.surface(x, s.z, s.y) > s.y; if (side || !end) s.vx = -s.vx; if (end || !side) s.vz = -s.vz;
+    Object.assign(s, { x, z, vy: 0, skips: s.skips - 1, power: s.power + 1, life: Math.max(s.life, 0.4) }); this.emit('ricochet', s); return true;
+  }
   private moveShots(dt: number) {
     const live: Shot[] = [], now = this.shots; this.shots = [];
     for (const f of now) if (f.kind === 'fist') for (const q of now) if (q.enemy && Math.hypot(q.x - f.x, q.z - f.z) < 0.6 + f.size) q.life = 0;   // swatted
     for (const s of now) { if (s.kind === 'thought') this.home(s, dt); if (s.kind === 'disc') { s.vx -= s.size * dt; s.vz -= s.power * dt; } }
-    for (const s of now) { s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.life -= dt; if (s.life > 0 && !this.shotHits(s)) live.push(s); }
+    for (const s of now) { s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.life -= dt; if (s.life > 0 && !this.shotHits(s, dt)) live.push(s); }
     this.shots = [...live, ...this.shots];
   }
   /** An idea, once she has had it, follows you about. */
   private home(s: Shot, dt: number) { const all: Point[] = this.lure ? [this.lure] : this.standing(), h = all.reduce((a, b) => Math.hypot(a.x - s.x, a.z - s.z) <= Math.hypot(b.x - s.x, b.z - s.z) ? a : b), want = Math.atan2(h.z - s.z, h.x - s.x), now = Math.atan2(s.vz, s.vx), v = Math.hypot(s.vx, s.vz); let d = want - now; d -= Math.round(d / 6.2832) * 6.2832; const a = now + Math.max(-1.5 * dt, Math.min(1.5 * dt, d)); s.vx = Math.cos(a) * v; s.vz = Math.sin(a) * v; s.vy = Math.max(-1, Math.min(1, (h.y + 0.55 - s.y) * 2)); }
-  private shotHits(s: Shot): boolean {
+  private shotHits(s: Shot, dt = 0): boolean {
     if (this.hall?.reflect(this, s)) return s.life <= 0;
     if (s.enemy) {
       const l = this.lure; if (l && Math.hypot(s.x - l.x, s.z - l.z) < 0.5 && s.y > l.y && s.y < l.y + 1.4) { l.flash = 0.12; this.emit('hit', s); return true; }
@@ -447,7 +454,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     }
     if (this.surface(s.x, s.z, s.y) > s.y) {
       const flat = this.flats.find(f => f.up && f.c === Math.floor(s.x) && f.r === Math.floor(s.z));
-      if (flat && !s.enemy) { flat.up = false; this.score += 100; this.emit('flat', flat); } else this.emit('wall', s);
+      if (flat && !s.enemy) { flat.up = false; this.score += 100; this.emit('flat', flat); } else if (this.skip(s, dt)) return false; else this.emit('wall', s);
       return true;
     }
     return false;

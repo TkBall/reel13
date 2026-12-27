@@ -98,7 +98,7 @@ const assemblyLine: SceneDef = {
   escalators: [{ c: 15, r: 10, len: 4, dir: '^', base: 0, top: 2, lever: 1 }, { c: 7, r: 4, len: 4, dir: '^', base: 2, top: 4, lever: 2 }],
   lifts: [], drones: [{ ax: 4, az: 11, bx: 13, bz: 11, floor: 0 }, { ax: 3, az: 6, bx: 14, bz: 6, floor: 2 }],
   signs: [{ text: '0 DAYS SINCE LAST EXTRA', x: 6, y: 1.05, z: 10, w: 6.4, side: 'front' }, { text: 'NO REFUNDS', x: 3.6, y: 3.05, z: 4, w: 3.6, side: 'front' }],
-  opening: [['zorvane', '{She} lives? Then light {her} properly! Spotlights! If {she} must die, {she} will die flattered!'], ['vivian', 'Stay out of the lights. The last extra who found his light is now several extras.']],
+  opening: [['zorvane', '{She} live{s}? Then light {her} properly! Spotlights! If {she} must die, {she} will die flattered!'], ['vivian', 'Stay out of the lights. The last extra who found his light is now several extras.']],
   levers: { 1: [['zorvane', 'Who gave {her} stairs? We do not have the BUDGET for stairs!']], 2: [['vivian', 'Top floor, door on the left. Watch the tea trolley. It has never once served tea.']] },
 };
 
