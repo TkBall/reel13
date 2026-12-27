@@ -3,6 +3,7 @@ import { LIGHT, STEP, type EventName, type Foe, type Game, type Hero, type Point
 import type { FoeKind } from './level';
 import { tuning } from './tuning';
 import { herdOf } from './herd';
+import { PULL, Shop } from './shop';
 const ROBOT_SHOT = 5.5;
 /** tall: how high up a shot still hits. flies: it is hit around its middle, not above its feet. dies: the noise it makes. */
 interface Nature { hp: number; tall: number; score: number; flies?: boolean; dies: EventName; armoured?: (f: Foe, s: Shot) => boolean; move: (g: Game, f: Foe, dt: number) => void }
@@ -334,6 +335,31 @@ const ROUND = 1.9;
 /** Goes round and round its pole, up and down. Trample or duck: when it is up, there is room underneath. */
 function horse(g: Game, f: Foe, dt: number) { f.wander += dt * 1.75; const a = f.wander; f.x = f.hx + Math.cos(a) * ROUND; f.z = f.hz + Math.sin(a) * ROUND; f.fx = -Math.sin(a); f.fz = Math.cos(a); f.y = 0.75 + Math.sin(a * 2) * 0.75; if (f.timer <= 0 && g.target(f, 5)) { f.timer = 4.5; g.emit('whinny', f); } g.touch(f, 0.7); }
 
+// ---------- Reel 9 ----------
+/** Porcelain, and patient. Stock still while anybody is looking. asleep: on display, and content. charging: on the move. */
+function dummy(g: Game, f: Foe, dt: number) {
+  if (f.asleep) return; const hat = g.foes.some(q => q.on === f), seen = Shop.watched(g, f), t = g.target(f, 20), go = !!t && f.timer <= 0 && (!seen || hat) && Shop.clear(g, f, t.hero); if (go !== f.charging) { f.charging = go; g.emit(go ? 'dummyGo' : 'dummyStop', f); } if (!go) return;
+  const s = g.shop?.stands.find(q => !q.on && Math.hypot(q.x - f.x, q.z - f.z) < PULL), x = (s ?? t.hero).x - f.x, z = (s ?? t.hero).z - f.z, l = Math.hypot(x, z) || 1, v = (seen ? 1.5 : 3.7) * dt; f.fx = x / l; f.fz = z / l; const slide = (a: number, b: number) => { if (!g.plain(f.x + a, f.z + b, f.y)) return false; f.x += a; f.z += b; return true; };
+  const a = slide(f.fx * v, 0), b = slide(0, f.fz * v); if (Math.hypot(a ? f.fx : 0, b ? f.fz : 0) < 0.45) { const w = Math.sin(f.wander) > 0 ? v : -v; if (!(a ? slide(w, 0) : slide(0, w))) f.wander += Math.PI; }   // round the end of a counter
+  if (t.near < 0.72) { g.touch(f, 0.72); f.timer = 1.4; }
+}
+/** A January sale that never ended. Lashes out a bandage, and reels in whoever it catches. */
+const REACH = 5.6;
+function mummy(g: Game, f: Foe, dt: number) {
+  if (settle(g, f, dt)) return; const t = g.target(f, 9);
+  if (f.leap > 0) { f.leap -= dt; const h = g.standing().find(q => q.lifted === false && Math.hypot(q.x - f.x, q.z - f.z) < REACH + 0.6 && f.charging && q.safe <= 0.05); if (h) { const x = f.x - h.x, z = f.z - h.z, l = Math.hypot(x, z) || 1, v = 7.5 * dt; if (l > 0.8) { if (!g.blocked(h.x + x / l * v, h.z, h.y)) h.x += x / l * v; if (!g.blocked(h.x, h.z + z / l * v, h.y)) h.z += z / l * v; } } g.touch(f, 0.9); if (f.leap <= 0) f.charging = false; return; }
+  if (f.warn > 0) { f.warn -= dt; if (t && f.warn > 0.3) face(f, t.hero, t.near); if (f.warn <= 0) { const got = g.standing().some(h => { const x = h.x - f.x, z = h.z - f.z, along = x * f.fx + z * f.fz; return along > 0 && along < REACH && Math.abs(x * f.fz - z * f.fx) < 0.5 && Math.abs(h.y - f.y) < 0.7 && h.safe <= 0; }); f.charging = got; f.leap = got ? 0.75 : 0.3; f.timer = 2.8; g.emit('mummyLash', f, got ? 1 : 0); } return; }
+  if (!t) { f.wander += dt * 0.5; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); } else face(f, t.hero, t.near); if (t && t.near < REACH - 0.4 && f.timer <= 0 && Math.abs(t.hero.y - f.y) < 0.7) { f.warn = 0.8; g.emit('mummyWind', f); return; }
+  const v = (t ? 1.15 : 0.6) * dt; if (g.plain(f.x + f.fx * v, f.z, f.y)) f.x += f.fx * v; if (g.plain(f.x, f.z + f.fz * v, f.y)) f.z += f.fz * v; g.touch(f, 0.6);
+}
+/** Looking for a head. A shop dummy wearing one does not care who is watching. */
+function hat(g: Game, f: Foe, dt: number) {
+  f.wander += dt; if (f.on) { if (f.on.asleep) { f.on = undefined; return; } f.x = f.on.x; f.z = f.on.z; f.y = f.on.y + 1.95; return; }
+  const free = g.foes.filter(q => q.kind === 'dummy' && !q.asleep && !g.foes.some(o => o.on === q) && Math.hypot(q.x - f.x, q.z - f.z) < 9).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0], t = g.target({ ...f, y: f.y - 1 }, 9), goal: Point | undefined = f.timer > 0 ? undefined : free ? { x: free.x, y: free.y + 1.95, z: free.z } : t && { x: t.hero.x, y: t.hero.y + 0.8, z: t.hero.z };
+  const x = goal ? goal.x - f.x : Math.cos(f.wander), z = goal ? goal.z - f.z : Math.sin(f.wander), l = Math.hypot(x, z) || 1, v = (goal ? 2.1 : 0.8) * dt; f.fx = x / l; f.fz = z / l; if (g.surface(f.x + f.fx * v, f.z, f.y) < f.y) f.x += f.fx * v; if (g.surface(f.x, f.z + f.fz * v, f.y) < f.y) f.z += f.fz * v; const high = goal ? goal.y + (l > 1.5 ? 0.7 : 0) : 1.9; f.y += Math.max(-2, Math.min(2, (high - f.y) * 3)) * dt;
+  if (free && f.timer <= 0 && l < 0.3) { f.on = free; g.emit('hatOn', f); } else if (!free) { if (l < 2.5 && f.leap <= 0) { f.leap = 3; g.emit('hatFlap', f); } f.leap -= dt; g.touch({ ...f, y: f.y - 0.5 }, 0.55); }
+}
+
 export const FOES: Record<FoeKind, Nature> = {
   robot: { hp: 3, tall: 1.4, score: 100, dies: 'boom', move: robot },
   trolley: { hp: 2, tall: 1.1, score: 150, dies: 'boom', move: trolley },
@@ -358,5 +384,8 @@ export const FOES: Record<FoeKind, Nature> = {
   balloon: { hp: 1, tall: 0.7, score: 100, flies: true, dies: 'pop2', move: balloon },
   wax: { hp: 4, tall: 1.4, score: 250, dies: 'waxMelt', move: wax },
   horse: { hp: 4, tall: 1.3, score: 200, dies: 'boom', move: horse },
+  dummy: { hp: 99, tall: 1.6, score: 0, dies: 'clang', move: dummy },
+  mummy: { hp: 5, tall: 1.5, score: 250, dies: 'unwrap', move: mummy },
+  hat: { hp: 1, tall: 0.6, score: 150, flies: true, dies: 'hatPop', move: hat },
   scout: { hp: 2, tall: 0.6, score: 150, flies: true, dies: 'boom', move: scout },
 };

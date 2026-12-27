@@ -12,7 +12,7 @@ const cactus = (x: number, z: number, y = 0, turn = 0): Prop => ({ kind: 'cactus
 const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], legend };
 
 const town: SceneDef = {
-  ...bare, name: 'Doom Town', boss: null, gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, plugs: [{ c: 6, r: 1, w: 1, d: 2, to: 0, lever: 1 }],
+  ...bare, name: 'Doom Town', boss: null, gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, shop: null, plugs: [{ c: 6, r: 1, w: 1, d: 2, to: 0, lever: 1 }],
   ground: [
     'WWWWWWWWWWWWWWWWWWWW.....',
     'WsssssXsssssssssssss.....',
@@ -59,7 +59,7 @@ const town: SceneDef = {
 };
 
 const tunnels: SceneDef = {
-  ...bare, name: 'Something Under Main Street', boss: null, gusts: { dir: '<', every: 11, count: 3 }, water: null, storm: null, ooze: null, herd: null, hall: null, plugs: [{ c: 5, r: 7, w: 2, d: 1, to: -2, lever: 1 }],
+  ...bare, name: 'Something Under Main Street', boss: null, gusts: { dir: '<', every: 11, count: 3 }, water: null, storm: null, ooze: null, herd: null, hall: null, shop: null, plugs: [{ c: 5, r: 7, w: 2, d: 1, to: -2, lever: 1 }],
   ground: [
     'WWWWWWWWWWWWWWWWWWWWWW.....',
     'WsssssMssssssssssssss......',
@@ -107,7 +107,7 @@ const tunnels: SceneDef = {
 };
 
 const anthill: SceneDef = {
-  ...bare, name: 'The Anthill', boss: null, gusts: { dir: '<', every: 9, count: 4 }, water: null, storm: null, ooze: null, herd: null, hall: null, plugs: [{ c: 12, r: 5, w: 1, d: 1, to: 3, lever: 1 }],
+  ...bare, name: 'The Anthill', boss: null, gusts: { dir: '<', every: 9, count: 4 }, water: null, storm: null, ooze: null, herd: null, hall: null, shop: null, plugs: [{ c: 12, r: 5, w: 1, d: 1, to: 3, lever: 1 }],
   ground: [
     'WWWWWWWWWWWWW.......',
     'WnnnnnnnnnnnW.......',
@@ -157,7 +157,7 @@ const anthill: SceneDef = {
 };
 
 const chamber: SceneDef = {
-  ...bare, name: 'Queen Megatherma', boss: () => new Queen(), gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, plugs: [],
+  ...bare, name: 'Queen Megatherma', boss: () => new Queen(), gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, shop: null, plugs: [],
   ground: ['WWWWWWWWWWWWWWW', ...Array.from({ length: 2 }, () => 'Wssssssssssssss'), ...Array.from({ length: 3 }, () => 'Wssjjjsssjjjsss'), ...Array.from({ length: 2 }, () => 'Wssssssssssssss'), ...Array.from({ length: 3 }, () => 'Wssjjjsssjjjsss'), ...Array.from({ length: 3 }, () => 'Wssssssssssssss')],
   things: ['...............', '...............', '.............G.', '...............', '...............', '...............', '...............', '.H.............', '...............', '...............', '...............', '...............', '.......S.....B.', '...............'],
   signs: [{ text: 'GROUND ZERO. MIND THE STEP.', x: 7.5, y: 3.4, z: .5, w: 5.5, side: 'front' }],
