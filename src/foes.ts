@@ -228,6 +228,52 @@ function brain(g: Game, f: Foe, dt: number) {
   const pull = Math.max(-1.5, Math.min(1, t.near - 5.5)), side = Math.sin(f.wander + g.time * 0.6) * 0.8, x = (f.fx * pull - f.fz * side) * dt, z = (f.fz * pull + f.fx * side) * dt; if (g.plain(f.x + x, f.z, f.y)) f.x += x; if (g.plain(f.x, f.z + z, f.y)) f.z += z;
 }
 
+// ---------- Reel 6 ----------
+/** How high somebody stands who does not mind the ooze: on top of it if there is any, otherwise on the floor. */
+const wade = (g: Game, x: number, z: number, y: number) => { const q = g.ooze?.at(Math.floor(x), Math.floor(z)); return q && q.goo && q.ice <= 0 ? g.ooze!.swell(q) - 0.12 : g.surface(x, z, y); };
+/** Walks on floor, ice or ooze alike. Not up walls, and not off ledges. */
+function slosh(g: Game, f: Foe, x: number, z: number, dt: number) {
+  const ok = (a: number, b: number) => [-0.28, 0.28].every(i => [-0.28, 0.28].every(k => { const h = wade(g, a + i, b + k, f.y); return h > f.y - 0.6 && h < f.y + 0.6; }));
+  if (ok(f.x + x * dt, f.z)) f.x += x * dt; if (ok(f.x, f.z + z * dt)) f.z += z * dt; const floor = wade(g, f.x, f.z, f.y); f.y += Math.max(-7 * dt, Math.min(7 * dt, floor - f.y));
+}
+/** Hops after you, flattening itself first. Shoot it and there are two. Freeze it and there are none. */
+function blob(g: Game, f: Foe, dt: number) {
+  const reach = 0.42 + f.size * 0.13;
+  if (f.air) {
+    const go = (nx: number, nz: number) => wade(g, nx, nz, f.y) < f.y + STEP && wade(g, nx, nz, f.y) > -Infinity; if (go(f.x + f.fx * f.leap * dt, f.z)) f.x += f.fx * f.leap * dt; if (go(f.x, f.z + f.fz * f.leap * dt)) f.z += f.fz * f.leap * dt;
+    f.vy -= GRAVITY * dt; f.y += f.vy * dt; const floor = wade(g, f.x, f.z, f.y + 0.5); if (f.vy < 0 && f.y <= floor) { f.y = floor; f.vy = 0; f.air = false; f.timer = 0.55 + f.size * 0.2; } g.touch(f, reach); return;
+  }
+  const t = g.target(f, 9); slosh(g, f, 0, 0, dt);
+  if (f.warn > 0) { f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn <= 0) { f.air = true; f.vy = 6.4; f.leap = Math.min(5.2 - f.size * 0.5, (t?.near ?? 1.4) / (2 * f.vy / GRAVITY)); g.emit('blobHop', f, f.size); } g.touch(f, reach); return; }
+  if (t) face(f, t.hero, t.near); else { f.wander += dt * 0.9; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); }
+  if (f.timer <= 0) { f.warn = 0.4; return; } g.touch(f, reach);
+}
+/** Too cool to come over. Clicks his fingers and throws somebody's milkshake. Come too close and he has a comb. charging: it is the comb. */
+function greaser(g: Game, f: Foe, dt: number) {
+  const t = g.target(f, 10);
+  if (f.warn > 0) {
+    f.warn -= dt; if (t) face(f, t.hero, t.near); slosh(g, f, 0, 0, dt); if (f.warn > 0) return;
+    if (f.charging) { f.charging = false; f.timer = 1.1; g.emit('comb', { x: f.x + f.fx * 0.8, y: f.y, z: f.z + f.fz * 0.8 }); for (const h of g.standing()) { const x = h.x - f.x, z = h.z - f.z, d = Math.hypot(x, z) || 1; if (d < 1.75 && Math.abs(h.y - f.y) < 0.8 && (x * f.fx + z * f.fz) / d > 0.2) g.hurt(h, x, z); } }
+    else if (t) { f.timer = 2.7; g.emit('shake', f); const p = t.hero, floor = g.groundAt(p.x, p.z, p.y); g.lob({ x: f.x, y: f.y + 1.4, z: f.z }, { x: p.x, y: floor > -1 ? floor : p.y, z: p.z }, 1.05); }
+    return;
+  }
+  let x = 0, z = 0; if (t) { face(f, t.hero, t.near); if (t.near < 1.5 && f.timer <= 0.6 && Math.abs(t.hero.y - f.y) < 0.8) { f.warn = 0.42; f.charging = true; return; } if (f.timer <= 0) { f.warn = 0.55; g.emit('greaserSnap', f); return; } const pull = Math.max(-1.9, Math.min(1.5, t.near - 4.8)), side = Math.sin(f.wander + g.time * 0.7) * 1.2; x = f.fx * pull - f.fz * side; z = f.fz * pull + f.fx * side; }
+  slosh(g, f, x, z, dt);
+}
+const NEEDLE = 10, BEAT = 2.7;
+/** Heavy, haunted and out of tune. Far off, it plays you a record that comes back. Close up, it turns up the bass: jump. */
+function jukebox(g: Game, f: Foe, dt: number) {
+  const t = g.target(f, 10); slosh(g, f, 0, 0, dt);
+  if (f.warn > 0) {
+    f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn > 0) return;
+    if (f.charging) { f.charging = false; f.timer = 1.5; g.emit('jukeBeat', f); for (const h of g.standing()) if (Math.hypot(h.x - f.x, h.z - f.z) < BEAT && h.y < f.y + 0.4 && h.y > f.y - 0.5) g.hurt(h, h.x - f.x, h.z - f.z); }
+    else { f.timer = 2.6; g.shots.push({ x: f.x, y: f.y + 0.55, z: f.z, vx: f.fx * NEEDLE, vy: t ? Math.max(-3, Math.min(3, (t.hero.y - f.y) / t.near * NEEDLE)) : 0, vz: f.fz * NEEDLE, life: 2.5, enemy: true, power: f.fz * 8, size: f.fx * 8, kind: 'disc' }); g.emit('jukeDisc', f); }
+    return;
+  }
+  if (!t) return; face(f, t.hero, t.near); if (f.timer <= 0) { f.charging = t.near < BEAT; f.warn = f.charging ? 0.6 : 0.5; g.emit('jukeWarn', f, f.charging ? 1 : 0); return; }
+  if (t.near > 2) slosh(g, f, f.fx * 1.15, f.fz * 1.15, dt); g.touch(f, 0.75);
+}
+
 export const FOES: Record<FoeKind, Nature> = {
   robot: { hp: 3, tall: 1.4, score: 100, dies: 'boom', move: robot },
   trolley: { hp: 2, tall: 1.1, score: 150, dies: 'boom', move: trolley },
@@ -243,5 +289,8 @@ export const FOES: Record<FoeKind, Nature> = {
   stitch: { hp: 6, tall: 1.5, score: 200, dies: 'unstitch', move: stitch },
   bat: { hp: 1, tall: 0.6, score: 100, flies: true, dies: 'splat', move: bat },
   brain: { hp: 3, tall: 1.2, score: 250, dies: 'shatter', move: brain },
+  blob: { hp: 6, tall: 1.2, score: 60, dies: 'blobSplit', move: blob },
+  greaser: { hp: 3, tall: 1.4, score: 200, dies: 'splat', move: greaser },
+  jukebox: { hp: 9, tall: 1.6, score: 350, dies: 'jukeDie', move: jukebox },
   scout: { hp: 2, tall: 0.6, score: 150, flies: true, dies: 'boom', move: scout },
 };

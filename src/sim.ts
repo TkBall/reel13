@@ -4,6 +4,7 @@ import { FOES } from './foes';
 import { Sand } from './sand';
 import { DEEP, Tide } from './tide';
 import { Storm } from './storm';
+import { Ooze } from './ooze';
 import { HEROES, type HeroName } from './heroes';
 import { tuning } from './tuning';
 
@@ -21,10 +22,10 @@ export interface Hero extends Point {
   who: HeroName; /** Seconds left of a charge or roll, and its speed. */ dash: number; dashX: number; dashZ: number; /** Seconds until the trick is ready again. */ rest: number; /** One trick per jump. */ fresh: boolean; jab: number;
 }
 export interface Foe extends Point {
-  kind: FoeKind; fx: number; fz: number; hp: number; timer: number; warn: number; flash: number; wander: number; vy: number; charging: boolean; asleep: boolean; air: boolean; /** Seconds left of seeing stars. */ dazed: number; /** Seconds left of being untouchable, thanks to a brain. */ guard: number; /** Seconds left of having far too much electricity in it. */ charge: number; /** Floating: the height it will be dropped back to. */ drop: number | null;
+  kind: FoeKind; fx: number; fz: number; hp: number; timer: number; warn: number; flash: number; wander: number; vy: number; charging: boolean; asleep: boolean; air: boolean; /** Seconds left of seeing stars. */ dazed: number; /** Seconds left of being untouchable, thanks to a brain. */ guard: number; /** How fast a hop is carrying it along. */ leap: number; /** Seconds left as a statue. */ ice: number; /** How much of it there is. Only blobs come in sizes. */ size: number; /** Seconds left of having far too much electricity in it. */ charge: number; /** Floating: the height it will be dropped back to. */ drop: number | null;
   path?: { ax: number; az: number; bx: number; bz: number; floor: number }; to: 1 | 0;
 }
-export interface Shot extends Point { vx: number; vy: number; vz: number; life: number; enemy: boolean; power: number; size: number; kind: 'bolt' | 'fist' | 'slug' | 'spit' | 'thought' }
+export interface Shot extends Point { vx: number; vy: number; vz: number; life: number; enemy: boolean; power: number; size: number; kind: 'bolt' | 'fist' | 'slug' | 'spit' | 'thought' | 'disc' }
 export interface Crew extends Point { free: boolean }
 export interface Pickup extends Point { kind: 'gem' | 'snack' | 'bomb'; taken: boolean }
 export interface Lever extends Point { id: number; on: boolean }
@@ -51,7 +52,8 @@ export type EventName = 'jump' | 'land' | 'shoot' | 'robotShoot' | 'hit' | 'boom
   | 'punch' | 'arc' | 'pistol' | 'charge' | 'bonk' | 'blink' | 'roll' | 'meteor' | 'gravity' | 'plop' | 'stuntDouble'
   | 'crack' | 'cavein' | 'refill' | 'dynamite' | 'gust' | 'chitter' | 'lunge' | 'burst' | 'squish' | 'stingWarn' | 'lob' | 'acid' | 'poof' | 'queenRoar' | 'queenRun' | 'queenStuck' | 'queenHit' | 'queenWall' | 'queenSpit'
   | 'valve' | 'gurgle' | 'gillLeap' | 'flop' | 'splut' | 'lilyOpen' | 'snap' | 'wriggle' | 'pop' | 'gilCall' | 'gilLunge' | 'gilBeached' | 'gilHit' | 'gilSpit' | 'gilWave' | 'gilBack'
-  | 'coilTurn' | 'power' | 'gateOpen' | 'shock' | 'stormWarn' | 'alive' | 'stitchWarn' | 'stitchSlam' | 'unstitch' | 'batWake' | 'batDive' | 'brainWarn' | 'thought' | 'shatter' | 'brayneMark' | 'brayneCharge' | 'brayneVolley' | 'brayneCall' | 'brayneStorm' | 'strike' | 'brayneShort' | 'brayneHit' | 'brayneRise';
+  | 'coilTurn' | 'power' | 'gateOpen' | 'shock' | 'stormWarn' | 'alive' | 'stitchWarn' | 'stitchSlam' | 'unstitch' | 'batWake' | 'batDive' | 'brainWarn' | 'thought' | 'shatter' | 'brayneMark' | 'brayneCharge' | 'brayneVolley' | 'brayneCall' | 'brayneStorm' | 'strike' | 'brayneShort' | 'brayneHit' | 'brayneRise'
+  | 'freeze' | 'canFull' | 'thaw' | 'eaten' | 'gloop' | 'iceSmash' | 'blobHop' | 'blobSplit' | 'greaserSnap' | 'shake' | 'comb' | 'jukeWarn' | 'jukeBeat' | 'jukeDisc' | 'jukeDie' | 'glorp' | 'dessertCrouch' | 'dessertJump' | 'dessertLand' | 'dessertGurgle' | 'dessertSpit' | 'dessertFrozen' | 'dessertHit' | 'dessertThaw';
 export interface GameEvent extends Point { name: EventName; n: number }
 
 export const STEP = 0.3;
@@ -68,7 +70,7 @@ export class Game {
   door = { open: 0, wanted: false, leaving: 0 };
   /** Lightning, drawn for a moment and then gone. */ arcs: { pts: Point[]; t: number }[] = [];
   /** Chip's stunt double. Everything that can aim aims at this. */ lure: (Point & { life: number; flash: number }) | null = null;
-  sand!: Sand; tide: Tide | null = null; storm: Storm | null = null; lobs: Lob[] = []; /** Levers whose rocks have gone. */ private blown = new Set<number>(); /** Seconds to the next gust, and to its tumbleweeds. */ wind = { next: 5, weeds: -1 };
+  sand!: Sand; tide: Tide | null = null; storm: Storm | null = null; ooze: Ooze | null = null; lobs: Lob[] = []; /** Levers whose rocks have gone. */ private blown = new Set<number>(); /** Seconds to the next gust, and to its tumbleweeds. */ wind = { next: 5, weeds: -1 };
   boss: Boss | null = null; events: GameEvent[] = []; take = 1; time = 0; won = false; score = 0;
 
   constructor(readonly level: Level, readonly cast: HeroName[], private guns: number[] = [1, 1]) { this.reset(); }
@@ -78,9 +80,9 @@ export class Game {
     this.heroes = []; this.shots = []; this.score = 0; this.reverse = 0; this.lure = null; this.arcs = []; this.door = { open: 0, wanted: false, leaving: 0 };
     for (let i = 0; i < this.cast.length; i++) this.heroes.push(this.makeHero(i));
     this.foes = [];
-    for (const f of level.foes) this.addFoe(f.kind, at(f), 1 + f.n * 0.4, f.n * 2).asleep = f.asleep;
+    for (const f of level.foes) { const q = this.addFoe(f.kind, at(f), 1 + f.n * 0.4, f.n * 2); q.asleep = f.asleep; q.size = f.size; if (f.kind === 'blob') q.hp = f.size * 2; }
     for (const [i, p] of level.def.drones.entries()) this.addFoe('drone', { x: p.ax + 0.5, y: p.floor + DRONE_UP, z: p.az + 0.5 }, 1 + i * 0.4, i * 2).path = p;
-    this.tide = level.def.water && new Tide(level.def.water); this.storm = level.def.storm && new Storm(level.def.storm, level.heights); this.sand = new Sand(level, level.def.boss !== null); this.lobs = []; this.blown.clear(); this.wind = { next: 5, weeds: -1 };
+    this.tide = level.def.water && new Tide(level.def.water); this.storm = level.def.storm && new Storm(level.def.storm, level.heights); this.ooze = level.def.ooze && new Ooze(level.def.ooze, level); this.sand = new Sand(level, level.def.boss !== null); this.lobs = []; this.blown.clear(); this.wind = { next: 5, weeds: -1 };
     this.crew = level.crew.map(c => ({ ...below(c), free: false }));
     const pick = (kind: Pickup['kind']) => (c: { c: number; r: number }) => ({ ...below(c), kind, taken: false });
     this.pickups = [...level.gems.map(pick('gem')), ...level.snacks.map(pick('snack')), ...level.bombs.map(pick('bomb'))];
@@ -94,7 +96,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   }
 
   addFoe(kind: FoeKind, p: Point, timer: number, wander: number): Foe {
-    const f: Foe = { x: p.x, y: p.y, z: p.z, kind, fx: 0, fz: 1, hp: FOES[kind].hp, timer, warn: 0, flash: 0, wander, vy: 0, charging: false, asleep: false, air: false, dazed: 0, guard: 0, charge: 0, drop: null, to: 1 };
+    const f: Foe = { x: p.x, y: p.y, z: p.z, kind, fx: 0, fz: 1, hp: FOES[kind].hp, timer, warn: 0, flash: 0, wander, vy: 0, charging: false, asleep: false, air: false, dazed: 0, guard: 0, charge: 0, ice: 0, size: 1, leap: 0, drop: null, to: 1 };
     this.foes.push(f); return f;
   }
   private makeHero(i: number): Hero {
@@ -119,7 +121,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     const deck = this.boss?.floor(x, z, y); if (deck !== null && deck !== undefined) return deck;
     const c = Math.floor(x), r = Math.floor(z), ramp = this.rampAt(c, r);
     const d = this.level.door; if (d && this.inDoorway(c, r)) { const y = this.level.heights[d.r][d.c]; return this.door.open > 0.75 || this.door.leaving > 0 ? y : y + 3; }
-    const wired = this.storm?.surface(c, r); if (wired !== undefined) return wired;
+    const wired = this.storm?.surface(c, r); if (wired !== undefined) return wired; const goo = this.ooze?.surface(c, r); if (goo !== undefined) return goo;
     if (ramp) { const d = ramp.def; return d.base + (d.top - d.base) * ramp.rise * (1 - (z - d.r) / d.len); }
     const lift = this.liftAt(c, r); if (lift) return lift.y;
     const flat = this.flats.find(f => f.up && f.c === c && f.r === r); if (flat) return flat.y + FLAT_H;
@@ -172,10 +174,10 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   step(dt: number, intents: Intent[]) {
     if (this.won) return;
     this.time += dt;
-    this.moveMachines(dt); this.moveDoor(dt); this.sand.step(this, dt); this.blow(dt); if (this.tide) { this.tide.step(dt); this.float(); } this.storm?.step(this, dt); this.moveLobs(dt);
+    this.moveMachines(dt); this.moveDoor(dt); this.sand.step(this, dt); this.blow(dt); if (this.tide) { this.tide.step(dt); this.float(); } this.storm?.step(this, dt); this.ooze?.step(this, dt); this.moveLobs(dt);
     // Once you are through the door you keep walking into the dark
     this.heroes.forEach((h, i) => { if (h.down) return; if (this.through(h)) { h.safe = 1; this.moveHero(h, { ...noIntent(), mz: h.z > this.level.door!.r - 2.2 ? -0.75 : 0 }, dt); } else this.moveHero(h, intents[i], dt); });
-    for (const f of this.foes) { f.flash -= dt; f.timer -= dt; f.guard -= dt; f.charge -= dt; if (f.dazed > 0) this.daze(f, dt); else FOES[f.kind].move(this, f, dt); }
+    for (const f of this.foes) { f.flash -= dt; f.timer -= dt; f.guard -= dt; f.charge -= dt; f.ice -= dt; if (f.dazed > 0) this.daze(f, dt); else FOES[f.kind].move(this, f, dt); }
     if (this.lure) { this.lure.flash -= dt; this.lure.life -= dt; if (this.lure.life <= 0) { const p = this.lure; this.lure = null; this.emit('blast', { x: p.x, y: p.y + 0.4, z: p.z }); this.blast(p, 2.4, 4, false); } }
     this.arcs = this.arcs.filter(a => (a.t -= dt) > 0);
     this.boss?.step(this, dt);
@@ -206,7 +208,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   }
   lob(from: Point, to: Point, time: number) { this.lobs.push({ x: from.x, y: from.y, z: from.z, tx: to.x, ty: to.y, tz: to.z, k: 0, time }); this.emit('lob', from); }
   private moveLobs(dt: number) {
-    for (const l of this.lobs) { l.k += dt / l.time; if (l.k < 1) continue; this.emit('acid', { x: l.tx, y: l.ty, z: l.tz }); for (const h of this.standing()) if (Math.hypot(h.x - l.tx, h.z - l.tz) < 1.05 && Math.abs(h.y - l.ty) < 1) this.hurt(h, h.x - l.tx + 0.01, h.z - l.tz); }
+    for (const l of this.lobs) { l.k += dt / l.time; if (l.k < 1) continue; this.emit('acid', { x: l.tx, y: l.ty, z: l.tz }); this.ooze?.spill({ x: l.tx, y: l.ty, z: l.tz }, 0.8, 5); for (const h of this.standing()) if (Math.hypot(h.x - l.tx, h.z - l.tz) < 1.05 && Math.abs(h.y - l.ty) < 1) this.hurt(h, h.x - l.tx + 0.01, h.z - l.tz); }
     this.lobs = this.lobs.filter(l => l.k < 1);
   }
   private moveMachines(dt: number) {
@@ -234,7 +236,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   private moveHero(h: Hero, it: Intent, dt: number) {
     h.rest -= dt; h.dash -= dt; h.safe -= dt; h.cool -= dt; h.coyote -= dt; h.buffer -= dt;
     // Run
-    const k = Math.min(1, (h.grounded ? 14 : 8) * dt);
+    const icy = h.grounded && !!this.ooze?.icy(Math.floor(h.x), Math.floor(h.z)), k = Math.min(1, (icy ? 5 : h.grounded ? 14 : 8) * dt);
     h.vx += (it.mx * tuning.runSpeed - h.vx) * k; h.vz += (it.mz * tuning.runSpeed - h.vz) * k;
     const beam = this.beamAt(h), skill = HEROES[h.who];
     if (h.grounded || beam) h.fresh = true;
@@ -285,11 +287,11 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     if (h.vy <= 0 && (ny <= g || (wasGrounded && h.y - g < STEP))) {
       if (!wasGrounded) this.emit('land', h);
       h.y = g; h.vy = 0; h.grounded = true; h.hover = tuning.hoverTime;
-      if (this.plain(h.x, h.z, g) && !this.beltAt(h.x, h.z) && this.dry(h.x, h.z, g) && !this.sand.at(Math.floor(h.x), Math.floor(h.z)) && !(this.boss && this.boss.floor(h.x, h.z, g) !== null)) { h.sx = h.x; h.sy = h.y; h.sz = h.z; }
+      if (this.plain(h.x, h.z, g) && !this.beltAt(h.x, h.z) && this.dry(h.x, h.z, g) && !this.sand.at(Math.floor(h.x), Math.floor(h.z)) && !this.ooze?.risky(Math.floor(h.x), Math.floor(h.z)) && !(this.boss && this.boss.floor(h.x, h.z, g) !== null)) { h.sx = h.x; h.sy = h.y; h.sz = h.z; }
     } else { h.y = ny; h.grounded = false; }
-    const wet = h.y < -0.5 && this.level.kinds[Math.floor(h.z)]?.[Math.floor(h.x)] === 'pool' || !!this.tide?.covers(h) && this.surface(h.x, h.z, h.y) > -Infinity;
-    if (h.y < -6 || wet) {
-      if (wet) this.emit('splash', { x: h.x, y: this.tide?.y ?? -0.3, z: h.z }); else this.emit('fall', { x: h.sx, y: h.sy, z: h.sz });
+    const wet = h.y < -0.5 && this.level.kinds[Math.floor(h.z)]?.[Math.floor(h.x)] === 'pool' || !!this.tide?.covers(h) && this.surface(h.x, h.z, h.y) > -Infinity, stuck = !!this.ooze?.covers(h);
+    if (h.y < -6 || wet || stuck) {
+      if (stuck) this.emit('gloop', h); else if (wet) this.emit('splash', { x: h.x, y: this.tide?.y ?? -0.3, z: h.z }); else this.emit('fall', { x: h.sx, y: h.sy, z: h.sz });
       h.x = h.sx; h.y = h.sy; h.z = h.sz; h.vx = h.vy = h.vz = h.cx = h.cz = 0; h.safe = 0;
       this.hurt(h, 0, 0);
     }
@@ -330,7 +332,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   private aim(h: Hero, help: number) {
     let dx = h.fx, dz = h.fz, dy = 0, best = Math.cos(help * Math.PI / 180);
     const y = h.y + 0.55;
-    const marks: Point[] = [...this.foes.filter(f => !(f.kind === 'gill' && f.asleep)).map(f => ({ x: f.x, y: f.y + (FOES[f.kind].flies ? 0 : 0.55), z: f.z })), ...this.mics.filter(m => !m.cut), ...this.boss?.marks() ?? []];
+    const marks: Point[] = [...this.foes.filter(f => !(f.kind === 'gill' && f.asleep)).map(f => ({ x: f.x, y: f.y + (FOES[f.kind].flies ? 0 : 0.55), z: f.z })), ...this.mics.filter(m => !m.cut), ...(this.ooze?.cans.filter(q => q.full === 1).map(q => ({ x: q.x, y: q.y + 0.7, z: q.z })) ?? []), ...this.boss?.marks() ?? []];
     for (const m of marks) {
       const x = m.x - h.x, z = m.z - h.z, d = Math.hypot(x, z);
       if (d > 9 || d < 0.4 || Math.abs(m.y - y) > 3.2) continue;
@@ -387,9 +389,10 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   // ---------- Monsters ----------
   damage(f: Foe, n: number) {
     if (f.hp <= 0) return; if (f.guard > 0) { this.emit('clang', { x: f.x, y: f.y + 0.3, z: f.z }); return; }
+    if (f.ice > 0) n *= 3;   // brittle
     f.hp -= n; f.flash = 0.12;
     const p = { x: f.x, y: f.y + 0.6, z: f.z }, k = FOES[f.kind];
-    if (f.hp > 0) this.emit('hit', p); else { this.score += k.score; this.emit(k.dies, p); }
+    if (f.hp > 0) this.emit('hit', p); else { this.score += k.score; this.emit(f.ice > 0 ? 'iceSmash' : k.dies, p); if (f.kind === 'blob' && f.size > 1 && f.ice <= 0) for (const s of [-1, 1]) { const q = this.addFoe('blob', { x: f.x + s * 0.4, y: f.y, z: f.z }, 0.7 + s * 0.2, f.wander + s); q.size = f.size - 1; q.hp = q.size * 2; q.air = true; q.vy = 5; q.fx = s * 0.7; q.fz = -s * 0.7; q.leap = 2.4; } }
   }
   target(f: Foe, range: number): { hero: Point; near: number } | undefined {
     let best: Point | undefined, near = range; const l = this.lure;
@@ -403,7 +406,8 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
 
   // ---------- Things that fly ----------
   blast(p: Point, radius: number, n: number, hurtsHeroes: boolean) {
-    for (const f of this.foes) if (Math.hypot(f.x - p.x, f.z - p.z) < radius && Math.abs(f.y - p.y) < 3) this.damage(f, n);
+    for (const f of [...this.foes]) if (Math.hypot(f.x - p.x, f.z - p.z) < radius && Math.abs(f.y - p.y) < 3) this.damage(f, n);
+    if (n > 0) for (const q of this.ooze?.cans ?? []) if (q.full === 1 && Math.hypot(q.x - p.x, q.z - p.z) < radius + 0.4) this.ooze!.burst(this, q);
     this.lobs = this.lobs.filter(l => Math.hypot(l.tx - p.x, l.tz - p.z) > radius);
     this.shots = this.shots.filter(s => !s.enemy || Math.hypot(s.x - p.x, s.z - p.z) > radius);
     if (hurtsHeroes) for (const h of this.standing()) if (Math.hypot(h.x - p.x, h.z - p.z) < radius && Math.abs(h.y - p.y) < 1.5) this.hurt(h, h.x - p.x, h.z - p.z);
@@ -413,7 +417,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   private moveShots(dt: number) {
     const live: Shot[] = [], now = this.shots; this.shots = [];
     for (const f of now) if (f.kind === 'fist') for (const q of now) if (q.enemy && Math.hypot(q.x - f.x, q.z - f.z) < 0.6 + f.size) q.life = 0;   // swatted
-    for (const s of now) if (s.kind === 'thought') this.home(s, dt);
+    for (const s of now) { if (s.kind === 'thought') this.home(s, dt); if (s.kind === 'disc') { s.vx -= s.size * dt; s.vz -= s.power * dt; } }
     for (const s of now) { s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.life -= dt; if (s.life > 0 && !this.shotHits(s)) live.push(s); }
     this.shots = [...live, ...this.shots];
   }
@@ -426,6 +430,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     } else {
       for (const f of this.foes) if (f.hp > 0 && Math.hypot(s.x - f.x, s.z - f.z) < 0.55 + s.size && s.y > f.y - (FOES[f.kind].flies ? 0.6 : 0.1) && s.y < f.y + FOES[f.kind].tall) { if (FOES[f.kind].armoured?.(f, s)) this.emit('clang', { x: s.x, y: s.y - 0.4, z: s.z }); else { if (s.kind === 'fist') this.shove(f, s.vx, s.vz, 0.9); this.damage(f, s.power); } if (s.kind === 'slug' && s.power > 4) this.blast(s, 1.4, 2, false); return true; }
       for (const m of this.mics) if (!m.cut && Math.hypot(s.x - m.x, s.z - m.z) < 0.45 && Math.abs(s.y - m.y) < 0.6) { m.cut = true; this.score += 250; this.emit('mic', m); return true; }
+      const can = this.ooze?.cans.find(q => Math.hypot(s.x - q.x, s.z - q.z) < 0.76 && s.y > q.y && s.y < q.y + 1.7); if (can) { this.ooze!.burst(this, can); return true; }
       if (this.boss?.shot(this, s)) return true;
     }
     if (this.surface(s.x, s.z, s.y) > s.y) {
