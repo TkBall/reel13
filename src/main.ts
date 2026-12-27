@@ -1,6 +1,6 @@
 import '@fontsource/bangers/latin-400.css'; import '@fontsource/anton/latin-400.css'; import '@fontsource/comic-neue/latin-700.css'; import '@fontsource/old-standard-tt/latin-400.css'; import '@fontsource/old-standard-tt/latin-700.css';
 import './style.css';
-import { $, action, casting, castTwo, drawCastingHint, drawHud, nudge, openCasting, openTitle, say, sceneCard, setLead, setupMenus, setupTitle, showComic, drawRide, showReview, showRidden, talk, warmPages } from './hud';
+import { $, action, hire, casting, castTwo, drawCastingHint, drawHud, nudge, openCasting, openTitle, say, sceneCard, setLead, setupMenus, setupTitle, showComic, drawRide, showReview, showRidden, talk, warmPages } from './hud';
 import { serials, type Serial } from './chase';
 import { Chase, type RideEvent } from './chase/rules';
 import { ChaseStage } from './chase/stage';
@@ -67,7 +67,7 @@ function handleEvents() {
     if (e.name === 'lever' && !game.boss) talk(reel.scenes[scene].def.levers[e.n] ?? []);
     if (e.name === 'valve' && !game.boss && !told.has(e.n)) { told.add(e.n); talk(reel.scenes[scene].def.levers[e.n]); }
     if (e.name === 'recover') talk(reel.taunts[game.boss!.phase]);
-    if (e.name === 'bossDown') talk(reel.last);
+    if (e.name === 'bossDown') { talk(reel.last); if (reel.notice) hire(); }
     if (e.name === 'win') wrapScene();
   }
   game.events.length = 0;

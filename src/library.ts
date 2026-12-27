@@ -1,6 +1,6 @@
 // Fetches the sculptures once, with progress for the title card.
 import { Figure, type Sculpture } from './figure';
-const LEADS = ['jet', 'rosa', 'arjun', 'chip'] as const, EXTRAS = ['gaffer', 'makeup', 'runner', 'lizard'] as const;
+const LEADS = ['jet', 'rosa', 'arjun', 'chip', 'eight'] as const, EXTRAS = ['gaffer', 'makeup', 'runner', 'lizard'] as const;
 export type CastName = typeof LEADS[number] | typeof EXTRAS[number] | 'stagehand' | 'trolley' | 'drone' | 'foreman' | 'greebly' | 'mower' | 'scout' | 'abductor' | 'mothership' | 'ant' | 'scorpion' | 'weed' | 'queen' | 'gill' | 'lily' | 'leech' | 'gilbert' | 'stitch' | 'bat' | 'brain' | 'brayne' | 'blob' | 'greaser' | 'jukebox' | 'dessert' | 'raptor' | 'ptero' | 'tank' | 'regina' | 'balloon' | 'wax' | 'horse' | 'grin' | 'bike' | 'skiff' | 'flagship' | 'zorvane';
 export const CREW: readonly CastName[] = EXTRAS;
 /** The people in every reel. Each reel brings its own monsters. */

@@ -399,6 +399,13 @@ make('wheelBack',-6,[plate(mixd((thud(1.4,34,5),1.4,0),*[(thud(.3,60-2*i),1.,.1+
 make('wheelSpill',-9,[mixd(*[(balloonrub(.35,300+90*i,700+80*i,i),.7,i*.09) for i in range(4)],(haha(4,300+20*k,1040+k),.8,.1)) for k in range(2)])
 make('wheelDown',-3.5,[plate(tape(mixd((thud(1.6,34,7),1.2,0),(rubble(18,1.2,.35,1.,seed=1050),.9,0),(slosh(2.2,300,2600,200,.9),1.4,.75),(thud(1.,45,4),1.2,.8),(drops(1.2,14,1051),.5,1.2),(shriek(.9,1052,1100),.35,.2)),.15,.35,.7),.35)],duck=.35)
 
+# ---------- Stagehand 88 ----------
+make('rivet',-11,[mixd((dirt(band(hiss(.14),600,6500)*env(.14,.0006,.018),2),1,0),(raw(M+'metal_hit*',k+2,1.9+.1*k,s=.12),.9,.004),(thud(.12,150),.9,0),(sweep(hiss(.16),curve(.16,(0,5200),(1,1600)),3)*env(.16,.01,.05),.4,.03)) for k in range(4)])
+make('ricochet',-13,[mixd((osc(curve(.4,(0,1500+260*k),(.2,2900+300*k),(1,900)),fm=.6)*env(.4,.001,.1),1,0),(raw(M+'metal_hit*',k,2.1,s=.1),.7,0)) for k in range(4)])
+make('teaBreak',-5.5,[plate(tape(mixd((pipes(1.5,[587,740])*curve(1.5,(0,.2),(.1,1),(.75,1),(1,0)),1,0),(sweep(hiss(1.4),curve(1.4,(0,1800),(.3,4200),(1,2600)),3)*env(1.4,.1,.8),.6,0),*[(raw('Percussion/Glock/glock_medium_C*',i,.9+.12*i,s=.4),.6,1.15+i*.11) for i in range(3)],(china(.4,4,1101),.5,1.3)),.12,.3,.5),.2)],duck=.55)
+make('crate',-9,[mixd(*[(klok(i+k,.55+.05*i),1,i*.035) for i in range(4)],(thud(.25,95),1,.12),(band(hiss(.45),300,1600)*env(.45,.05,.2),.5,.12)) for k in range(2)])
+make('returned',-8.5,[mixd((boing(.45,310+40*k,13,.4),1,0),(klok(k,.8),1,0),(raw('Percussion/Glock/glock_medium_C*',k,1.5,s=.4),.8,.06)) for k in range(2)])
+
 def loudness(x):                                      # loudest 60 ms, heard the way an ear hears it: mids count, rumble does not
     y=high(x,320,1)+band(x,1200,5000,1)*.6; k=int(.06*SR); return 10*np.log10(np.convolve(y**2,np.ones(k)/k,'valid').max()+1e-12) if len(y)>k else -60
 if __name__=='__main__':

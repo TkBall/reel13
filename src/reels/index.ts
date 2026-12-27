@@ -145,7 +145,7 @@ const lizards: Reel = {
     : { head: 'Star run over by own idea', body: 'The trick, we gather, is to get out of the way afterwards. Our leading player had clearly only read the first half of the trick.' },
 };
 const funfair: Reel = {
-  title: ['Carnival', 'of Screams!'], tagline: 'Every player wins a prize! Every prize is YOU!', scenes: eight.levels(), cast: ['balloon', 'wax', 'horse', 'grin'], cues: ['midway', 'mirrors', 'midway', 'grin'], set: carnival, stage: grinStage,
+  notice: true, title: ['Carnival', 'of Screams!'], tagline: 'Every player wins a prize! Every prize is YOU!', scenes: eight.levels(), cast: ['balloon', 'wax', 'horse', 'grin'], cues: ['midway', 'mirrors', 'midway', 'grin'], set: carnival, stage: grinStage,
   boss: 'Mr. Grin', useLever: '', last: [['grin', 'Gottle… of… geer… oh. My lips moved…']],
   taunts: { 2: [['grin', 'That’s a SCRATCH! That’s VENEER! Hold ’em still, Humphrey!']], 3: [['grin', 'Forty years I’ve had my hand up this man! I know where EVERYTHING is! LAUGH, Humphrey!']] },
   splash: { tall: 'carnival-tall', wide: 'carnival-wide', alt: 'A grinning wooden dummy works a giant limp man like a puppet over a dark funfair while balloons leer and {full} takes aim' },

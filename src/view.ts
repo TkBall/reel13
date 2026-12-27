@@ -44,7 +44,7 @@ export interface Actor extends cast.Model { shadow: THREE.Mesh }
 export interface Player { fig: Figure; root: THREE.Group; paint: THREE.ShaderMaterial; shadow: THREE.Mesh; stride: number; yaw: number; x: number; z: number }
 const WALL = 0x8f3f2a;
 const SHADE: Record<FoeKind, [CastName, number]> = { robot: ['stagehand', .46], trolley: ['trolley', .55], drone: ['drone', .4], greebly: ['greebly', .3], mower: ['mower', .5], scout: ['scout', .42], ant: ['ant', .5], scorpion: ['scorpion', .5], weed: ['weed', .42], gill: ['gill', .42], lily: ['lily', .5], leech: ['leech', .3], stitch: ['stitch', .5], bat: ['bat', .34], brain: ['brain', .42], blob: ['blob', .5], greaser: ['greaser', .36], jukebox: ['jukebox', .55], raptor: ['raptor', .42], ptero: ['ptero', .4], tank: ['tank', .78], balloon: ['balloon', .36], wax: ['wax', .4], horse: ['horse', .5] };
-const BLOB = [0, .62, .95, 1.36], PACE = 2.5, SHOT_LIFT = .9, SIZE: Record<CastName, number> = { jet: 1.28, rosa: 1.28, arjun: 1.28, chip: 1.28, stagehand: 1.14, gaffer: 1.2, makeup: 1.2, runner: 1.2, lizard: 1.2, trolley: 1.12, drone: 1.15, foreman: 1.05, greebly: 1.28, mower: 1.2, scout: 1.25, abductor: 1.12, mothership: 1, ant: 1.25, scorpion: 1.2, weed: 1.2, queen: 1, gill: 1.15, lily: 1.15, leech: 1.35, gilbert: 1, stitch: 1.2, bat: 1.35, brain: 1.2, brayne: .92, blob: 1, greaser: 1.24, jukebox: 1.16, dessert: 1, raptor: 1.25, ptero: 1.15, tank: 1.12, regina: 1, balloon: 1.15, wax: 1.24, horse: 1.1, grin: 1.08, bike: 1, skiff: 1, flagship: 1, zorvane: 1.2 };   // shots are drawn at gun height; the rules only care about the floor plan
+const BLOB = [0, .62, .95, 1.36], PACE = 2.5, SHOT_LIFT = .9, SIZE: Record<CastName, number> = { jet: 1.28, rosa: 1.28, arjun: 1.28, chip: 1.28, eight: 1.14, stagehand: 1.14, gaffer: 1.2, makeup: 1.2, runner: 1.2, lizard: 1.2, trolley: 1.12, drone: 1.15, foreman: 1.05, greebly: 1.28, mower: 1.2, scout: 1.25, abductor: 1.12, mothership: 1, ant: 1.25, scorpion: 1.2, weed: 1.2, queen: 1, gill: 1.15, lily: 1.15, leech: 1.35, gilbert: 1, stitch: 1.2, bat: 1.35, brain: 1.2, brayne: .92, blob: 1, greaser: 1.24, jukebox: 1.16, dessert: 1, raptor: 1.25, ptero: 1.15, tank: 1.12, regina: 1, balloon: 1.15, wax: 1.24, horse: 1.1, grin: 1.08, bike: 1, skiff: 1, flagship: 1, zorvane: 1.2 };   // shots are drawn at gun height; the rules only care about the floor plan
 interface Bit { o: THREE.Object3D; v: THREE.Vector3; spin: number; life: number; full: number; kind: 'chunk' | 'word' | 'ring' }
 
 export class View {
@@ -74,7 +74,7 @@ export class View {
     const sky = (this.back.material as THREE.ShaderMaterial).uniforms; sky.a.value.setHex(reel.set.sky[0]); sky.b.value.setHex(reel.set.sky[1]); free(this.room); this.room.clear(); this.first = true;
     this.heroes = []; this.crew = []; this.picks = []; this.levers = []; this.mics = []; this.belts = []; this.steps = []; this.lifts = []; this.flats = []; this.craft = []; this.spin.length = 0; this.bulbs = []; this.bits = [];
     this.foes.clear(); this.shots.clear(); this.cones.clear(); this.leaves = []; this.mat = null;
-    reel.set.build(this, game.level); this.buildSigns(); this.buildMachines(); this.desert = new Desert(this, game); this.lagoon = new Lagoon(this, game); this.castle = new Castle(this, game); this.diner = new Diner(this, game); this.valley = new Valley(this, game); this.carnival = new Carnival(this, game); this.stage = game.boss ? reel.stage(this, game) : null;
+    reel.set.build(this, game.level); this.buildSigns(); this.buildMachines(); this.desert = new Desert(this, game); this.lagoon = new Lagoon(this, game); this.castle = new Castle(this, game); this.diner = new Diner(this, game); this.valley = new Valley(this, game); this.carnival = new Carnival(this, game); this.crate = null; this.stage = game.boss ? reel.stage(this, game) : null;
   }
 
   private buildSigns() {
@@ -165,9 +165,13 @@ export class View {
       case 'charge': this.word('WHOOM!', '#e4251b', e.x, e.y + 2.5, e.z, 1.7); this.chunks(6, [orange, yellow], { ...e, y: e.y + .2 }, .5); break;
       case 'bonk': this.word(pick('BONK!', 'WHUD!', 'OOMPH!'), '#e4251b', e.x, e.y + 1, e.z, 1.9); this.chunks(6, [yellow, cream], e, .5); shake(.25); break;
       case 'blink': for (const p of [e, this.game.heroes.reduce((a, b) => a.who === 'arjun' ? a : b)]) { this.wave(p.x, p.y + .9, p.z, .8, 0x59f0ff); this.wave(p.x, p.y + .1, p.z, .6, C.cream); this.chunks(6, [cyan, cream], { x: p.x, y: p.y + .8, z: p.z }, .3, .5); } this.word('VWIP!', '#2b7c8c', e.x, e.y + 2, e.z, 1.4); break;
+      case 'ricochet': if (Math.random() < .35) this.word(pick('PTANG!', 'BOING!', 'SPANG!'), '#2f8fd0', e.x, e.y + 2, e.z, 1.4); this.chunks(3, [cream, yellow], e, .3, .7); break;
+      case 'teaBreak': this.word('TEA BREAK!', '#4fae3a', e.x, e.y + 3.3, e.z, 4.6); this.wave(e.x, e.y, e.z, 9, C.cream); this.chunks(16, [cream, orange], { ...e, y: e.y + 1 }, .5, 1.4); this.jolt(.2); break;
+      case 'crate': if (Math.random() < .5) this.word(pick('FRAGILE!', 'THIS WAY UP!', 'FLUMP!'), '#c98d5a', e.x, e.y + 2.4, e.z, 1.7); this.chunks(5, [cream, orange], e, .35, .6); break;
+      case 'returned': this.word('RETURN TO SENDER!', '#ff5fa8', e.x, e.y + 2.2, e.z, 2.4); this.chunks(8, [cream, yellow], e, .4, .9); break;
       case 'roll': if (Math.random() < .4) this.word('TA-DAAA!', '#fff1cf', e.x, e.y + 2.6, e.z, 1.7); this.chunks(4, [cream], e, .35, .5); break;
       case 'punch': break;
-      case 'arc': case 'pistol': case 'shoot': { const h = this.game.heroes.reduce((a, b) => Math.hypot(a.x - e.x, a.z - e.z) <= Math.hypot(b.x - e.x, b.z - e.z) ? a : b), s = new THREE.Sprite(this.muzzle); s.position.set(e.x + h.fx * 1.15, e.y + 1.5, e.z + h.fz * 1.15); s.scale.setScalar((e.name === 'pistol' ? 1.5 : .75) + Math.random() * .3); s.renderOrder = 4; this.room.add(s); this.bits.push({ o: s, v: new THREE.Vector3(), spin: 0, life: .05, full: .05, kind: 'chunk' }); break; }
+      case 'arc': case 'pistol': case 'rivet': case 'shoot': { const h = this.game.heroes.reduce((a, b) => Math.hypot(a.x - e.x, a.z - e.z) <= Math.hypot(b.x - e.x, b.z - e.z) ? a : b), s = new THREE.Sprite(this.muzzle); s.position.set(e.x + h.fx * 1.15, e.y + 1.5, e.z + h.fz * 1.15); s.scale.setScalar((e.name === 'pistol' ? 1.5 : .75) + Math.random() * .3); s.renderOrder = 4; this.room.add(s); this.bits.push({ o: s, v: new THREE.Vector3(), spin: 0, life: .05, full: .05, kind: 'chunk' }); break; }
       case 'doorOpen': this.word('WHOOSH!', '#2b7c8c', e.x, e.y + 3.2, e.z + .5, 1.9); break;
       case 'doorShut': this.word('SLAM!', '#e4251b', e.x, e.y + 1.7, e.z + .4, 2.6); shake(.35); this.chunks(6, [cream], { ...e, y: e.y + .2 }, .4); break;
       case 'land': this.chunks(3, [cream], e, .3, .5); break;
@@ -199,23 +203,24 @@ export class View {
       const tumble = h.who === 'chip' && h.dash > 0, ram = h.who === 'rosa' && h.dash > 0;
       ACT[h.who](a.fig, { fwd: h.vx * s + h.vz * c, side: h.vx * c - h.vz * s, grounded: h.grounded && !tumble, vy: tumble ? 3 : h.vy, t: t + i * 2, stride: a.stride, hover: h.hovering, kick: Math.max(0, Math.min(1, h.who === 'jet' ? h.cool * 9 : h.who === 'chip' ? h.cool * 4 : h.cool * 6)), jab: ram ? 1 : h.jab, lean: ram ? .75 : tumble ? .9 : h.safe > .95 ? -.3 : 0 });
       const spin = tumble ? (1 - h.dash / .44) * 6.2832 : 0, mid = .78 * SIZE.chip; a.root.rotation.order = 'YXZ'; a.root.rotation.x = spin; if (tumble) { a.root.rotation.y = Math.atan2(h.dashX, h.dashZ); a.root.position.y += mid - Math.cos(spin) * mid; const back = Math.sin(spin) * mid; a.root.position.x -= Math.sin(a.root.rotation.y) * back; a.root.position.z -= Math.cos(a.root.rotation.y) * back; }
+      const boxed = h.who === 'eight' && h.dash > 0 && !h.down; if (boxed && !this.crate) this.room.add(this.crate = build(packing(), toon(), .025)); if (h.who === 'eight' && this.crate) { this.crate.visible = boxed; this.crate.position.set(h.x, h.y + Math.abs(Math.sin(t * 26)) * .05, h.z); this.crate.rotation.set(0, Math.atan2(h.dashX, h.dashZ), Math.sin(t * 31) * .05); }
       if (ram) this.chunks(1, [this.mats.orange, this.mats.yellow], { x: h.x - h.fx * .5, y: h.y + .8, z: h.z - h.fz * .5 }, .5, .4);
-      a.root.visible = !h.down && (game.through(h) || !(h.safe > 0 && h.dash <= 0 && Math.sin(t * 40) > .3)); if (h.down) a.shadow.visible = false; else if (!game.through(h)) shared.uHeroes.value[shared.uSeen.value++].set(h.x, h.y, h.z);
+      a.root.visible = !h.down && !boxed && (game.through(h) || !(h.safe > 0 && h.dash <= 0 && Math.sin(t * 40) > .3)); if (h.down) a.shadow.visible = false; else if (!game.through(h)) shared.uHeroes.value[shared.uSeen.value++].set(h.x, h.y, h.z);
       if (h.hovering && Math.random() < .6) this.chunks(1, [this.mats.cream], { x: h.x - h.fx * .3, y: h.y + .5, z: h.z - h.fz * .3 }, .35, .25);
     });
     this.drawFoes(dt, t); this.drawThings(dt, t); this.desert.draw(t, dt); this.lagoon.draw(t, dt); this.castle.draw(t, dt); this.diner.draw(t, dt); this.valley.draw(t, dt); this.carnival.draw(t, dt); this.stage?.draw(t, dt);
     for (const [s, m] of this.shots) if (!game.shots.includes(s as never)) { this.room.remove(m); this.shots.delete(s); }
     for (const s of game.shots) {
       let m = this.shots.get(s);
-      if (!m) { m = new THREE.Mesh(this.shotGeo[s.kind], { spit: this.mats.red, bolt: this.mats.cyan, fist: this.mats.yellow, slug: this.mats.orange, thought: this.mats.pink, disc: this.vinyl }[s.kind]); if (s.kind === 'disc') m.add(new THREE.Mesh(this.labelGeo, this.mats.pink)); const halo = new THREE.Mesh(m.geometry, this.halo); halo.scale.setScalar(1.45); m.add(halo); m.rotation.y = -Math.atan2(s.vz, s.vx); this.shots.set(s, m); this.room.add(m); }
-      m.position.set(s.x, s.y + SHOT_LIFT, s.z); if (s.enemy) m.scale.setScalar(1.1 + Math.sin(t * 30) * .2); if (s.kind === 'disc') { m.rotation.y = t * 22; m.scale.setScalar(1.25); } if (s.kind === 'thought') { m.scale.setScalar(1.25 + Math.sin(t * 14) * .2); m.rotation.y = t * 5; } if (s.kind === 'fist') m.scale.setScalar((1.25 - s.life * 3) * (.7 + s.size)); if (s.kind === 'slug') m.scale.setScalar(.9 + s.size * 2);
+      if (!m) { m = new THREE.Mesh(this.shotGeo[s.kind], { spit: this.mats.red, bolt: this.mats.cyan, fist: this.mats.yellow, slug: this.mats.orange, thought: this.mats.pink, disc: this.vinyl, rivet: this.mats.pink }[s.kind]); if (s.kind === 'disc') m.add(new THREE.Mesh(this.labelGeo, this.mats.pink)); const halo = new THREE.Mesh(m.geometry, this.halo); halo.scale.setScalar(1.45); m.add(halo); m.rotation.y = -Math.atan2(s.vz, s.vx); this.shots.set(s, m); this.room.add(m); }
+      m.position.set(s.x, s.y + SHOT_LIFT, s.z); if (s.enemy) m.scale.setScalar(1.1 + Math.sin(t * 30) * .2); if (s.kind === 'disc') { m.rotation.y = t * 22; m.scale.setScalar(1.25); } if (s.kind === 'thought') { m.scale.setScalar(1.25 + Math.sin(t * 14) * .2); m.rotation.y = t * 5; } if (s.kind === 'fist') m.scale.setScalar((1.25 - s.life * 3) * (.7 + s.size)); if (s.kind === 'slug') m.scale.setScalar(.9 + s.size * 2); if (s.kind === 'rivet') { m.rotation.y = -Math.atan2(s.vz, s.vx); m.scale.setScalar(.62 + s.power * .24); }
     }
     this.drawArcs(); this.drawDouble(t); this.drawBits(dt); for (const g of this.spin) g.o.rotation.z += g.v * dt; if (this.mat) { const k = game.door.open; this.leaves.forEach((l, i) => { l.position.x = (i ? 1 : -1) * k * 1.02; l.scale.x = 1 - k * .46; }); (this.mat.material as THREE.MeshBasicMaterial).opacity = .35 + Math.sin(t * 5) * .2; }
     this.bulbs.forEach((b, i) => b.color.setHex((Math.floor(t * 5) + i) % 3 ? C.cream : C.red));
     this.moveCamera(dt); this.renderer.render(this.scene, this.cam);
   }
   private slime = flat(0x86d63c); private vinyl = flat(0x5a3fd0); private labelGeo = new THREE.BoxGeometry(.3, .13, .14); private muzzle = new THREE.SpriteMaterial({ map: flare(), depthTest: false });
-  private shotGeo = { spit: this.ballGeo, disc: new THREE.CylinderGeometry(.34, .34, .09, 22), thought: new THREE.TorusKnotGeometry(.16, .075, 48, 6, 2, 3), bolt: this.boltGeo, fist: new THREE.TorusGeometry(.42, .1, 8, 26, 4.2).rotateZ(-2.1).rotateX(Math.PI / 2).scale(1, 1.4, 1), slug: new THREE.CapsuleGeometry(.13, .34, 4, 12).rotateZ(Math.PI / 2) };
+  private crate: THREE.Object3D | null = null; private shotGeo = { rivet: new THREE.LatheGeometry([[0, -.2], [.06, -.2], [.065, .04], [.16, .05], [.15, .12], [.09, .18], [0, .2]].map(([x, y]) => new THREE.Vector2(x, y)), 14).rotateZ(Math.PI / 2), spit: this.ballGeo, disc: new THREE.CylinderGeometry(.34, .34, .09, 22), thought: new THREE.TorusKnotGeometry(.16, .075, 48, 6, 2, 3), bolt: this.boltGeo, fist: new THREE.TorusGeometry(.42, .1, 8, 26, 4.2).rotateZ(-2.1).rotateX(Math.PI / 2).scale(1, 1.4, 1), slug: new THREE.CapsuleGeometry(.13, .34, 4, 12).rotateZ(Math.PI / 2) };
   private zaps: THREE.Mesh[] = []; private wire = new THREE.CylinderGeometry(1, 1, 1, 6).rotateX(Math.PI / 2);
   /** Lightning, redrawn crooked every frame. */
   private drawArcs() {
@@ -317,3 +322,5 @@ export class View {
     return { x: hit.x - h.x, z: hit.z - h.z };
   }
 }
+/** What they fold into. Regulation size. */
+const packing = (): Shape[] => [box(1.05, 1.0, 1.05, 0xc98d5a, 0, .55), ...[-1, 1].flatMap(q => [box(1.13, .14, 1.13, 0xa06a3c, 0, .55 + q * .44), box(.14, 1.0, 1.13, 0xa06a3c, q * .48, .55), box(1.1, .1, .1, 0xa06a3c, 0, .55, q * .535, [0, 0, .7])]), box(.44, .3, 1.16, C.red, 0, .56), box(.1, .2, 1.18, C.cream, 0, .54), box(.26, .08, 1.18, C.cream, 0, .64), box(1.16, .3, .44, 0xfff6dd, 0, .56)];

@@ -15,6 +15,7 @@ export interface Panel { art: string; caption: string | Own; speech: string | Ow
 export interface Review { head: string; body: string }
 export interface Result { crew: number; takes: number; time: number; score: number }
 export interface Reel {
+  /** Beating this boss is the last straw for Stagehand 88. */ notice?: true;
   title: [string, string]; tagline: string; scenes: Level[]; /** Its monsters and machines. */ cast: CastName[]; cues: Cue[]; set: SetDesign; stage(view: View, game: Game): BossStage;
   boss: string; /** Said when the boss gets back up, by phase, and when it falls. */ taunts: Record<number, Line[]>; last: Line[]; useLever: string;
   splash: { tall: string; wide: string; alt: string }; panels: Panel[];

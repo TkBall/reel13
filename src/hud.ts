@@ -83,7 +83,7 @@ function print(e: Edition) {
 const clock = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`, money = (n: number) => `$${n.toLocaleString('en-US')}`;
 export function showReview(reel: Reel, number: number, r: Result, again: () => void, next: Edition['next']) {
   const stars = Math.max(1, Math.min(5, Math.round(r.crew / 10 * 2.5 + Math.max(0, 1.5 - (r.takes - 4) * .3) + (r.time < 480 ? 1 : r.time < 720 ? .5 : 0)))), dead = 10 - r.crew;
-  print({ stars, ...reel.review(stars, r, dead, BIOS[lead]), ...reel.photo, rows: [['Crew alive', `${r.crew} of 10`], ['Takes', `${r.takes}`], ['Running time', clock(r.time)], ['Box office', money(r.score)]], label: `Reel ${number}`, poster: r.crew === 10 ? reel : null, note: r.crew === 10 ? `All ten crew saved. The Reel ${number} poster is yours.` : `Free all ten crew to win the poster. ${dead} to go.`, again, next });
+  print({ stars, ...reel.review(stars, r, dead, BIOS[lead]), ...reel.photo, rows: [['Crew alive', `${r.crew} of 10`], ['Takes', `${r.takes}`], ['Running time', clock(r.time)], ['Box office', money(r.score)]], label: `Reel ${number}`, poster: r.crew === 10 ? reel : null, note: (r.crew === 10 ? `All ten crew saved. The Reel ${number} poster is yours.` : `Free all ten crew to win the poster. ${dead} to go.`) + (reel.notice ? ' Stagehand 88 has handed in their notice. Cast them in any picture!' : ''), again, next });
 }
 export function showRidden(serial: Serial, r: Ridden, again: () => void, next: Edition['next']) {
   const stars = Math.max(1, Math.min(5, Math.round(5 - (r.takes - 1) * .8 - r.hits * .25 - (r.beaten ? 0 : 1)))), won = r.beaten;
@@ -104,19 +104,23 @@ export function openTitle() { $('loading').hidden = true; for (const b of $('ree
 
 // ---------- Casting ----------
 /** Everyone who can be in the picture. The first is this device's player, the second is on the gamepad. */
+/** 88 hands in their notice once Mr. Grin has been beaten, on this device. */
+const NOTICE = 'reel13-88'; /** A browser that will not let us remember anything does not get a locked door either. */
+const memory = (() => { try { return localStorage; } catch { return null; } })(); const hired = () => !memory || memory.getItem(NOTICE) !== null; export const hire = () => memory?.setItem(NOTICE, 'yes');
+const company = () => HERO_NAMES.filter(n => n !== 'eight' || hired());
 export const casting = { cast: ['jet'] as HeroName[], open: false, done: (_c: HeroName[]) => {} };
 export function openCasting(cast: HeroName[], done: (cast: HeroName[]) => void) {
   Object.assign(casting, { cast: [...cast], open: true, done }); $('casting').hidden = false; drawCasting(); ($('action') as HTMLButtonElement).focus();
 }
 export function pick(player: 0 | 1, who: HeroName) { const c = casting.cast, other = c[1 - player]; if (other === who) c[1 - player] = c[player]; c[player] = who; drawCasting(); }
 /** Next along, for a gamepad. Player two skips whoever player one has. */
-export function nudge(by: 1 | -1) { const p = casting.cast.length === 2 ? 1 : 0, all = HERO_NAMES.filter(n => p === 0 || n !== casting.cast[0]); pick(p, all[(all.indexOf(casting.cast[p]) + by + all.length) % all.length]); }
-export function castTwo() { if (casting.cast.length === 1) casting.cast.push(HERO_NAMES.find(n => n !== casting.cast[0])!); else casting.cast.pop(); drawCasting(); }
+export function nudge(by: 1 | -1) { const p = casting.cast.length === 2 ? 1 : 0, all = company().filter(n => p === 0 || n !== casting.cast[0]); pick(p, all[(all.indexOf(casting.cast[p]) + by + all.length) % all.length]); }
+export function castTwo() { if (casting.cast.length === 1) casting.cast.push(company().find(n => n !== casting.cast[0])!); else casting.cast.pop(); drawCasting(); }
 export function action() { casting.open = false; $('casting').hidden = true; casting.done(casting.cast); }
 function drawCasting() {
   const [one, two] = casting.cast, b = BIOS[one];
-  if (!$('cards').childElementCount) $('cards').append(...HERO_NAMES.map(n => { const e = document.createElement('button'); e.dataset.who = n; e.append(picture(`cast-${n}`)); e.insertAdjacentHTML('beforeend', `<b>${BIOS[n].name}</b><small>${BIOS[n].role}</small><i></i>`); e.onclick = () => { pick(0, n); play('take'); }; return e; }));
-  for (const e of $('cards').querySelectorAll<HTMLElement>('button')) { const n = e.dataset.who; e.classList.toggle('one', n === one); e.classList.toggle('two', n === two); e.setAttribute('aria-pressed', String(n === one)); e.querySelector('i')!.textContent = n === one ? (two ? 'P1' : 'You') : n === two ? 'P2' : ''; }
+  if (!$('cards').childElementCount) $('cards').append(...HERO_NAMES.map(n => { const e = document.createElement('button'); e.dataset.who = n; e.append(picture(`cast-${n}`)); e.insertAdjacentHTML('beforeend', `<b>${BIOS[n].name}</b><small>${BIOS[n].role}</small><i></i>`); e.onclick = () => { if (company().includes(n)) { pick(0, n); play('take'); } }; return e; }));
+  for (const e of $('cards').querySelectorAll<HTMLButtonElement>('button')) { const n = e.dataset.who as HeroName, locked = !company().includes(n); e.disabled = locked; e.querySelector('small')!.textContent = locked ? 'Hands in notice after Reel 8' : BIOS[n].role; e.querySelector('b')!.textContent = locked ? '?' : BIOS[n].name; e.classList.toggle('one', n === one); e.classList.toggle('two', n === two); e.setAttribute('aria-pressed', String(n === one)); e.querySelector('i')!.textContent = n === one ? (two ? 'P1' : 'You') : n === two ? 'P2' : ''; }
   set('bioName', b.full); set('bioQuote', `“${b.quote}”`); set('bioGun', b.gun); set('bioBomb', b.bomb); set('bioTrick', b.trick);
 }
 /** Kept fresh while the screen is up, in case a gamepad is plugged in. */
