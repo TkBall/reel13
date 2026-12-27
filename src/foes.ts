@@ -315,6 +315,25 @@ function ptero(g: Game, f: Foe, dt: number) {
   const pull = Math.max(-2, Math.min(2, (t.near - 3.6) * 1.6)); glide(f.fx * pull - f.fz * 1.9, f.fz * pull + f.fx * 1.9); f.y += Math.max(-2, Math.min(2, (t.hero.y + 1.7 - f.y) * 3)) * dt;
 }
 
+// ---------- Reel 8 ----------
+const POP = 1.7;
+/** Drifts over, smiling. Swells up, and goes off. Shoot it first. */
+function balloon(g: Game, f: Foe, dt: number) {
+  const t = g.target({ ...f, y: f.y - 0.9 }, 9); f.wander += dt; if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) { f.hp = 0; g.emit('balloonBurst', f); for (const h of g.standing()) if (Math.hypot(h.x - f.x, h.z - f.z) < POP && Math.abs(h.y + 0.6 - f.y) < 1.6) g.hurt(h, h.x - f.x, h.z - f.z); } return; }
+  const go = (x: number, z: number) => { if (g.surface(f.x + x * dt, f.z, f.y) < f.y) f.x += x * dt; if (g.surface(f.x, f.z + z * dt, f.y) < f.y) f.z += z * dt; }; if (!t) { go(Math.cos(f.wander * 0.7) * 0.8, Math.sin(f.wander * 0.7) * 0.8); return; }
+  face(f, t.hero, t.near); if (t.near < 1.3) { f.warn = 0.8; g.emit('balloonPuff', f); return; } const s = Math.sin(f.wander * 2.2) * 1.1; go(f.fx * 1.7 - f.fz * s, f.fz * 1.7 + f.fx * s); f.y += Math.max(-1, Math.min(1, t.hero.y + 0.95 + Math.sin(f.wander * 3) * 0.15 - f.y)) * dt * 2;
+}
+/** A waxwork of somebody who had it coming. Fires in threes. Melts when beaten, and sets again unless you see to the puddle. asleep: a puddle. */
+function wax(g: Game, f: Foe, dt: number) {
+  if (f.asleep) { if (f.timer <= 0) { f.asleep = false; f.hp = 4; f.timer = 1; g.emit('waxBack', f); } return; } if (settle(g, f, dt)) return; const t = g.target(f, 9.5);
+  if (f.warn > 0) { f.warn -= dt; if (t && f.warn > 0.45) face(f, t.hero, t.near); if (f.leap > 0 && f.warn < f.leap * 0.15) { f.leap--; g.shots.push({ x: f.x, y: f.y + 0.55, z: f.z, vx: f.fx * 6.5, vy: 0, vz: f.fz * 6.5, life: 1.6, enemy: true, power: 1, size: 0, kind: 'spit' }); g.emit('waxGun', f); } if (f.warn <= 0) f.timer = 2.4; return; }
+  if (!t) return; face(f, t.hero, t.near); if (f.timer <= 0 && Math.abs(t.hero.y - f.y) < 0.8) { f.warn = 0.95; f.leap = 3; g.emit('waxAim', f); return; }
+  const pull = Math.max(-1, Math.min(1, t.near - 4.5)) * 1.2 * dt, side = Math.sin(f.wander + g.time * 0.6) * 0.9 * dt; if (g.plain(f.x + f.fx * pull - f.fz * side, f.z, f.y)) f.x += f.fx * pull - f.fz * side; if (g.plain(f.x, f.z + f.fz * pull + f.fx * side, f.y)) f.z += f.fz * pull + f.fx * side; g.touch(f, 0.6);
+}
+const ROUND = 1.9;
+/** Goes round and round its pole, up and down. Trample or duck: when it is up, there is room underneath. */
+function horse(g: Game, f: Foe, dt: number) { f.wander += dt * 1.75; const a = f.wander; f.x = f.hx + Math.cos(a) * ROUND; f.z = f.hz + Math.sin(a) * ROUND; f.fx = -Math.sin(a); f.fz = Math.cos(a); f.y = 0.75 + Math.sin(a * 2) * 0.75; if (f.timer <= 0 && g.target(f, 5)) { f.timer = 4.5; g.emit('whinny', f); } g.touch(f, 0.7); }
+
 export const FOES: Record<FoeKind, Nature> = {
   robot: { hp: 3, tall: 1.4, score: 100, dies: 'boom', move: robot },
   trolley: { hp: 2, tall: 1.1, score: 150, dies: 'boom', move: trolley },
@@ -336,5 +355,8 @@ export const FOES: Record<FoeKind, Nature> = {
   raptor: { hp: 3, tall: 1.2, score: 150, dies: 'splat', move: raptor },
   ptero: { hp: 2, tall: 0.6, score: 200, flies: true, dies: 'splat', move: ptero },
   tank: { hp: 99, tall: 1.2, score: 0, dies: 'boom', move: tank },
+  balloon: { hp: 1, tall: 0.7, score: 100, flies: true, dies: 'pop2', move: balloon },
+  wax: { hp: 4, tall: 1.4, score: 250, dies: 'waxMelt', move: wax },
+  horse: { hp: 4, tall: 1.3, score: 200, dies: 'boom', move: horse },
   scout: { hp: 2, tall: 0.6, score: 150, flies: true, dies: 'boom', move: scout },
 };

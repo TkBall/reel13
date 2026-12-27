@@ -48,7 +48,7 @@ const maple: SceneDef = {
     '....M..........S....',
     '.C..............B...',
   ],
-  belts: [], escalators: [], lifts: [], drones: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, saucers: [{ ax: 5, az: 7, bx: 5, bz: 2, low: 0, top: 4, lever: 1 }],
+  belts: [], escalators: [], lifts: [], drones: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, saucers: [{ ax: 5, az: 7, bx: 5, bz: 2, low: 0, top: 4, lever: 1 }],
   signs: [{ text: 'HOME SWEET HOME', x: 3.6, y: 3.15, z: 4.5, w: 3.2, side: 'front' }, { text: 'BEWARE OF THE GNOMES', x: 15.5, y: .62, z: 7.5, w: 3.6, side: 'front' }],
   props: [
     { kind: 'house', x: 4.5, y: 0, z: 3, w: 7, d: 4, h: 4, color: 0xffa3b5 }, { kind: 'garage', x: 11, y: 0, z: 3, w: 4, d: 4, h: 2, color: 0x8ad9c4 }, { kind: 'car', x: 10, y: 0, z: 7 },
@@ -98,7 +98,7 @@ const gardens: SceneDef = {
     '.........K............',
     '.........S............',
   ].map(r => r.padEnd(22, '.')),
-  belts: [], escalators: [], lifts: [], drones: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, saucers: [{ ax: 14, az: 8, bx: 14, bz: 2, low: 0, top: 4, lever: 1 }],
+  belts: [], escalators: [], lifts: [], drones: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, saucers: [{ ax: 14, az: 8, bx: 14, bz: 2, low: 0, top: 4, lever: 1 }],
   signs: [{ text: 'NO LIFEGUARD. NO SURVIVORS.', x: 7.7, y: .62, z: 15.5, w: 4.2, side: 'front' }],
   props: [
     { kind: 'house', x: 6.5, y: 0, z: 2.5, w: 11, d: 3, h: 4, color: 0xffd87a }, { kind: 'house', x: 17, y: 0, z: 2.5, w: 8, d: 3, h: 4, color: 0x9db8ff }, { kind: 'garage', x: 18, y: 0, z: 5.5, w: 4, d: 3, h: 2, color: 0xffa3b5 },
@@ -150,7 +150,7 @@ const rooftops: SceneDef = {
     '.......S...K..........',
     '......................',
   ],
-  belts: [], escalators: [], lifts: [], drones: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null,
+  belts: [], escalators: [], lifts: [], drones: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null,
   saucers: [{ ax: 18, az: 13, bx: 18, bz: 4, low: 0, top: 4, lever: 0 }, { ax: 16, az: 5, bx: 13, bz: 10, low: 4, top: 4, lever: 1 }, { ax: 10, az: 11, bx: 8, bz: 4, low: 4, top: 4, lever: 2 }],
   signs: [{ text: 'FOR SALE. SLIGHTLY AIRBORNE.', x: 8.1, y: .62, z: 14.6, w: 3.6, side: 'front' }],
   props: [
@@ -165,7 +165,7 @@ const mothership: SceneDef = {
   name: 'The Mothership', legend, boss: () => new Mothership(),
   ground: [...Array.from({ length: 4 }, () => '..............'), ...Array.from({ length: 6 }, () => 'Hkkkggggggkkkk'), ...Array.from({ length: 3 }, () => 'Hkkkkkkkkkkkkk')],
   things: ['..............', '..............', '..............', '..............', '..............', '..............', '..H.........G.', '..............', '..............', '..............', '..............', '..........S...', '.B............'],
-  belts: [], escalators: [], lifts: [], drones: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, saucers: [], signs: [{ text: 'MAPLE STREET. TWINNED WITH NOWHERE.', x: .5, y: 3.4, z: 8.5, w: 6, side: 'right' }],
+  belts: [], escalators: [], lifts: [], drones: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, saucers: [], signs: [{ text: 'MAPLE STREET. TWINNED WITH NOWHERE.', x: .5, y: 3.4, z: 8.5, w: 6, side: 'right' }],
   props: [lamp(1.6, 12.3), lamp(12.4, 12.3), tree(12.6, 4.9), flamingo(1.6, 5), flamingo(2.2, 4.6, .6)],
   opening: [['blorp', 'I am Grand Admiral Blorp. We come in peace. We leave with your kidneys.'], ['vivian', 'His shields are up. But he can’t resist abducting people. So let him.']],
   levers: {},
