@@ -6,8 +6,8 @@ import type { Panel, Reel, Result } from './reel';
 import { MAX_HEARTS, type Game } from './sim';
 import { isTouch, padConnected } from './input';
 import type { Ridden } from './chase';
-import { serial } from './chase';
-import { SHIP_HP, type Chase } from './chase/rules';
+import { serials, type Serial } from './chase';
+import { SHIP_HP, WHEEL_HP, type Chase } from './chase/rules';
 import { hush, play, setVolume, sting, volume, type Sting } from './sound';
 
 export const $ = (id: string) => { const e = document.getElementById(id); if (!e) throw new Error(`Missing #${id}`); return e; };
@@ -61,16 +61,16 @@ export function drawHud(game: Game, reel: Reel, crewSoFar: number, score: number
 const b = game.boss; $('boss').hidden = !b; if (b) { set('bossName', reel.boss); ($('bossBar') as HTMLElement).style.width = `${b.hp / b.max * 100}%`; $('boss').classList.toggle('open', b.open); set('bossTip', b.tip); }
 }
 
-export function setupMenus(onPause: (p: boolean) => void, onScene: (reel: number, i: number) => void, onRecast: () => void, onRide: () => void, reels: Reel[]) {
+export function setupMenus(onPause: (p: boolean) => void, onScene: (reel: number, i: number) => void, onRecast: () => void, onRide: (chapter: number) => void, reels: Reel[]) {
   const toggle = (open: boolean) => { $('menu').hidden = !open; hush(open); onPause(open); };
   $('pause').onclick = () => { toggle($('menu').hidden === true); $('pause').blur(); }; $('resume').onclick = () => toggle(false); $('recast').onclick = () => { toggle(false); onRecast(); };
   addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && document.body.classList.contains('playing')) toggle($('menu').hidden === true); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && document.body.classList.contains('playing')) toggle(true); });
-  $('scenes').replaceChildren(...reels.flatMap((r, k) => { const t = document.createElement('b'); t.textContent = `Reel ${k + 1}`; return [t, ...r.scenes.map((l, i) => { const b = document.createElement('button'); b.textContent = l.def.name; b.onclick = () => { toggle(false); onScene(k, i); }; return b; }), ...(k === serial.after ? rideButton(() => { toggle(false); onRide(); }) : [])]; }));
+  $('scenes').replaceChildren(...reels.flatMap((r, k) => { const t = document.createElement('b'); t.textContent = `Reel ${k + 1}`; return [t, ...r.scenes.map((l, i) => { const b = document.createElement('button'); b.textContent = l.def.name; b.onclick = () => { toggle(false); onScene(k, i); }; return b; }), ...serials.flatMap((q, j) => k === q.after ? rideButton(q, () => { toggle(false); onRide(j); }) : [])]; }));
   for (const k of ['music', 'fx'] as const) { const i = $(`v-${k}`) as HTMLInputElement; i.value = `${volume[k] * 100}`; i.oninput = () => { volume[k] = Number(i.value) / 100; setVolume(); }; if (k === 'fx') i.onchange = () => play('shoot'); }
 }
 
-const rideButton = (go: () => void) => { const t = document.createElement('b'), b = document.createElement('button'); t.textContent = 'Rocket bike'; b.textContent = serial.title.join(' '); b.onclick = go; return [t, b]; };
+const rideButton = (serial: Serial, go: () => void) => { const t = document.createElement('b'), b = document.createElement('button'); t.textContent = 'Rocket bike'; b.textContent = serial.title.join(' '); b.onclick = go; return [t, b]; };
 interface Edition { stars: number; head: string; body: string; art: string; alt: string; rows: [string, string][]; note: string; /** The poster on offer, if it has been earned. */ poster: Poster | null; label: string; again: () => void; next: { text: string; go: () => void } | null }
 /** Tomorrow's paper. */
 function print(e: Edition) {
@@ -85,19 +85,20 @@ export function showReview(reel: Reel, number: number, r: Result, again: () => v
   const stars = Math.max(1, Math.min(5, Math.round(r.crew / 10 * 2.5 + Math.max(0, 1.5 - (r.takes - 4) * .3) + (r.time < 480 ? 1 : r.time < 720 ? .5 : 0)))), dead = 10 - r.crew;
   print({ stars, ...reel.review(stars, r, dead, BIOS[lead]), ...reel.photo, rows: [['Crew alive', `${r.crew} of 10`], ['Takes', `${r.takes}`], ['Running time', clock(r.time)], ['Box office', money(r.score)]], label: `Reel ${number}`, poster: r.crew === 10 ? reel : null, note: r.crew === 10 ? `All ten crew saved. The Reel ${number} poster is yours.` : `Free all ten crew to win the poster. ${dead} to go.`, again, next });
 }
-export function showRidden(r: Ridden, again: () => void, next: Edition['next']) {
+export function showRidden(serial: Serial, r: Ridden, again: () => void, next: Edition['next']) {
   const stars = Math.max(1, Math.min(5, Math.round(5 - (r.takes - 1) * .8 - r.hits * .25 - (r.beaten ? 0 : 1)))), won = r.beaten;
-  print({ stars, ...serial.review(stars, r), ...serial.photo, rows: [['Tickets', `${r.tickets} of ${r.of}`], ['Things hit', `${r.hits}`], ['Takes', `${r.takes}`], ['Running time', clock(r.time)], ['Box office', money(r.score)]], label: serial.chapter, poster: won ? serial : null, note: won ? 'Flagship defeated. The Chapter 1 poster is yours.' : 'Bring down the flagship to win the poster.', again, next });
+  print({ stars, ...serial.review(stars, r), ...serial.photo, rows: [['Tickets', `${r.tickets} of ${r.of}`], ['Things hit', `${r.hits}`], ['Takes', `${r.takes}`], ['Running time', clock(r.time)], ['Box office', money(r.score)]], label: serial.chapter, poster: won ? serial : null, note: won ? serial.note.won : serial.note.lost, again, next });
 }
 /** The same hearts and bombs, with a strip of film to show how far there is to go. */
-export function drawRide(c: Chase) {
+export function drawRide(serial: Serial, c: Chase) {
   drawTalk(); set('hp1', hearts(c.hearts)); $('p2').hidden = true; set('gun', c.rest > 0 ? 'Boost …' : 'Boost ready'); set('bombs', `Bombs ${c.bombs}`); set('crew', `Tickets ${c.tickets}`); set('score', `${c.score}`); $('use').hidden = $('hint').hidden = true; $('join').hidden = c.cast.length === 2 || !padConnected();
   $('bBomb').classList.toggle('none', c.bombs === 0); $('bHover').classList.toggle('none', c.rest > 0); ($('wayBar') as HTMLElement).style.left = `${c.way * 100}%`;
-  const q = c.ship; $('boss').hidden = !q || q.hp <= 0; if (q && q.hp > 0) { set('bossName', 'Zorvane’s Flagship'); ($('bossBar') as HTMLElement).style.width = `${q.hp / SHIP_HP * 100}%`; $('boss').classList.toggle('open', q.ray.warn > 0); set('bossTip', q.ray.warn > 0 ? 'Get out of the red!' : 'Line up behind it and shoot!'); }
+  const q = c.ship ?? c.wheel; $('boss').hidden = !q || q.hp <= 0; if (!q || q.hp <= 0) return; const run = c.wheel && c.wheel.mode !== 'roll' ? 'Here it comes! Get beside it!' : '', red = c.ship && c.ship.ray.warn > 0 ? 'Get out of the red!' : '';
+  set('bossName', serial.bossName); ($('bossBar') as HTMLElement).style.width = `${q.hp / (c.wheel ? WHEEL_HP : SHIP_HP) * 100}%`; $('boss').classList.toggle('open', !!(run || red)); set('bossTip', run || red || 'Line up behind it and shoot!');
 }
 /** One button per picture on the title page. */
-export function setupTitle(reels: Reel[], start: (reel: number) => void, ride: () => void) {
-  $('reels').replaceChildren(...reels.map((r, i) => { const b = document.createElement('button'); b.disabled = true; b.innerHTML = `<small>Reel ${i + 1}</small>${r.title.join(' ')}`; b.onclick = () => { b.blur(); $('start').hidden = true; start(i); }; return b; })); const b = document.createElement('button'); b.disabled = true; b.className = 'ride'; b.innerHTML = `<small>Rocket bike, ${serial.chapter}</small>${serial.title.join(' ')}`; b.onclick = () => { b.blur(); $('start').hidden = true; ride(); }; $('reels').children[serial.after].after(b);
+export function setupTitle(reels: Reel[], start: (reel: number) => void, ride: (chapter: number) => void) {
+  $('reels').replaceChildren(...reels.map((r, i) => { const b = document.createElement('button'); b.disabled = true; b.innerHTML = `<small>Reel ${i + 1}</small>${r.title.join(' ')}`; b.onclick = () => { b.blur(); $('start').hidden = true; start(i); }; return b; })); for (const [j, serial] of [...serials.entries()].reverse()) { const b = document.createElement('button'); b.disabled = true; b.className = 'ride'; b.innerHTML = `<small>Rocket bike, ${serial.chapter}</small>${serial.title.join(' ')}`; b.onclick = () => { b.blur(); $('start').hidden = true; ride(j); }; $('reels').children[serial.after].after(b); }
 }
 export function openTitle() { $('loading').hidden = true; for (const b of $('reels').querySelectorAll('button')) b.disabled = false; }
 

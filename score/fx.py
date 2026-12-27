@@ -388,6 +388,17 @@ make('grinOpen',-4.5,[plate(tape(mixd(*[(klok(i,1.1-.05*i),1,.02+i*.06) for i in
 make('grinHit',-11,[mixd((klok(k,.75+.07*k),1.2,0),(thud(.14,170),.7,0),(raw(M+'metal_hit*',k,1.6,s=.08),.25,0)) for k in range(4)])
 make('grinRise',-9,[mixd(*[(klok(i,.6+.06*i),.9,i*.055) for i in range(9)],(haha(2,300,995),.8,.55)) for k in range(1)])
 
+# ---------- The runaway wheel ----------
+make('ramp',-7,[plate(tape(mixd((thud(.25,90,3),1,0),(sweep(hiss(.9),curve(.9,(0,500),(.5,4200),(1,900)),2.5)*env(.9,.12,.4),1,0),(pipes(.7,[392,494,587])*env(.7,.02,.3),.6,.05),(osc(curve(.9,(0,300),(.55,1300),(1,700))*(1+.05*np.sin(tau*9*T(.9))),fm=.5)*env(.9,.05,.45),.5,0)),.12,.3,.5),.2)],duck=.75)
+make('wires',-7,[mixd((twang(.9,190,90),1,0),(twang(.8,280,140,seed=3),.8,.03),(glass(.4,12,1000+k),.8,.02),(dirt(band(hiss(.5),900,7000)*(R.random(int(.5*SR))>.8)*env(.5,.002,.15),1.5),.6,.02)) for k in range(2)],duck=.7)
+make('wheelIn',-4.5,[plate(tape(mixd((dirt(osc(curve(1.1,(0,95),(.6,170),(1,60))*(1+.09*np.sin(tau*23*T(1.1))),'square',fm=2.2)*env(1.1,.2,.7),1.6),.8,0),(raw(M+'metal_hit*',2,.4,s=.9),1.2,1.05),(thud(1.3,36,6),1.6,1.05),(rubble(14,.9,.35,.9,seed=1010),.8,1.1),(pipes(.9,[196,277,370])*env(.9,.02,.5),.5,1.1)),.16,.35,.7),.3)],duck=.4)
+make('wheelHit',-14.5,[mixd((raw(M+'metal_hit*',k+5,.95+.08*k,s=.25),1,0),(thud(.14,150),.6,0),(glass(.03,2,1020+k),.3,.01)) for k in range(4)])
+make('wheelCar',-6.5,[plate(mixd((raw(M+'metal_hit*',k,.55,s=.6),1.2,0),(boing(.7,170+30*k,8,.45),.8,.05),(rubble(8,.5,.5,1.3,seed=1030+k),.8,.06),(haha(2,520,1034+k),.3,.25)),.22) for k in range(3)],duck=.7)
+make('wheelWarn',-7.5,[mixd((dirt(osc(curve(1.,(0,60),(1,150))*(1+.12*np.sin(tau*31*T(1.))),'square',fm=2.6)*env(1.,.08,.8),1.8),1,0),(band(hiss(1.),1500,6000)*(.5+.5*np.sign(np.sin(tau*19*T(1.))))*env(1.,.1,.7),.6,0),(raw(M+'metal_hit*',4,.7,s=.3),.8,0)) for k in range(1)],duck=.7)
+make('wheelBack',-6,[plate(mixd((thud(1.4,34,5),1.4,0),*[(thud(.3,60-2*i),1.,.1+i*.13) for i in range(8)],(low(hiss(1.5),500)*env(1.5,.3,.7),1,0)),.2)],duck=.6)
+make('wheelSpill',-9,[mixd(*[(balloonrub(.35,300+90*i,700+80*i,i),.7,i*.09) for i in range(4)],(haha(4,300+20*k,1040+k),.8,.1)) for k in range(2)])
+make('wheelDown',-3.5,[plate(tape(mixd((thud(1.6,34,7),1.2,0),(rubble(18,1.2,.35,1.,seed=1050),.9,0),(slosh(2.2,300,2600,200,.9),1.4,.75),(thud(1.,45,4),1.2,.8),(drops(1.2,14,1051),.5,1.2),(shriek(.9,1052,1100),.35,.2)),.15,.35,.7),.35)],duck=.35)
+
 def loudness(x):                                      # loudest 60 ms, heard the way an ear hears it: mids count, rumble does not
     y=high(x,320,1)+band(x,1200,5000,1)*.6; k=int(.06*SR); return 10*np.log10(np.convolve(y**2,np.ones(k)/k,'valid').max()+1e-12) if len(y)>k else -60
 if __name__=='__main__':

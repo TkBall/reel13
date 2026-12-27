@@ -571,6 +571,26 @@ def the_chase():                                       # Brass up front, strings
     zorvane(c,42,.9,3.); c.part(vln,42,'A4:.25 Bb4:.25 B4:.25 C5:.25 C#5:.25 D5:.25 Eb5:.25 E5:.25 F5:.25 F#5:.25 G5:.25 G#5:.25 A5:.25 Bb5:.25 B5:.25 C6:.25 C#6>:3 r:1',1.05,-.4); c.part(roll,42,'A2:8',.9); hit(c,snr,43,[0],1.); swell(c,44,0,.9)
     return c
 
+def runaway_wheel():                                   # The Midway again, at a speed the Midway was never tested at
+    c=Cue(176,44); CH=['C4 Eb4 G4','C4 Eb4 G4','B3 F4 G4','C4 Eb4 G4','C4 F4 Ab4','C4 Eb4 G4','D4 F#4 C5','B3 F4 G4']; LO=['C3 G2','Eb3 G2','G2 D3','C3 G2','F2 C3','Eb3 C3','D3 Ab2','G2 B2']
+    T='G5>:.5 F#5:.5 G5:.5 Ab5:.5 G5>:1 C5:1 | Eb5:.5 D5:.5 Eb5:.5 F5:.5 Eb5>:1 G4:1 | F5>:.5 E5:.5 F5:.5 Gb5:.5 F5:.5 D5:.5 B4:.5 Ab4:.5 | G4:.5 B4:.5 C5:.5 D5:.5 Eb5>:2 | Ab5>:.5 G5:.5 Ab5:.5 A5:.5 Ab5>:1 F5:1 | G5:.5 F#5:.5 G5:.5 Ab5:.5 G5>:1 Eb5:1 | D5:.5 Eb5:.5 E5:.5 F5:.5 F#5:.5 G5:.5 Ab5:.5 A5:.5 | B5>:1 G5:1 G5>:1 r:1'
+    BR='C5>:2 G4:1 C5:1 | Eb5>:3 D5:1 | B4>:2 D5:1 F5:1 | Eb5>:4 | F5>:2 Ab5:1 F5:1 | G5>:3 Eb5:1 | C5:1 D5:1 F#5:1 A5:1 | G5>:4'
+    def gallop(b,n,v=1.,k=0,big=False):
+        for i in range(n):
+            a,d=LO[i%8].split(); ch=CH[i%8]; m=ch.split(); G=f'{m[0]}>:.5 {m[1]}:.25 {m[1]}:.25 {m[2]}>:.5 {m[1]}:.25 {m[1]}:.25 '*2; c.part(vls,b+i,G,.85*v,.1,up=k); c.part(vcs,b+i,f'{a}>:.5 {a}:.5 {d}:.5 {a}:.5 {a}>:.5 {a}:.5 {d}:.5 {a}:.5',1.*v,.4,up=k); c.part(cbs,b+i,f'{a}>:1 {d}:1 {a}>:1 {d}:1',1.15*v,.45,up=k); hit(c,snl,b+i,[0,.5,.75,1,1.5,1.75,2,2.5,2.75,3,3.5,3.75] if i%4!=3 else [0,.25,.5,.75,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5,3.75],.7*v,-.1); hit(c,bd,b+i,[0,2],.8*v); hit(c,wood,b+i,[0,.75,1,1.75,2,2.75,3,3.75],.55,.5)
+            if big: c.part(tbs,b+i,f'r:.5 [{ch}]:.5 r:.5 [{ch}]:.5 r:.5 [{ch}]:.5 r:.5 [{ch}]:.5',.65*v,.3,up=k-12); c.part(tu,b+i,f'{a}>:1 r:1 {d}>:1 r:1',1.*v,.4,up=k)
+    # One bolt
+    hit(c,anv,0,[0],1.); c.part(tbs,0,'r:1 [C3 F#3 B3]>:3',1.2,.3); c.part(steam,0,'r:1 [C4 F#4 B4 Eb5]>:3 C6:.25 B5:.25 Bb5:.25 A5:.25 Ab5:.25 G5:.25 Gb5:.25 F5:.25 E5:.25 Eb5:.25 D5:.25 Db5:.25 C5:.25 B4:.25 Bb4:.25 A4:.25',1.1); hit(c,tam,0,[1]); c.part(roll,0,'G2:8',.8); hit(c,snr,1,[1],1.)
+    gallop(2,8,.95); c.part(steam,2,T,1.,-.1); c.part(xy,2,T,.5,.5,up=12); hit(c,crash,2,[0])
+    gallop(10,8,1.05,0,True); c.part(tp,10,BR,1.,-.2); c.part(hn,10,BR,1.,-.4,up=-12); c.part(vln,10,T,.9,-.45,up=12); c.part(pic,10,T,.35,.3,up=12); hit(c,crash,10,[0])
+    # Round and round, and each time a little higher
+    for i in range(8):
+        b=18+i; k=i; c.part(steam,b,' '.join(f'{n}:.25' for n in ['C5','Eb5','F#5','A5','C6','A5','F#5','Eb5']*2),.6+.03*i,-.1 if i%2 else .1,up=k); c.part(vlt,b,'[C4 Eb4 F#4 A4]:4',.6+.05*i,up=k); c.part(vcs,b,'C3>:.5 F#3:.5 C3:.5 F#3:.5 C3>:.5 F#3:.5 Eb3:.5 A3:.5',1.,.4,up=k); c.part(tbs,b,'[C3 F#3]>:.5 r:1 [C3 F#3]>:.5 r:2',1.,.3,up=k); c.part(tps,b,'r:3 [C4 F#4 A4]>:.25 [C4 F#4 A4]:.25 [C4 F#4 A4]>:.5',1.,-.2,up=k); hit(c,snl,b,[0,.5,1,1.5,2,2.5,3,3.5],.7,-.1); hit(c,bd,b,[0,1.5],.85); c.part(cb,b,'C3:4',1.1,.45,up=k-12)
+    c.part(th,18,'C6:4 C#6:4 D6:4 Eb6:4 E6:4 F6:4 F#6:4 G6:4',.7); swell(c,26,0)
+    gallop(26,8,1.12,3,True); hit(c,crash,26,[0]); hit(c,tam,26,[0],.6); [c.part(i,26,BR,v,p,up=u+3) for i,u,v,p in ((tp,0,1.,-.2),(vln,12,1.1,-.45),(hn,-12,1.,-.4),(tb,-12,.8,.3))]; c.part(steam,26,T,.6,.1,up=3); c.part(xy,26,T,.5,.5,up=15); hit(c,crashm,30,[0],.8)
+    for i in range(8): ch=['C4 Eb4 F#4 A4','Db4 E4 G4 Bb4','D4 F4 Ab4 B4','Eb4 F#4 A4 C5','E4 G4 Bb4 Db5','F4 Ab4 B4 D5','F#4 A4 C5 Eb5','G4 B4 D5 F5'][i]; b=34+i; v=.75+i*.06; n=ch.split(); c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(tps,b,f'[{ch}]>:.5 [{ch}]:.25 [{ch}]:.25 [{ch}]>:.5 r:.5 [{ch}]>:.5 [{ch}]:.25 [{ch}]:.25 [{ch}]>:1',v,-.2); c.part(tbs,b,f'[{ch}]>:1 r:1 [{ch}]>:1 r:1',v,.3,up=-12); c.part(steam,b,' '.join(f'{x}:.25' for x in n*4),v*.7,up=12); c.part(roll,b,'G2:4',.4+i*.07); hit(c,snl,b,[0,.5,.75,1,1.5,1.75,2,2.5,2.75,3,3.5,3.75],.8,-.1); hit(c,bd,b,[0,2],.9); c.part(vcs,b,f'{n[0][:-1]}3>:.5 {n[0][:-1]}3:.5 {n[1][:-1]}3:.5 {n[1][:-1]}3:.5 '*2,1.,.4)
+    zorvane(c,42,.9,3.); c.part(roll,42,'G2:8',.9); c.part(steam,43,'G4:.25 Ab4:.25 A4:.25 Bb4:.25 B4:.25 C5:.25 Db5:.25 D5:.25 Eb5:.25 E5:.25 F5:.25 Gb5:.25 G5:.25 Ab5:.25 A5:.25 B5:.25',1.); hit(c,snr,43,[0],1.); swell(c,44,0,.9); return c
+
 def credits():                                         # The melodrama, now a slightly drunk waltz in D major
     c=Cue(150,32,3); T='A4:2 D5:1 | F#5:3 | E5:1 D5:1 E5:1 | B4:3 | G4:2 B4:1 | E5:3 | D5:1 C#5:1 B4:1 | A4:3 | A4:2 D5:1 | F#5:3 | A5:1 G5:1 F#5:1 | B5:3 | Bb5:2 G5:1 | F#5:2 D5:1 | E5:1 F#5:1 E5:1 | D5:3'
     B=['D','D','G','G','E','E','A','A','D','D','B','G','G','D','A','D']; CH=['F#4 A4','F#4 A4','B4 D5','B4 D5','G4 B4','G4 B4','G4 C#5','G4 C#5','F#4 A4','F#4 A4','A4 D#5','B4 D5','Bb4 D5','F#4 A4','G4 C#5','F#4 A4']
@@ -592,7 +612,7 @@ def sting(kind):
         for ins,u,p in ((tbs,0,.3),(tps,12,-.2),(hn,0,-.4)): c.part(ins,0,f'[{ch}]>:{.6+i*.5}',v,p,up=u)
         c.part(vtr,0,f'[{ch}]:{1.2+i}',.8*v,-.4,up=24); c.part(tu,0,f'{["D2","Eb2","F2"][i]}>:{.8+i*.5}',v,.4); c.part(timp,0,'D3>:1',1.2); hit(c,bd,0,[0]); hit(c,crashm if i<2 else crash,0,[0],.9)
     return c
-CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,castle=castle_brayne,battlements=the_battlements,brayne=baroness_brayne,diner=starlite_diner,drivein=double_feature,dessert=big_dessert,valley=lost_valley,volcano=mount_overhead,regina=her_majesty,midway=the_midway,mirrors=hall_of_mirrors,grin=mister_grin,chase=the_chase,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
+CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,castle=castle_brayne,battlements=the_battlements,brayne=baroness_brayne,diner=starlite_diner,drivein=double_feature,dessert=big_dessert,valley=lost_valley,volcano=mount_overhead,regina=her_majesty,midway=the_midway,mirrors=hall_of_mirrors,grin=mister_grin,chase=the_chase,runaway=runaway_wheel,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
 def save(name,x,kbps): sf.write(f'{name}.wav',x.T,SR); subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f'{name}.wav','-c:a','libmp3lame','-b:a',f'{kbps}k',f'{name}.mp3'],check=True)
 if __name__=='__main__':
     for n in sys.argv[1:] or [*CUES,*STINGS]:
