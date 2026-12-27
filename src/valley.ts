@@ -34,7 +34,7 @@ export class Valley {
   }
   draw(t: number, dt: number) {
     const { herd, foes } = this.game; if (!herd) return;
-    this.walls.forEach((w, i) => { w.o.visible = herd.left[i] > 0; w.shaking -= dt; const b = herd.def.barriers[i], hurt = 1 - herd.left[i] / b.hits, k = w.shaking > 0 ? Math.sin(t * 70) * .05 : 0; w.o.position.x = b.c + b.w / 2 + k; w.o.scale.y = 1 - hurt * .22; w.o.rotation.z = hurt * .05; w.paint.uniforms.uFlash.value.set(1, .8, .4, foes.some(f => f.kind === 'tank' && f.warn > 0) ? .18 + Math.sin(t * 16) * .14 : 0); });
+    this.walls.forEach((w, i) => { w.o.visible = herd.left[i] > 0; w.shaking -= dt; const b = herd.def.barriers[i], hurt = 1 - herd.left[i] / b.hits, k = w.shaking > 0 ? Math.sin(t * 70) * .05 : 0; w.o.position.x = b.c + b.w / 2 + k; w.o.scale.y = 1.24 - hurt * .3; w.o.rotation.z = hurt * .05; w.paint.uniforms.uFlash.value.set(1, .8, .4, foes.some(f => f.kind === 'tank' && f.warn > 0) ? .18 + Math.sin(t * 16) * .14 : 0); });
     for (const [f, l] of this.lanes) if (!foes.includes(f) || f.warn <= 0 && !f.charging) { this.view.room.remove(l.mesh); this.lanes.delete(f); }
     for (const f of foes) if (f.kind === 'tank') {
       if (f.charging && Math.random() < .6) this.view.chunks(1, [this.dust], { x: f.x - f.fx, y: f.y + .15, z: f.z - f.fz }, .7, .4);

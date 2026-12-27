@@ -1,10 +1,10 @@
 // Reel 7: a valley that time forgot, and that the Accounts department would like to.
 import { parseLevel, type Legend, type Prop, type SceneDef } from '../level';
 import { NEST, Regina } from '../bosses/regina';
-// GROUND: g grass, d dirt, W cliff at the back, w rock wall, x a barrier the herd can break, e ledge, h high ledge, "~" lava, "." empty.
+// GROUND: g grass, d dirt, W cliff at the back, w rock wall, x a barrier the herd can break, e ledge, h high ledge (never within reach of a wall: 2.9 is just too tall from a low one), "~" lava, "." empty.
 // THINGS: S start, D door, t club-tailed tank, r raptor, p pterosaur, C crew, G gem, H popcorn, B bomb, K mic. Barriers are listed with each scene.
 const legend: Legend = {
-  '.': { h: -Infinity, kind: 'nothing' }, '~': { h: -Infinity, kind: 'pool' }, g: { h: 0, kind: 'grass' }, d: { h: 0, kind: 'dirt' }, W: { h: 5, kind: 'cliff' }, w: { h: 2.4, kind: 'rock' }, x: { h: 2.2, kind: 'barrier' }, e: { h: 1, kind: 'ledge' }, h: { h: 2, kind: 'high' },
+  '.': { h: -Infinity, kind: 'nothing' }, '~': { h: -Infinity, kind: 'pool' }, g: { h: 0, kind: 'grass' }, d: { h: 0, kind: 'dirt' }, W: { h: 5, kind: 'cliff' }, w: { h: 2.9, kind: 'rock' }, x: { h: 2.9, kind: 'barrier' }, e: { h: 1, kind: 'ledge' }, h: { h: 2, kind: 'high' },
 };
 const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, levers: {}, legend, signs: [] };
 const P = (kind: string, x: number, z: number, turn = 0, y = 0): Prop => ({ kind, x, y, z, turn });
@@ -23,9 +23,9 @@ const path: SceneDef = {
     'Wggggggdddddddxddggg',
     'Wgggggggddggggwggggg',
     'Weegggggddggggwggggg',
-    'Whegggggddggggwggggg',
-    'Whegggggggggggwggg..',
-    'Whegggggggggg.wgg...',
+    'Weegggggddggggwggggg',
+    'Weegggggggggggwggg..',
+    'Weegggggggggg.wgg...',
   ],
   things: [
     '....................',
@@ -90,9 +90,9 @@ const nests: SceneDef = {
   ...bare, name: 'The Nesting Ground', boss: null, herd: { barriers: [{ c: 10, r: 9, w: 1, d: 2, to: 0, hits: 2 }, { c: 15, r: 4, w: 2, d: 1, to: 0, hits: 3 }] },
   ground: [
     'WWWWWWWWWWWWWWWWWWWWWW',
-    'Wgggggghhhwggggggggggg',
-    'Wgggggggeewggggggggggg',
-    'Wggggggggewggggggggggg',
+    'Wggggggeeewggggggggggg',
+    'Wgggggggggwggggggggggg',
+    'Wgggggggggwggggggggggg',
     'Wgggggggggwwwwwxxwwwww',
     'Wggg~~~~ggwggggddggggg',
     'Wggg~~~~ggwggggddggggg',
