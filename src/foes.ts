@@ -197,6 +197,37 @@ function leech(g: Game, f: Foe, dt: number) {
   const x = f.x + (f.fx - f.fz * side) * v, z = f.z + (f.fz + f.fx * side) * v, ok = (a: number, b: number) => wet ? g.deep(a, b) : g.plain(a, b, f.y); if (ok(x, f.z)) f.x = x; if (ok(f.x, z)) f.z = z; g.touch(f, 0.45);
 }
 
+// ---------- Reel 5 ----------
+/** Several people, none of them well. Slow and heavy, until some lightning gets into him. */
+function stitch(g: Game, f: Foe, dt: number) {
+  if (settle(g, f, dt)) return; const live = f.charge > 0, t = g.target(f, live ? 12 : 9);
+  if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) { f.timer = live ? 0.7 : 1.3; g.emit('stitchSlam', { x: f.x + f.fx * 0.9, y: f.y, z: f.z + f.fz * 0.9 }); for (const h of g.standing()) { const x = h.x - f.x, z = h.z - f.z, d = Math.hypot(x, z) || 1; if (d < 1.9 && Math.abs(h.y - f.y) < 0.8 && (x * f.fx + z * f.fz) / d > 0.2) g.hurt(h, x, z); } } return; }
+  if (t) { face(f, t.hero, t.near); if (t.near < 1.5 && f.timer <= 0 && Math.abs(t.hero.y - f.y) < 1) { f.warn = live ? 0.34 : 0.6; g.emit('stitchWarn', f); return; } } else { f.wander += dt * 0.5; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); }
+  const v = (live ? 3.5 : t ? 1.25 : 0.6) * dt; if (t && t.near < 0.9) return;
+  if (g.plain(f.x + f.fx * v, f.z, f.y)) f.x += f.fx * v; if (g.plain(f.x, f.z + f.fz * v, f.y)) f.z += f.fz * v;
+}
+const CRUISE = 1.9, SWOOP = 0.95;
+/** Hangs about upside down, then circles overhead and dives. charging: diving, with warn counting up and vy holding how low it will go. */
+function bat(g: Game, f: Foe, dt: number) {
+  if (f.asleep) { if (g.target(f, 5.2)) { f.asleep = false; f.timer = 0.9 + Math.abs(Math.sin(f.wander)) * 0.8; g.emit('batWake', f); } return; }
+  const glide = (x: number, z: number) => { if (g.surface(f.x + x * dt, f.z, f.y) < f.y) f.x += x * dt; if (g.surface(f.x, f.z + z * dt, f.y) < f.y) f.z += z * dt; };
+  if (f.charging) { f.warn += dt; const k = Math.min(1, f.warn / SWOOP); glide(f.fx * 6, f.fz * 6); f.y = f.vy + CRUISE * (1 - Math.sin(k * Math.PI)) + 0.5; g.touch({ ...f, y: f.y - 0.4 }, 0.55); if (k === 1) { f.charging = false; f.warn = 0; f.vy = 0; f.timer = 1.6 + Math.abs(Math.sin(f.wander)); } return; }
+  const t = g.target(f, 9); f.wander += dt;
+  if (f.warn > 0) { f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; if (!t) return; f.charging = true; f.vy = t.hero.y; g.emit('batDive', f); } return; }
+  if (!t) { glide(Math.cos(f.wander) * 1.2, Math.sin(f.wander) * 1.2); return; }
+  face(f, t.hero, t.near); if (f.timer <= 0 && t.near < 5 && t.near > 1.2) { f.warn = 0.45; g.emit('batWake', f); return; }
+  const pull = Math.max(-2.4, Math.min(2.4, (t.near - 3) * 1.8)), way = Math.sin(f.hp + f.timer * 0.01 + g.foes.indexOf(f) * 2) > 0 ? 1 : -1; glide(f.fx * pull - f.fz * 2.3 * way, f.fz * pull + f.fx * 2.3 * way); f.y += Math.max(-2, Math.min(2, (t.hero.y + CRUISE + Math.sin(f.wander * 4) * 0.15 - f.y) * 3)) * dt;
+}
+/** Whoever this brain is thinking hard about protecting. */
+export const ward = (g: Game, b: Foe) => b.dazed > 0 ? undefined : g.foes.filter(f => f.kind === 'stitch' && f.hp > 0 && Math.abs(f.y - b.y) < 1.5 && Math.hypot(f.x - b.x, f.z - b.z) < 5.5).sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))[0];
+/** Keeps well back. While it has a stitched man to look after, nothing can hurt him. Left on its own, it has ideas. */
+function brain(g: Game, f: Foe, dt: number) {
+  if (settle(g, f, dt)) return; const t = g.target(f, 10), w = ward(g, f); if (w) w.guard = 0.15;
+  if (f.warn > 0) { f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn <= 0) { f.timer = 2.8; g.shots.push({ x: f.x, y: f.y + 0.6, z: f.z, vx: f.fx * 3.1, vy: 0, vz: f.fz * 3.1, life: 3.2, enemy: true, power: 1, size: 0, kind: 'thought' }); g.emit('thought', f); } return; }
+  if (!t) return; face(f, t.hero, t.near); if (!w && f.timer <= 0) { f.warn = 0.6; g.emit('brainWarn', f); return; }
+  const pull = Math.max(-1.5, Math.min(1, t.near - 5.5)), side = Math.sin(f.wander + g.time * 0.6) * 0.8, x = (f.fx * pull - f.fz * side) * dt, z = (f.fz * pull + f.fx * side) * dt; if (g.plain(f.x + x, f.z, f.y)) f.x += x; if (g.plain(f.x, f.z + z, f.y)) f.z += z;
+}
+
 export const FOES: Record<FoeKind, Nature> = {
   robot: { hp: 3, tall: 1.4, score: 100, dies: 'boom', move: robot },
   trolley: { hp: 2, tall: 1.1, score: 150, dies: 'boom', move: trolley },
@@ -209,5 +240,8 @@ export const FOES: Record<FoeKind, Nature> = {
   gill: { hp: 3, tall: 1.3, score: 150, dies: 'splat', move: gill },
   lily: { hp: 4, tall: 1.2, score: 200, dies: 'squish', move: lily, armoured: f => !f.charging && f.warn <= 0 },
   leech: { hp: 1, tall: 0.8, score: 50, dies: 'pop', move: leech },
+  stitch: { hp: 6, tall: 1.5, score: 200, dies: 'unstitch', move: stitch },
+  bat: { hp: 1, tall: 0.6, score: 100, flies: true, dies: 'splat', move: bat },
+  brain: { hp: 3, tall: 1.2, score: 250, dies: 'shatter', move: brain },
   scout: { hp: 2, tall: 0.6, score: 150, flies: true, dies: 'boom', move: scout },
 };
