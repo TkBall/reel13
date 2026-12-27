@@ -16,6 +16,7 @@ A browser game: isometric platform action in the spirit of *Escape from the Plan
 | Reel 7 | Valley of the Lost Lizards! | Tyrannosaurus Regina |
 | Reel 8 | Carnival of Screams! | Mr. Grin |
 | Chapter 2 | The Runaway Wheel! (the second chase) | The big wheel, with Zorvane jogging on it |
+| Reel 9 | The Mummy Wore Mink! | The Floor Manager |
 
 Thirteen reels are planned.
 

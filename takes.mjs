@@ -1,7 +1,7 @@
 // After losing every heart, is the boss on screen the boss in the rules? And can anything at all land the last blow? Checked for every reel.
 import { chromium } from 'playwright-core';
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});let bad=0;
-for(let i=0;i<8;i++){const p=await b.newPage({viewport:{width:600,height:400}});const errs=new Set();p.on('pageerror',e=>errs.add(e.message));
+for(let i=0;i<9;i++){const p=await b.newPage({viewport:{width:600,height:400}});const errs=new Set();p.on('pageerror',e=>errs.add(e.message));
  await p.goto('http://localhost:8123/index.html#probe');await p.waitForFunction(()=>document.getElementById('loading').hidden);await p.evaluate(i=>{document.getElementById('start').hidden=true;probe.cast(['jet']);probe.open(i,3)},i);await p.waitForFunction(()=>probe.game?.boss&&probe.game.time>.2,null,{timeout:30000});
  /** The figure the boss is drawn with, and how far it is from where the rules say the boss is. Bosses that stay put, or fly on rails, only have to be redrawn. */
  const gap=()=>p.evaluate(()=>{const {game:g,view:v}=probe,q=g.boss,n=probe.reel?.cast;void n;let best=9;for(const o of v.room.children)if(o.children.some(m=>m.isSkinnedMesh)&&![...g.heroes,...g.foes,...g.crew].some(h=>Math.hypot(h.x-o.position.x,h.z-o.position.z)<.01))best=Math.min(best,Math.hypot(o.position.x-q.x,o.position.z-q.z));return q.x===undefined||q.z===undefined?0:best});

@@ -41,7 +41,7 @@ export function showComic(reel: Poster, label: string, done: () => void) {
 // ---------- Subtitles ----------
 let queue: Line[] = [], until = 0, sung = 0;
 const faceOf = (s: Speaker) => `face-${s === 'hero' ? lead : s}`;
-const NAMES: Record<Speaker, string> = { zorvane: 'Emperor Zorvane', vivian: 'Vivian, in the ducts', hero: '', foreman: 'The Foreman', blorp: 'Admiral Blorp', queen: 'Queen Megatherma', gilbert: 'Old Gilbert', brayne: 'Baroness Brayne', dessert: 'The Big Dessert', regina: 'Tyrannosaurus Regina', grin: 'Mr. Grin', splice: 'Madame Splice' };
+const NAMES: Record<Speaker, string> = { zorvane: 'Emperor Zorvane', vivian: 'Vivian, in the ducts', hero: '', foreman: 'The Foreman', blorp: 'Admiral Blorp', queen: 'Queen Megatherma', gilbert: 'Old Gilbert', brayne: 'Baroness Brayne', dessert: 'The Big Dessert', regina: 'Tyrannosaurus Regina', grin: 'Mr. Grin', manager: 'The Floor Manager', splice: 'Madame Splice' };
 export function talk(lines: Line[]) { queue = [...lines]; until = 0; }
 function drawTalk() {
   const now = performance.now(); if (now < until) return; const line = queue.shift(); if (!line) { $('talk').hidden = true; return; }

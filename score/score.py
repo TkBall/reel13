@@ -571,6 +571,46 @@ def the_chase():                                       # Brass up front, strings
     zorvane(c,42,.9,3.); c.part(vln,42,'A4:.25 Bb4:.25 B4:.25 C5:.25 C#5:.25 D5:.25 Eb5:.25 E5:.25 F5:.25 F#5:.25 G5:.25 G#5:.25 A5:.25 Bb5:.25 B5:.25 C6:.25 C#6>:3 r:1',1.05,-.4); c.part(roll,42,'A2:8',.9); hit(c,snr,43,[0],1.); swell(c,44,0,.9)
     return c
 
+def the_store():                                       # Shopping music. It has been playing since before the shop
+    c=Cue(112,28); CH=['A3 C4 E4','A3 C4 F4','G#3 B3 E4','A3 C4 E4','A3 D4 F4','G3 C4 E4','F3 A3 D#4','G#3 B3 E4']; LO=['A2 E3','F3 C3','E3 B2','A2 E3','D3 A2','C3 G2','B2 F3','E3 B2']
+    T='E5:1.5 F5:.5 E5:1 C5:1 | A5>:3 G#5:.5 A5:.5 | B5:1.5 A5:.5 G#5:1 E5:1 | C5>:4 | F5:1.5 G5:.5 F5:1 D5:1 | E5>:3 D5:.5 E5:.5 | D#5:1 F5:1 A5:1 B5:1 | G#5>:4'
+    def stroll(b,n,v=1.,band=False):
+        for i in range(n):
+            a,d=LO[i%8].split(); ch=CH[i%8]; c.part(cbp,b+i,f'{a}:1 r:1 {d}:1 r:1',1.15*v,.45); c.part(vpz,b+i,f'r:1 [{ch}]:.5 r:1.5 [{ch}]:.5 r:.5',.85*v,-.3); hit(c,wood,b+i,[0,1.5,2,3.5],.5*v,.5); hit(c,snl,b+i,[1,3],.45*v,-.15)
+            if band: c.part(hn,b+i,f'[{ch}]:4',.6*v,-.4); c.part(tu,b+i,f'{a}:.7 r:1.3 {d}:.7 r:1.3',.85*v,.4); hit(c,bd,b+i,[0,2],.6*v)
+    c.part(gl,0,'E6:1 C6:1 D6:1 G5:1 | G5:1 D6:1 E6:1 C6:1',1.4,.4); c.part(harp,0,'A3:.5 E4:.5 A4:.5 C5:.5 E5:.5 C5:.5 A4:.5 E4:.5 E3:.5 B3:.5 E4:.5 G#4:.5 B4:.5 G#4:.5 E4:.5 B3:.5',.8,.4); hit(c,tam,1,[3],.35)
+    stroll(2,8,.9); c.part(cl,2,T,1.05,-.2); c.part(gl,2,T,.55,.4,up=12); c.part(vlt,4,'[E4 G#4]:4 r:12 [A3 D#4 F4]:4 [G#3 E4]:4',.5,-.1)
+    # Something behind you has stopped as well
+    for b,k in ((10,0),(12,1),(14,2)): c.part(xy,b,'E6:.25 r:.25 F6:.25 r:.25 E6:.25 r:2.75',1.1,.6,up=k); c.part(vtr,b+1,'[E5 F5 B5]:3 r:1',.75+.1*k,-.4,up=k); c.part(vcp,b,'E3:.5 r:1 E3:.5 r:2',1.1,.4,up=k); c.part(bns,b+1,'r:3 F3:.5 E3:.5',1.1,.2,up=k); hit(c,wood,b,[0,.5,1],.8,.6); hit(c,tam,b,[0],.3)
+    c.part(th,10,'B5:8 C6:8 C#6:6 r:2',.7); c.part(tps,15,'r:3 [E4 G#4 C5 D#5]>:.5 r:.5',1.2,-.2); hit(c,crashm,15,[3],.9); c.part(tbs,15,'r:3 [E3 A#3]>:.5 r:.5',1.2,.3)
+    stroll(16,8,1.05,True); c.part(vln,16,T,1.1,-.45,early=.03); c.part(cl,16,T,.6,.2,up=-12); c.part(steam,16,T,.25,.3,up=12); c.part(fl,19,'r:1 E6:.25 D6:.25 C6:.25 B5:.25 A5:2',.6,.3); hit(c,crashm,16,[0],.6); c.part(mute,17,'r:3 E5:.33 F5:.33 E5:.34',.8,-.2); c.part(mute,21,'r:3 G5:.33 A5:.33 G5:.34',.8,-.2)
+    for i in range(4): ch=['A4 C5 D#5 F#5','A#4 C#5 E5 G5','B4 D5 F5 G#5','C5 D#5 F#5 A5'][i]; b=24+i; v=.6+i*.12; c.part(vtr,b,f'[{ch}]:4',v,-.4); c.part(vcp,b,'A2:1 D#3:1 A2:1 D#3:1',1.1,.4,up=i); c.part(xy,b,' '.join(f'{x}:.25' for x in ch.split()*4),.5+.1*i,.5,up=12); c.part(roll,b,'E3:4',.3+i*.14); hit(c,wood,b,[0,.5,1,1.5,2,2.5,3,3.5],.4+.1*i,.5)
+    c.part(th,24,'F#5:4 G5:4 G#5:4 A5:3 r:1',.6,up=12); swell(c,28,0,.6); return c
+
+def fur_vault():                                       # Four thousand years of stock, and all of it breathing
+    c=Cue(100,25); M='E4>:1.5 F4:.25 E4:.25 G#4:1 F4:1 | E4:.5 F4:.5 D4:.5 C#4:.5 E4>:2 | A4>:1.5 Bb4:.25 A4:.25 C#5:1 Bb4:1 | A4:.5 G#4:.5 F4:.5 D4:.5 E4>:2 | E5>:1.5 F5:.25 E5:.25 D5:1 C#5:1 | Bb4:.5 C#5:.5 Bb4:.5 A4:.5 G#4>:2 | F4:.5 G#4:.5 A4:.5 Bb4:.5 A4:.5 G#4:.5 F4:.5 D4:.5 | E4>:3 r:1'
+    def caravan(b,n,v=1.,big=False):
+        for i in range(n):
+            c.part(vcs,b+i,'E3>:.5 r:.5 E3:.25 E3:.25 B3:.5 E3>:.5 r:.5 F3:.5 E3:.5',1.1*v,.4); c.part(cbs,b+i,'E3>:1 r:1 E3>:1 r:.5 F3:.5',1.2*v,.45,up=-12); c.part(timp,b+i,'E3>:.5 r:.5 E3:.25 E3:.25 r:.5 E3>:.5 r:.5 B2:.5 r:.5',.9*v); hit(c,bd,b+i,[0,2],.8*v); hit(c,snl,b+i,[.5,1,1.25,2.5,3,3.5],.5*v,-.15)
+            if big: c.part(tb,b+i,'[E3 B3]:4' if i%4!=3 else '[F3 C4]:2 [E3 B3]:2',.8*v,.3); hit(c,crashm if i%2==0 else wood,b+i,[0],.6*v)
+    hit(c,tam,0,[0],1.); c.part(tbs,0,'[E3 B3 E4]>:3 [F3 C4 F4]>:1 [E3 B3 E4]>:4',1.2,.3); c.part(roll,0,'E3:8',.7); c.gliss(harp,1,0,'E3','E6',3,{4,5,8,9,11,1,2})
+    caravan(2,8,.9); c.part(ob,2,M,1.2,.2); c.part(cl,2,M,.7,-.3,up=-12); c.part(harp,2,' '.join(['E4:.5 B4:.5 E5:.5 B4:.5']*8),.45,.4)
+    caravan(10,8,1.1,True); hit(c,crash,10,[0]); [c.part(i,10,M,v,p,up=u) for i,u,v,p in ((hn,0,1.2,-.4),(vln,12,1.1,-.45),(tp,0,.9,-.2),(pic,24,.35,.3))]; c.part(vtr,10,'[E5 G#5]:16 [D5 F5]:8 [E5 G#5]:8',.5,-.4)
+    for i in range(6): b=18+i; c.part(vlt,b,'[E4 F4 B4]:4',.55+.07*i,-.1,up=i); c.part(vcp,b,'E2:1 r:.5 F2:.5 E2:1 r:1',1.2,.4,up=i); c.part(xy,b,'r:1 E6:.25 F6:.25 E6:.25 r:1.25 F6:.25 E6:.25 r:.5',.9,.6 if i%2 else -.6,up=i); hit(c,wood,b,[0,.75,1.5,2,2.75,3.5],.6,.5); hit(c,tam,b,[0],.25+.08*i)
+    c.part(th,18,'B5:4 C6:4 C#6:4 D6:4 D#6:4 E6:4',.85); c.part(tps,24,'[E4 G#4 B4]>:.5 r:.5 [F4 A4 C5]>:.5 r:.5 [E4 G#4 B4]>:2',1.1,-.2); c.part(tbs,24,'[E3 B3]>:.5 r:.5 [F3 C4]>:.5 r:.5 [E3 B3]>:2',1.2,.3); c.part(roll,24,'E3:4',.9); swell(c,25,0,.9); return c
+
+def floor_manager():                                   # A habanera for a man who has not sat down since the Middle Kingdom
+    c=Cue(144,36); H='E3>:.75 E3:.25 B3:.5 G#3:.5 E3>:.75 E3:.25 B3:.5 G#3:.5'; K=[0]*4+[0]*8+[5]*4+[3]*4+[0]*8+[0,1,2,3,4,5,6,7]
+    T='E5>:1.5 F5:.5 E5:.5 D5:.5 C5:1 | B4:.5 C5:.5 D5:.5 B4:.5 G#4>:2 | A4>:1.5 B4:.5 C5:.5 D5:.5 E5:1 | F5>:1 E5:.5 D5:.5 E5>:2 | A5>:1.5 B5:.5 A5:.5 G5:.5 F5:1 | E5:.5 F5:.5 G5:.5 E5:.5 C5>:2 | B4:.5 C5:.5 D#5:.5 F5:.5 A5:.5 F5:.5 D#5:.5 B4:.5 | E5>:1 r:1 E5>:1 r:1'
+    for b in range(2,36):
+        k=K[b]; k=k-12 if k>6 else k; v=.85 if b<12 else 1.05; c.part(vcs,b,H,1.05*v,.4,up=k); c.part(cbs,b,'E3>:1.5 B2:.5 E3>:1.5 B2:.5',1.2*v,.45,up=k-12); c.part(tu,b,'E3>:.7 r:.8 B2:.5 E3>:.7 r:.8 B2:.5',1.05*v,.4,up=k-12); hit(c,bd,b,[0,1.5,2,3.5],.95*v); hit(c,snl,b,[.75,1,1.5,2.75,3,3.5] if b%4!=3 else [0,.5,.75,1,1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5,3.75],.75*v,-.15); hit(c,wood,b,[0,.75,1.5,2,2.75,3.5],.5,.5); c.part(vpz,b,'r:.5 [G#4 B4]:.5 r:.5 [G#4 B4]:.5 r:.5 [G#4 B4]:.5 r:.5 [G#4 B4]:.5',.7*v,-.3,up=k)
+    hit(c,tam,0,[0]); hit(c,crash,0,[0]); c.part(gl,0,'B5>:.5 r:.5 B5>:.5 r:2.5',1.8,.4); c.part(tbs,0,'[E3 A#3 E4]>:2 [F3 B3 F4]>:2 [E3 A#3 E4]>:3 r:1',1.3,.3); c.part(org,0,'[E3 G#3 B3 F4]:8',.7); c.part(roll,0,'E3:8',.8)
+    c.part(bn,4,T,1.2,.2,up=-12); c.part(ob,4,T,1.,-.2); hit(c,crashm,4,[0])
+    S='E5>:.5 r:.5 E5:.25 F5:.25 E5:.5 D5>:1 C5:1 | D5>:.5 r:.5 D5:.25 E5:.25 D5:.5 C5>:1 B4:1 | C5:.5 D5:.5 E5:.5 F5:.5 E5:.5 D5:.5 C5:.5 B4:.5 | A4>:1 B4:1 G#4>:2'; c.part(tp,12,S,1.05,-.2,up=5); c.part(tb,12,S,.9,.3,up=-7); c.part(hn,16,S,1.1,-.4,up=3); c.part(vln,16,S,1.,-.45,up=15); c.part(gl,15,'r:2 B5>:.5 r:.5 B5>:.5 r:.5',1.6,.4)
+    swell(c,20,0); hit(c,crash,20,[0]); [c.part(i,20,T,v,p,up=u) for i,u,v,p in ((vln,12,1.15,-.45),(tp,0,1.,-.2),(hn,-12,1.1,-.4),(tb,-12,.9,.3),(xy,12,.5,.5),(pic,24,.3,.3))]; c.part(vtr,20,'[E5 G#5]:8 [E5 A5]:8 [F5 A5]:4 [E5 G5]:4 [D#5 A5]:4 [E5 G#5]:4',.5,-.4); c.part(th,20,'B5:8 C6:8 A5:8 B5:8',.45)
+    for i in range(8): ch=['E4 G4 A#4 C#5','F4 G#4 B4 D5','F#4 A4 C5 D#5','G4 A#4 C#5 E5','G#4 B4 D5 F5','A4 C5 D#5 F#5','A#4 C#5 E5 G5','B4 D5 F5 G#5'][i]; b=28+i; v=.7+i*.07; c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(tps,b,f'[{ch}]>:.75 [{ch}]:.25 [{ch}]:.5 r:.5 [{ch}]>:.75 [{ch}]:.25 [{ch}]:.5 r:.5',v,-.2); c.part(tbs,b,f'[{ch}]>:1.5 r:.5 [{ch}]>:1.5 r:.5',v,.3,up=-12); c.part(roll,b,'E3:4',.3+i*.08); c.part(hn,b,f'[{ch}]:4',v*.8,-.35,up=-12); c.part(th,b,f'{ch.split()[-1]}:4',.7,up=12)
+    hit(c,crashm,28,[0]); hit(c,crashm,32,[0]); swell(c,36,0); return c
+
 def runaway_wheel():                                   # The Midway again, at a speed the Midway was never tested at
     c=Cue(176,44); CH=['C4 Eb4 G4','C4 Eb4 G4','B3 F4 G4','C4 Eb4 G4','C4 F4 Ab4','C4 Eb4 G4','D4 F#4 C5','B3 F4 G4']; LO=['C3 G2','Eb3 G2','G2 D3','C3 G2','F2 C3','Eb3 C3','D3 Ab2','G2 B2']
     T='G5>:.5 F#5:.5 G5:.5 Ab5:.5 G5>:1 C5:1 | Eb5:.5 D5:.5 Eb5:.5 F5:.5 Eb5>:1 G4:1 | F5>:.5 E5:.5 F5:.5 Gb5:.5 F5:.5 D5:.5 B4:.5 Ab4:.5 | G4:.5 B4:.5 C5:.5 D5:.5 Eb5>:2 | Ab5>:.5 G5:.5 Ab5:.5 A5:.5 Ab5>:1 F5:1 | G5:.5 F#5:.5 G5:.5 Ab5:.5 G5>:1 Eb5:1 | D5:.5 Eb5:.5 E5:.5 F5:.5 F#5:.5 G5:.5 Ab5:.5 A5:.5 | B5>:1 G5:1 G5>:1 r:1'
@@ -612,7 +652,7 @@ def sting(kind):
         for ins,u,p in ((tbs,0,.3),(tps,12,-.2),(hn,0,-.4)): c.part(ins,0,f'[{ch}]>:{.6+i*.5}',v,p,up=u)
         c.part(vtr,0,f'[{ch}]:{1.2+i}',.8*v,-.4,up=24); c.part(tu,0,f'{["D2","Eb2","F2"][i]}>:{.8+i*.5}',v,.4); c.part(timp,0,'D3>:1',1.2); hit(c,bd,0,[0]); hit(c,crashm if i<2 else crash,0,[0],.9)
     return c
-CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,castle=castle_brayne,battlements=the_battlements,brayne=baroness_brayne,diner=starlite_diner,drivein=double_feature,dessert=big_dessert,valley=lost_valley,volcano=mount_overhead,regina=her_majesty,midway=the_midway,mirrors=hall_of_mirrors,grin=mister_grin,chase=the_chase,runaway=runaway_wheel,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
+CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,castle=castle_brayne,battlements=the_battlements,brayne=baroness_brayne,diner=starlite_diner,drivein=double_feature,dessert=big_dessert,valley=lost_valley,volcano=mount_overhead,regina=her_majesty,midway=the_midway,mirrors=hall_of_mirrors,grin=mister_grin,chase=the_chase,runaway=runaway_wheel,store=the_store,vault=fur_vault,manager=floor_manager,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
 def save(name,x,kbps): sf.write(f'{name}.wav',x.T,SR); subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f'{name}.wav','-c:a','libmp3lame','-b:a',f'{kbps}k',f'{name}.mp3'],check=True)
 if __name__=='__main__':
     for n in sys.argv[1:] or [*CUES,*STINGS]:

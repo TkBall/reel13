@@ -8,6 +8,7 @@ import * as five from './castle';
 import * as six from './diner';
 import * as seven from './valley';
 import * as eight from './carnival';
+import * as nine from './store';
 import { factory } from '../sets/factory';
 import { maple } from '../sets/maple';
 import { nevada } from '../sets/nevada';
@@ -16,6 +17,7 @@ import { castle } from '../sets/castle';
 import { diner } from '../sets/diner';
 import { valley } from '../sets/valley';
 import { carnival } from '../sets/carnival';
+import { store } from '../sets/store';
 import { foremanStage } from '../bosses/foremanStage';
 import { mothershipStage } from '../bosses/mothershipStage';
 import { queenStage } from '../bosses/queenStage';
@@ -24,6 +26,7 @@ import { brayneStage } from '../bosses/brayneStage';
 import { dessertStage } from '../bosses/dessertStage';
 import { reginaStage } from '../bosses/reginaStage';
 import { grinStage } from '../bosses/grinStage';
+import { managerStage } from '../bosses/managerStage';
 
 const stagehands: Reel = {
   title: ['Attack of the', 'Stagehands!'], tagline: 'They work for scale. They kill for overtime.', scenes: one.levels(), cast: ['stagehand', 'trolley', 'drone', 'foreman'], cues: ['bay', 'line', 'line', 'foreman'], set: factory, stage: foremanStage,
@@ -161,4 +164,21 @@ const funfair: Reel = {
     : stars >= 3 ? { head: 'Picture holds mirror up to nature, shoots it', body: `Wicked, creaky fun. ${dead === 0 ? 'Everybody got out, one or two of them the right way round' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still going round on the horses, and we have stopped waving`}.` }
     : { head: 'Seven years’ bad luck, two hours’ bad acting', body: 'The mirrors were supposed to bounce the bullets into the villain. In this print, they mostly returned them to sender.' },
 };
-export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair];
+const shopping: Reel = {
+  title: ['The Mummy', 'Wore Mink!'], tagline: 'She came for the sale. She stayed for the CURSE!', scenes: nine.levels(), cast: ['dummy', 'mummy', 'hat', 'manager'], cues: ['store', 'store', 'vault', 'manager'], set: store, stage: managerStage,
+  boss: 'The Floor Manager', useLever: '', last: [['manager', 'We regret… that this branch… is CLOSING…']],
+  taunts: { 2: [['manager', 'That is a vintage bandage! That is THIRD DYNASTY! You break it, you BUY it!']], 3: [['manager', 'I have embalmed better customers than {her}! Clear the store! Clear it PERMANENTLY!']] },
+  splash: { tall: 'store-tall', wide: 'store-wide', alt: 'A towering mummy in a tailcoat and a live mink looms over a department store at night while {full} shines a torch on a crowd of shop dummies' },
+  panels: [
+    { art: 'window', caption: 'GIMBLE & TOMB. Four floors of finery. Nobody has seen the window dresser since he dressed the window.', speech: '', sting: 'panel1' },
+    { art: 'closer', caption: 'Look away for ONE SECOND…', speech: '', sting: 'panel2' },
+    { art: 'counter', caption: '', speech: 'I have worked this floor for four thousand years. The customer has NEVER been right.', sting: 'zorvane' },
+    { art: 'dontlook', caption: '', starring: true, speech: { jet: 'Ladies. I love the staring. Truly. Now who’s going to blink first?', rosa: 'I have won staring contests against a GOAT. You are only plastic.', arjun: 'I can’t blink. I can’t BLINK. Does anybody have eye drops?', chip: 'Finally, an audience that never looks away!', eight: 'You are standing still on company time. I taught you that. I am so proud.' }, sting: 'panel2' },
+  ],
+  photo: { art: 'unravelled', alt: '{full} and the rescued crew beside the Floor Manager, who has come completely undone' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'Mummy unravels, critic follows', body: 'All ten of the crew went home with free gift wrapping. This paper turned round once during the picture and has not slept since.' }
+    : r.crew === 0 ? { head: 'Ten crew join window display', body: 'They are standing very still and look marvellous in tweed. Passers-by are asked not to look away.' }
+    : stars >= 3 ? { head: 'Chills! Thrills! Haberdashery!', body: `A first-rate fright with ample parking. ${dead === 0 ? 'Everybody got out, and one of them kept the hat' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still waiting to be served`}.` }
+    : { head: 'Star turns back on picture, audience does likewise', body: 'We understand that turning one’s back was the idea. Our lead turned it on everything, including the exit.' },
+};
+export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair, shopping];

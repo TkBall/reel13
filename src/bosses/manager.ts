@@ -6,7 +6,7 @@ export class Manager implements Boss {
   readonly max = 84; hp = 84; phase = 1; flash = 0; dead = 0; readonly burning = false; private chunk = CHUNK; private moves = 0; /** Turns of bandage left. */ wraps = 2;
   x = 7.5; y = 0; z = 3.2; fx = 0; fz = 1; t = 2.4; mode: 'browse' | 'receipt' | 'lash' | 'sale' | 'bell' | 'spun' | 'rewrap' = 'browse'; /** Price tags on their way down. */ tags: (Point & { t: number })[] = []; private staff: Foe[] = [];
   get open() { return this.mode === 'spun'; }
-  get tip() { return this.open ? 'He’s unwound! Shoot him!' : 'Turn your back. Let the dummies grab his bandages!'; }
+  get tip() { return this.open ? 'He’s unwound! Shoot him!' : 'Look away! Let a dummy grab him!'; }
   marks() { return this.open ? [{ x: this.x, y: 0.8, z: this.z }] : []; }
   floor() { return null; }
   beam() { return null; }

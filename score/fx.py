@@ -406,6 +406,31 @@ make('teaBreak',-5.5,[plate(tape(mixd((pipes(1.5,[587,740])*curve(1.5,(0,.2),(.1
 make('crate',-9,[mixd(*[(klok(i+k,.55+.05*i),1,i*.035) for i in range(4)],(thud(.25,95),1,.12),(band(hiss(.45),300,1600)*env(.45,.05,.2),.5,.12)) for k in range(2)])
 make('returned',-8.5,[mixd((boing(.45,310+40*k,13,.4),1,0),(klok(k,.8),1,0),(raw('Percussion/Glock/glock_medium_C*',k,1.5,s=.4),.8,.06)) for k in range(2)])
 
+# ---------- Reel 9: the shop ----------
+def heels(n,gap,k=0,f=1.): return mixd(*[(mixd((klok(i+k,1.5*f),1,0),(raw('Percussion/Glock/glock_medium_C*',i,2.6,s=.05),.25,0)),.7+.3*(i%2),i*gap) for i in range(n)])
+def rip(s,k): t=T(s); return band(hiss(s),700+120*k,7500)*(np.sin(tau*(46+34*t/s)*t)>-.1)*env(s,.02,s*.7)
+def chime(fs,gap=.16): return mixd(*[(osc(np.full(int(1.1*SR),f),fm=.7,ratio=3.01)*env(1.1,.002,.35),1,i*gap) for i,f in enumerate(fs)])
+make('dummyGo',-10,[mixd((heels(6,.075,k,1+.08*k),1,0),(sweep(hiss(.4),curve(.4,(0,900),(1,2600)),3)*env(.4,.1,.2),.35,0)) for k in range(3)])
+make('dummyStop',-14,[mixd((heels(2,.05,k,.8),1,0)) for k in range(3)])
+make('display',-7,[plate(tape(mixd((heels(2,.09,2,.7),1,0),(chime([1047,1319,1568,2093],.09),1,.14),(pipes(.5,[523,659,784])*env(.5,.01,.2),.4,.14)),.1,.25,.4),.2)],duck=.7)
+make('grille',-7,[plate(mixd(*[(raw(M+'metal_hit*',i,1.5+.02*i,s=.12),.4,i*.04) for i in range(18)],(raw(M+'metal_hit*',3,.6,s=.6),1.1,.74),(thud(.5,60),1,.74)),.22)],duck=.7)
+make('hatOn',-9,[mixd((boing(.5,330+40*k,12,.4),1,0),(squelch(.18,k),.5,.05),(giggle(.4,460,1200+k),.4,.12)) for k in range(2)])
+make('hatFlap',-13,[mixd(*[(mixd((klok(i,1.9),1,0),(band(hiss(.08),500,2500)*env(.08,.005,.02),.8,0)),1,i*.1) for i in range(4)]) for k in range(1)])
+make('hatPop',-9,[mixd((thud(.15,170,3),1,0),(boing(.45,520+60*k,16,.4),.8,.03),(giggle(.4,560,1210+k,.4),.5,.06)) for k in range(3)])
+make('mummyWind',-9.5,[tape(mixd((bellow(.75,95+12*k,170,1220+k),.8,0),(sweep(hiss(.8),curve(.8,(0,400),(1,2400)),3)*env(.8,.3,.4),.7,0)),.11,.25,.4) for k in range(3)])
+make('mummyLash',-8.5,[mixd((sweep(hiss(.35),curve(.35,(0,900),(.4,6200),(1,1500)),2.5)*env(.35,.03,.09),1.2,0),(high(hiss(.1),1200)*env(.1,.0006,.014),1.2,.16),(thud(.15,140),.6,.16)) for k in range(3)])
+make('unwrap',-8.5,[tape(mixd((rip(.6,k),1,0),(bellow(.7,150,60,1230+k),.6,.05),(low(hiss(.6),700)*env(.6,.05,.25),.8,.2)),.1,.25,.4) for k in range(3)])
+make('managerWrap',-15,[mixd((low(hiss(.2),900)*env(.2,.002,.05),1,0),(thud(.14,120+15*k),.7,0)) for k in range(4)])
+make('managerSnag',-6,[plate(mixd((rip(.7,k),1.2,0),(shriek(.45,1240+k,700),.5,.12),(heels(3,.06,k),.7,0)),.2) for k in range(2)],duck=.6)
+make('managerSpun',-4.5,[plate(tape(mixd((rip(1.3,2),1,0),(osc(curve(1.4,(0,300),(.6,1100),(1,700))*(1+.2*np.sin(tau*np.cumsum(np.linspace(4,13,int(1.4*SR)))/SR)),fm=1.)*env(1.4,.1,.9),.8,0),(bellow(1.1,190,320,1250),.7,.1)),.13,.35,.6),.3)],duck=.4)
+make('managerRewrap',-9,[mixd((rip(.8,1)[::-1],.8,0),(bellow(.3,110,150,1260),.9,.75),(bellow(.35,100,120,1261),.9,1.1))])
+make('managerWarn',-8.5,[mixd(*[(klok(i%3,2.),.7,i*.045) for i in range(14)],(sweep(hiss(.8),curve(.8,(0,700),(1,3000)),3)*env(.8,.5,.3),.6,0))])
+make('managerLash',-5.5,[plate(mixd((chime([1568,2093],.05),1.2,.03),(raw(M+'metal_hit*',4,1.2,s=.3),.9,0),(sweep(hiss(.5),curve(.5,(0,1200),(.3,7000),(1,1500)),2.5)*env(.5,.02,.14),1.2,0),(thud(.4,70),1,.05)),.2)],duck=.6)
+make('managerSale',-8,[plate(tape(mixd((bellow(.9,130,230,1270),1,0),(pipes(.8,[330,415,494])*env(.8,.03,.4),.5,.05)),.14,.35,.6),.25)],duck=.7)
+make('managerTag',-8.5,[mixd((thud(.35,75+8*k),1.3,0),(band(hiss(.18),500,5000)*env(.18,.0008,.025),1,0),(raw('Percussion/Glock/glock_medium_C*',k,1.7,s=.3),.4,.02)) for k in range(3)])
+make('managerBell',-7.5,[plate(mixd((chime([2349,2349],.17),1.3,0),(klok(1,1.3),.5,0),(klok(2,1.3),.5,.17)),.25)],duck=.8)
+make('managerHit',-11,[mixd((low(hiss(.16),1500)*env(.16,.001,.04),1,0),(thud(.16,150+15*k),1,0),(squelch(.12,k),.4,.02)) for k in range(4)])
+
 def loudness(x):                                      # loudest 60 ms, heard the way an ear hears it: mids count, rumble does not
     y=high(x,320,1)+band(x,1200,5000,1)*.6; k=int(.06*SR); return 10*np.log10(np.convolve(y**2,np.ones(k)/k,'valid').max()+1e-12) if len(y)>k else -60
 if __name__=='__main__':
