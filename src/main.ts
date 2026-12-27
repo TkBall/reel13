@@ -31,7 +31,6 @@ function startReel(n: number, from: number, fresh = true) { reel = REELS[n]; if 
 /** The comic page, then scene one. */
 function present(n: number, fresh = true) { const r = REELS[n]; void loadCast(r.cast); document.body.classList.remove('playing'); cueUp('panel0', 'panel1', 'panel2', 'zorvane', 'cut', r.cues[0]); void playMusic('title'); recast(() => { warmPages(r); showComic(r, `Reel ${n + 1}`, () => startReel(n, 0, fresh)); }); }
 // ---------- The rocket bike ----------
-/** Chapter One comes after this reel. */ const CHASE_AFTER = 3;
 let ride: { rules: Chase; stage: ChaseStage; over: boolean } | null = null;
 const BIKE_SHOUTS: Partial<Record<RideEvent, string>> = { bikeFall: 'MIND THE GAP!', down: 'CUT!', win: 'CLEAN THROUGH!' };
 function presentRide() { void loadCast(serial.cast); document.body.classList.remove('playing'); cueUp('panel0', 'panel1', 'zorvane', 'cut', serial.cue); void playMusic('title'); recast(() => { warmPages(serial); showComic(serial, serial.chapter, startRide); }); }
@@ -47,7 +46,7 @@ function rideOn(dt: number) {
   else if (running && !paused) { owed += dt; if (owed >= DT) { const its = readIntents(rules.cast.length, () => ({ x: 0, z: -1 })); if (isTouch) its[0].fire = true; /* two thumbs: one steers, one jumps */ while (owed >= DT) { rules.step(DT, its); owed -= DT; } } }
   for (const n of rules.notes) {
     if (n.name !== 'act') play(n.name, ...stage.hear(n), n.n || 1); stage.event(n); if (BIKE_SHOUTS[n.name]) say(BIKE_SHOUTS[n.name]!); if (n.name === 'down') void sting('cut'); if (n.name === 'act') { say(acts[n.n].name.toUpperCase() + '!'); talk(serial.lines[n.n]); } if (n.name === 'take') { sceneCard(serial.chapter, acts[rules.act].name, rules.take); talk(serial.again); hold = 1.1; } if (n.name === 'shipIn') talk(serial.ship); if (n.name === 'shipFlee') talk(serial.flee);
-    if (n.name === 'win' && !ride!.over) { ride!.over = true; running = false; void sting('clear'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showRidden({ hits: rules.hits, takes: rules.take, tickets: rules.tickets, of: items.filter(q => q.kind === 't' || q.kind === 'T').length, beaten: rules.ship?.hp === 0, time: rules.time, score: rules.score }, startRide, null); }, 2200); }
+    if (n.name === 'win' && !ride!.over) { ride!.over = true; running = false; void sting('clear'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showRidden({ hits: rules.hits, takes: rules.take, tickets: rules.tickets, of: items.filter(q => q.kind === 't' || q.kind === 'T').length, beaten: rules.ship?.hp === 0, time: rules.time, score: rules.score }, startRide, { text: 'Next reel', go: () => { leaveRide(); present(serial.after + 1, false); } }); }, 2200); }
   }
   rules.notes.length = 0; const live = running && !paused && hold <= 0; hum('rocket', live ? 1 : 0); hum('burn', live && rules.boost > 0 ? 1 : 0); hum('rayHum', live && (rules.ship?.ray.on ?? 0) > 0 ? 1 : 0); if (!paused) { stage.draw(dt); drawRide(rules); }
 }
@@ -58,7 +57,7 @@ function wrapScene() {
   total.crew += game.crew.filter(c => c.free).length; total.takes += game.take; total.time += game.time; total.score += game.score; guns = [game.heroes[0].gun, game.heroes[1]?.gun ?? 1]; running = false;
   void sting('clear');
   if (scene < reel.scenes.length - 1) { say('CUT! PRINT IT!'); setTimeout(() => openScene(scene + 1), 1100); return; }
-  const n = REELS.indexOf(reel); say('THAT’S A WRAP!'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showReview(reel, n + 1, total, () => startReel(n, 0), n === CHASE_AFTER ? { text: 'To the rocket bike!', go: () => presentRide() } : n + 1 < REELS.length ? { text: 'Next reel', go: () => present(n + 1, false) } : null); }, 3200);
+  const n = REELS.indexOf(reel); say('THAT’S A WRAP!'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showReview(reel, n + 1, total, () => startReel(n, 0), n === serial.after ? { text: 'To the rocket bike!', go: () => presentRide() } : n + 1 < REELS.length ? { text: 'Next reel', go: () => present(n + 1, false) } : null); }, 3200);
 }
 function handleEvents() {
   for (const e of game.events) {
@@ -78,7 +77,7 @@ function handleEvents() {
 function hums(live: boolean) {
   const h = live ? game.heroes.find(q => q.hovering && !q.down) : undefined; hum('hover', h ? 1 : 0, h ? view.hear(h)[0] : 0);
   const up = live ? game.heroes.find(q => q.lifted && !q.down) : undefined; hum('beam', up ? 1 : 0, up ? view.hear(up)[0] : 0);
-  hum('lapping', live && game.tide ? 1 : 0); hum('torrent', live && game.tide?.moving ? 1 : 0);
+  hum('coil', live && game.storm?.bolts.length ? .8 : 0); hum('lapping', live && game.tide ? 1 : 0); hum('torrent', live && game.tide?.moving ? 1 : 0);
   hum('rayHum', live && game.boss?.burning ? 1 : 0);
   for (const [name, on] of [['drone', (f: Foe) => f.kind === 'drone'], ['trolley', (f: Foe) => f.kind === 'trolley' && f.charging && f.vy === 0], ['mower', (f: Foe) => f.kind === 'mower' && !f.air], ['scout', (f: Foe) => f.kind === 'scout'], ['skitter', (f: Foe) => f.kind === 'ant' && !f.asleep]] as const) { let best = 0, pan = 0; if (live) for (const f of game.foes) if (on(f)) { const [p, far] = view.hear(f), v = 1 - far; if (v > best) { best = v; pan = p; } } hum(name, best, pan); }
 }

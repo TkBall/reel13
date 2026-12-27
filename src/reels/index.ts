@@ -4,14 +4,17 @@ import * as one from './factory';
 import * as two from './maple';
 import * as three from './nevada';
 import * as four from './lagoon';
+import * as five from './castle';
 import { factory } from '../sets/factory';
 import { maple } from '../sets/maple';
 import { nevada } from '../sets/nevada';
 import { lagoon } from '../sets/lagoon';
+import { castle } from '../sets/castle';
 import { foremanStage } from '../bosses/foremanStage';
 import { mothershipStage } from '../bosses/mothershipStage';
 import { queenStage } from '../bosses/queenStage';
 import { gilbertStage } from '../bosses/gilbertStage';
+import { brayneStage } from '../bosses/brayneStage';
 
 const stagehands: Reel = {
   title: ['Attack of the', 'Stagehands!'], tagline: 'They work for scale. They kill for overtime.', scenes: one.levels(), cast: ['stagehand', 'trolley', 'drone', 'foreman'], cues: ['bay', 'line', 'line', 'foreman'], set: factory, stage: foremanStage,
@@ -81,4 +84,21 @@ const horror: Reel = {
     : stars >= 3 ? { head: 'Fish steals show, returns it damp', body: `Splendid bathing costumes. ${dead === 0 ? 'Everyone got out, though nobody got their deposit back' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still in the deep end and ${dead === 1 ? 'has' : 'have'} stopped waving`}.` }
     : { head: 'Picture sinks without trace, resurfaces, sinks', body: 'Our reviewer has never seen a leading player spend so long underwater. There was applause from the front row, but they had gills.' },
 };
-export const REELS: Reel[] = [stagehands, invaders, anthill, horror];
+const gothic: Reel = {
+  title: ['Castle of', 'Baroness Brayne!'], tagline: 'She lost her body. She’ll take yours. In pieces.', scenes: five.levels(), cast: ['stitch', 'bat', 'brain', 'brayne'], cues: ['castle', 'castle', 'battlements', 'brayne'], set: castle, stage: brayneStage,
+  boss: 'Baroness Brayne', useLever: '', last: [['brayne', 'Impossible… I did… the CROSSWORD… in PEN…']],
+  taunts: { 2: [['brayne', 'That was my THINKING jar! Darlings! Bite {her} somewhere expensive!']], 3: [['brayne', 'I have been struck by lightning eleven times and married nine! I ENJOYED the lightning!']] },
+  splash: { tall: 'castle-tall', wide: 'castle-wide', alt: 'A vast brain in a jar looms from her walking throne while {full} runs from a stitched man through forks of lightning' },
+  panels: [
+    { art: 'castle', caption: 'CASTLE BRAYNE. Nine husbands, eleven assistants and one very long extension lead.', speech: '', sting: 'panel1' },
+    { art: 'alive', caption: 'The new butler is ready. Most of him is quite old.', speech: 'Whose… LEGS… these?', sting: 'panel2' },
+    { art: 'hortensia', caption: '', speech: 'Do come in, darling. I’m simply DYING for a new body.', sting: 'zorvane' },
+    { art: 'conductor', caption: '', starring: true, speech: { jet: 'Lady, I’ve seen better legs on a table. Oh. Those WERE a table.', rosa: 'A head with no body. Finally, someone with nowhere to hide the chair.', arjun: 'A brain with no body! In my field we call that “the faculty”.', chip: 'She wants me for my MIND? That’s a first!' }, sting: 'panel2' },
+  ],
+  photo: { art: 'shorted', alt: '{full} and the rescued crew in front of the Baroness’s smoking throne' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'Baroness out of her jar, says jar', body: 'All ten of the crew left the castle with the same number of arms they brought. For this genre that is a triumph. Bring a jumper; the wiring is live.' }
+    : r.crew === 0 ? { head: 'Ten crew donate bodies to science, unasked', body: 'Our star met ten people who needed help and left all of them on the shelf, in alphabetical order.' }
+    : stars >= 3 ? { head: 'Picture has brains, also legs, also elbows', body: `A first-rate shocker. ${dead === 0 ? 'Everybody got out whole, which is more than the butler can say' : `${dead} of the crew ${dead === 1 ? 'has' : 'have'} been reused, and we wish the new butler well`}.` }
+    : { head: 'Critic stitched up', body: 'We were promised electricity. What we got was a leading player being electrocuted, again and again, by a lamp they had switched on themselves.' },
+};
+export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic];

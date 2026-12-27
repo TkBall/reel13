@@ -285,6 +285,82 @@ def old_gilbert():                                     # A hornpipe for somethin
     hit(c,crashm,24,[0]); hit(c,tam,28,[0],.6); swell(c,32,0)
     return c
 
+def castle_brayne():                                   # A waltz for one lady and four legs, on the family organ
+    c=Cue(138,48,3); B=['C','C','F','G','Ab','F','G','C']; CH=['Eb4 G4','Eb4 G4','F4 Ab4','F4 B4','Eb4 Ab4','F4 C5','F4 B4','Eb4 G4']; OC=['C3 G3 C4 Eb4','C3 G3 C4 Eb4','F3 C4 F4 Ab4','G3 D4 F4 B4','Ab3 Eb4 Ab4 C5','F3 C4 F4 Ab4','G3 D4 F4 B4','C3 G3 C4 Eb4']
+    T='G5:2 Ab5:.5 G5:.5 | F#5:1 G5:1 C6:1 | Ab5:2 G5:.5 F5:.5 | B4:1 D5:1 F5:1 | Eb5:2 F5:.5 Eb5:.5 | C5:1 Eb5:1 Ab5:1 | G5:1 F5:1 B4:1 | C5:3'
+    def whirl(b,v=1.,big=False):
+        for i in range(8):
+            r=B[i]; o=2 if r in ('G','Ab','F') else 3; c.part(cbp,b+i,f'{r}{o}:1 r:2',1.1*v,.45); c.part(vcp,b+i,f'{r}{o}:1 r:2',.9*v,.4); c.part(vpz,b+i,f'r:1 [{CH[i]}]:1 [{CH[i]}]:1',.75*v,-.3); hit(c,wood,b+i,[1,2] if not big else [1,2,2.5],.7*v,.5)
+            if big: c.part(tu,b+i,f'{r}{o}:1 r:2',.95*v,.4); c.part(tbs,b+i,f'r:1 [{CH[i]}]:.5 r:.5 [{CH[i]}]:.5 r:.5',.6*v,.3,up=-12); hit(c,bd,b+i,[0],.8*v); hit(c,snl,b+i,[1,2] if i%4!=3 else [1,1.5,2,2.5],.7*v,-.15)
+    # The organ, late at night, with all the stops out
+    hit(c,tam,0,[0]); c.part(org,0,'G5>:.25 F#5:.25 G5>:2.5 F5:.25 Eb5:.25 D5:.25 C5:.25 B4>:2',1.,up=0); c.part(org,0,'G4>:.25 F#4:.25 G4>:2.5 F4:.25 Eb4:.25 D4:.25 C4:.25 B3>:2',.9); c.part(org,2,'[C2 G2 C3]:1 [B2 D3 F3 Ab3]>:2 [C3 Eb3 G3 C4]>:3',.95); c.part(roll,0,'C3:6',.5); c.part(vtr,1,'[G5 B5]:3 [Ab5 B5]:3 [G5 C6]:3',.6,-.4); hit(c,crashm,2,[1])
+    whirl(4); c.part(cl,4,T,1.,.2,up=-12); c.part(harp,4,' '.join(f'{x.split()[0]}:.5 {x.split()[1]}:.5 {x.split()[2]}:.5 {x.split()[3]}:.5 {x.split()[2]}:.5 {x.split()[1]}:.5' for x in OC),.55,.4,up=12); c.part(gl,4,T,.4,.5); c.part(th,8,'C5:3 C5:3 B4:3 C5:3',.5)
+    whirl(12,1.05); c.part(vln,12,T,1.1,-.45,early=.03); c.part(vln,12,T,.6,-.3,up=12,early=.03); c.part(vla,12,T,.6,0,up=-12); c.part(hn,12,' '.join(f'[{x}]:3' for x in ['G3 C4','G3 Eb4','Ab3 C4','G3 B3','Ab3 C4','Ab3 C4','G3 B3','G3 C4']),.75,-.4); hit(c,crashm,12,[0]); c.part(pic,15,'r:1 B5:.25 D6:.25 F6:.25 Ab6:.25 G6:1',.4,.3); c.part(pic,19,'C6:.25 Eb6:.25 G6:.25 C7:.25 r:2',.4,.3)
+    # Something on the slab sits up, a piece at a time
+    for i in range(12):
+        b=20+i; k=[0,0,1,1,2,2,3,3,4,4,5,5][i]; c.part(cb,b,'C3>:3' if i%2==0 else 'F#2>:3',1.1,.45,up=k-12 if i%2==0 else k); c.part(bn,b,'C3>:1 F#3:1 C3:1' if i%2==0 else 'F#3>:1 C4:1 A3:1',.95,.2,up=k); c.part(vct,b,'[C3 F#3]:3',.6,.4,up=k); hit(c,anv if i%4==0 else wood,b,[0],.6,.5); hit(c,bd,b,[0,2],.55)
+        if i%2: c.part(xy,b,'C6:.25 F#6:.25 C6:.25 F#6:.25 r:2',.8,.5,up=k); c.part(vlt,b,'r:1 [C5 Eb5 F#5]:2',.7,-.1,up=k)
+        if i>5: c.part(tbs,b,'[C3 F#3 A3]>:.5 r:2.5',.6+i*.04,.3,up=k)
+    c.part(th,20,'F#5:4 G5:2 Ab5:4 A5:2 B5:4 C6:2 D6:3 Eb6:3 F#6:6 G6:6',.85); c.part(roll,28,'G2:12',.7); c.part(org,28,'[C3 F#3 A3 Eb4]:3 [C#3 G3 Bb3 E4]:3 [D3 G#3 B3 F4]:3 [G2 F3 B3 D4]:3',.7); swell(c,32,0)
+    whirl(32,1.15,True)
+    for i,u,v,p in ((org,0,.8,0),(org,-12,.7,0),(vln,0,1.1,-.45),(vln,12,.7,-.3),(tp,-12,.9,-.2),(hn,-12,1.,-.4)): c.part(i,32,T,v,p,up=u)
+    hit(c,crash,32,[0]); hit(c,crashm,36,[0]); c.part(vtr,32,' '.join(f'[{x}]:3' for x in CH),.5,-.4,up=12)
+    for i in range(8): ch=['C4 Eb4 F#4 A4','C#4 E4 G4 Bb4','D4 F4 Ab4 B4','Eb4 F#4 A4 C5','E4 G4 Bb4 C#5','F4 Ab4 B4 D5','G4 B4 D5 F5','G4 B4 D5 F5'][i]; b=40+i; v=.7+i*.07; c.part(vtr,b,f'[{ch}]:3',v,-.4,up=12); c.part(tps,b,f'[{ch}]>:.5 r:.5 [{ch}]:.5 r:.5 [{ch}]>:.5 r:.5',v*.9,-.2); c.part(org,b,f'[{ch}]:3',.5+i*.05,up=-12); c.part(roll,b,'G2:3',.3+i*.07); c.part(vcs,b,'C3>:.5 G3:.5 C3:.5 G3:.5 C3:.5 G3:.5',1.,.4,up=i%4); hit(c,bd,b,[0],.8)
+    c.part(fall,47,'r:1 G4:1.5 r:.5',.6,.3); swell(c,48,0,.8); return c
+
+def the_battlements():                                 # A gallop, a gale, and nothing to hold on to
+    c=Cue(152,40); R='C4>:.5 C4:.25 C4:.25 Eb4:.5 C4:.25 C4:.25 G4>:.5 C4:.25 C4:.25 Ab4:.5 G4:.5'; K=[0,0,0,0,3,3,-2,-2]
+    T='C5>:3 D5:.5 Eb5:.5 | G5>:3 F5:1 | Eb5:1.5 D5:.5 C5:1 Ab4:1 | G4:4 | Eb5>:3 F5:.5 G5:.5 | Bb5>:3 Ab5:1 | G5:1 F5:1 D5:1 B4:1 | C5:4'; CH=['C3 Eb3 G3','C3 Eb3 G3','Ab2 C3 Eb3','G2 B2 D3','C3 Eb3 G3','Eb3 G3 Bb3','G2 B2 F3','C3 Eb3 G3']
+    def ride(b,n=8,v=1.,k=0):
+        for i in range(n):
+            c.part(vls,b+i,R,.8*v,.1,up=k); c.part(vcs,b+i,R,.95*v,.4,up=k-12); c.part(cbs,b+i,'C3>:1 C3:.5 C3:.5 G2>:1 Ab2:.5 G2:.5',1.*v,.45,up=k-12); hit(c,snl,b+i,[0,.5,.75,1,1.5,1.75,2,2.5,2.75,3,3.5],.6*v,-.15); hit(c,bd,b+i,[0,2],.7*v)
+            if i%2==0: c.part(timp,b+i,'C3>:1 r:1 G2:1 G2:1',.8*v,up=k if abs(k)<4 else 0)
+    def gust(b,v=1.,k=0): c.part(vsp,b,'C5:.25 D5:.25 Eb5:.25 F5:.25 G5:.25 Ab5:.25 B5:.25 C6:.25 D6:.25 Eb6:.25 D6:.25 B5:.25 Ab5:.25 F5:.25 D5:.25 B4:.25',.9*v,-.4,up=k); c.part(fl,b,'r:2 C6:.25 B5:.25 Bb5:.25 A5:.25 Ab5:.25 G5:.25 F#5:.25 F5:.25',.6*v,.2,up=k)
+    hit(c,crash,0,[0]); hit(c,tam,0,[0]); c.part(tb,0,'[C3 G3 C4]>:4 [Db3 Ab3 Db4]>:4',1.1,.3); c.part(org,0,'[C3 Eb3 G3 C4]:4 [Db3 F3 Ab3 Db4]:4',.7); c.part(roll,0,'C3:8',.7); gust(0,1.); gust(1,1.,1); c.part(roll,2,'G2:8',.5); gust(2); gust(3)
+    ride(4); c.part(hn,4,T,1.15,-.4); c.part(tb,4,T,.7,.3,up=-12); hit(c,crashm,4,[0]); gust(7,.8); gust(11,.8)
+    ride(12,8,1.05); 
+    for i,u,v,p in ((vln,12,1.1,-.45),(tp,0,.9,-.2),(hn,0,.8,-.4)): c.part(i,12,T,v,p,up=u)
+    for i,ch in enumerate(CH): c.part(org,12+i,f'[{ch}]:4',.45,up=12); c.part(tu,12+i,f'{ch.split()[0][:-1]}{3 if ch[0]=="C" or ch[0]=="E" else 2}:4',.8,.4)
+    hit(c,crash,12,[0]); gust(15,.9); swell(c,20,0,.8)
+    # The eye of the storm. Bats
+    for b in range(20,28):
+        k=[0,0,1,1,2,2,4,4][b-20]; c.part(pic,b,'r:.5 G6:.125 Ab6:.125 G6:.125 Ab6:.125 G6:.25 r:.75 Ab6:.125 G6:.125 Ab6:.125 G6:.125 r:1.5' if b%2 else 'r:2 F6:.125 Gb6:.125 F6:.125 Gb6:.125 r:.5 F6:.125 Gb6:.125 F6:.125 Gb6:.125 r:.5',.55,.3 if b%2 else -.3,up=k-3); c.part(vlt,b,'[C5 F#5]:4',.6,-.1,up=k-12); c.part(cbp,b,'C3:1 r:1 F#2:1 r:1',1.1,.45,up=k); c.part(harp,b,'C5:.25 F#5:.25 A5:.25 C6:.25 r:1 A5:.25 F#5:.25 C5:.25 A4:.25 r:1',.6,.4,up=k); hit(c,wood,b,[0,1.5,3],.6,.5)
+        if b%2==0: hit(c,tam,b,[0],.45); c.part(tbs,b,'[C3 F#3]>:.5 r:3.5',.9,.3,up=k)
+    c.part(th,20,'C6:3 B5:1 C6:4 C#6:3 C6:1 F#6:4 G6:4 Ab5:4 B5:4 D6:4',.95); swell(c,28,0)
+    ride(28,8,1.15,2)
+    for i,u,v,p in ((vln,12,1.1,-.45),(vln,24,.6,-.3),(tp,0,1.,-.2),(hn,0,1.1,-.4),(tb,-12,.9,.3),(xy,12,.5,.5)): c.part(i,28,T,v,p,up=u+2)
+    for i,ch in enumerate(CH): c.part(org,28+i,f'[{ch}]:4',.55,up=14)
+    hit(c,crash,28,[0]); hit(c,crash,32,[0],.7); c.part(th,28,'D6:8 Bb5:4 A5:4 F6:8 C#6:4 D6:4',.5)
+    for i in range(4): ch=['D4 F4 Ab4 B4','Eb4 F#4 A4 C5','F4 Ab4 B4 D5','G4 B4 D5 F5'][i]; b=36+i; v=.8+i*.1; c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(tps,b,f'[{ch}]>:.5 [{ch}]:.25 [{ch}]:.25 [{ch}]>:1 [{ch}]>:.5 [{ch}]:.25 [{ch}]:.25 [{ch}]>:1',v,-.2); c.part(roll,b,'G2:4',.5+i*.12); hit(c,bd,b,[0,2],1.); gust(b,.8,i); c.part(org,b,f'[{ch}]:4',.6,up=-12)
+    swell(c,40,0,.9); return c
+
+def baroness_brayne():                                 # Toccata and fugue and stamping
+    c=Cue(132,34); G='C3>:1 G3:.5 C3:.5 Eb3>:1 G3:.5 F#3:.5'; H='Ab2>:1 Ab3:.5 G3:.5 G2>:1 B2:.5 D3:.5'
+    S1='C5>:.5 B4:.25 C5:.25 Eb5>:.5 D5:.25 Eb5:.25 G5>:.5 F#5:.25 G5:.25 Ab5>:1 | G5:.25 F5:.25 Eb5:.25 D5:.25 Eb5>:.5 C5:.5 B4:.25 C5:.25 D5:.25 F5:.25 B4>:1 | C5>:.5 B4:.25 C5:.25 Eb5>:.5 D5:.25 Eb5:.25 C6>:.5 B5:.25 C6:.25 Ab5>:1 | G5:.5 F5:.5 D5:.5 B4:.5 C5>:2'
+    S2='Eb5>:.5 D5:.25 Eb5:.25 G5>:.5 F5:.25 G5:.25 Bb5>:.5 A5:.25 Bb5:.25 C6>:1 | Bb5:.25 Ab5:.25 G5:.25 F5:.25 G5>:.5 Eb5:.5 D5:.25 Eb5:.25 F5:.25 Ab5:.25 D5>:1 | F5>:.5 E5:.25 F5:.25 Ab5>:.5 G5:.25 Ab5:.25 B5>:.5 C6:.25 D6:.25 Eb6>:1 | D6:.5 B5:.5 Ab5:.5 F5:.5 G5>:2'; T=S1+' | '+S2
+    CH=['C4 Eb4 G4','G3 B3 F4','C4 Eb4 Ab4','G3 B3 D4','Eb4 G4 Bb4','Bb3 D4 F4','F4 Ab4 B4','G3 B3 F4']
+    hit(c,crash,0,[0]); hit(c,tam,0,[0]); c.part(org,0,'[C2 C3 G3 C4 Eb4 G4]>:3 r:.5 [C3 C4]:.5 [Db3 Ab3 Db4 F4 Ab4]>:3 r:1',1.1); c.part(tb,0,'[C3 G3 C4]>:3 r:1 [Db3 Ab3 Db4]>:3 r:1',1.,.3); c.part(roll,0,'C3:8',.8); c.part(xy,1,'r:3 G5:.25 Ab5:.25 B5:.25 D6:.25',.8,.5)
+    def stamp(b,n=8,v=1.,heavy=True):
+        for i in range(n):
+            t=G if i%2==0 else H
+            for q,u,w,p in ((vcs,0,1.05,.4),(cbs,-12 if i%2==0 else 0,1.1,.45),(bns,0,.8,.2)): c.part(q,b+i,t,w*v,p,up=u)
+            hit(c,bd,b+i,[0,2],.9*v); hit(c,snl,b+i,[1,1.5,3] if i%4!=3 else [1,1.5,2.5,3,3.25,3.5,3.75],.8*v,-.15)
+            if heavy: c.part(tu,b+i,'C3>:1 r:1 G2>:1 r:1' if i%2==0 else 'Ab2>:1 r:1 G2>:1 r:1',.95*v,.4); c.part(timp,b+i,'C3>:1 r:1 G2:1 r:1',.8*v)
+    stamp(2,8,.9,False); c.part(org,2,T,1.1); hit(c,crashm,2,[0]); c.part(cl,6,S2,.6,.2,up=-12)
+    stamp(10,8,1.05); c.part(org,10,T,.75)
+    for i,u,v,p in ((vsp,0,1.1,-.45),(vsp,12,.7,-.3),(tps,0,.7,-.2)): c.part(i,10,T,v,p,up=u)
+    for i,ch in enumerate(CH): c.part(tbs,10+i,f'[{ch}]>:.5 r:1 [{ch}]:.5 r:1 [{ch}]>:.5 r:.5',.75,.3,up=-12); c.part(hn,10+i,f'[{ch}]:4',.8,-.4)
+    hit(c,crash,10,[0]); c.part(th,14,'G5:4 F5:4 Ab5:4 B5:4',.6)
+    # She remembers that she used to dance
+    for i in range(8):
+        b=18+i; r=['Ab','Ab','Db','Db','Eb','Eb','G','G'][i]; ch=['C4 Eb4','C4 Eb4','F4 Ab4','F4 Ab4','G4 Db5','G4 Bb4','F4 B4','F4 B4'][i]; o=3 if r in ('Db','Eb') else 2; c.part(cbp,b,f'{r}{o}:1.333 r:2.667',1.1,.45); c.part(vpz,b,f'r:1.333 [{ch}]:1.333 [{ch}]:1.333',.8,-.3); c.part(harp,b,f'{r}{o+1}:.667 {ch.split()[0]}:.667 {ch.split()[1]}:.667 {ch.split()[1]}:.667 {ch.split()[0]}:.667 {ch.split()[1]}:.667',.6,.4); hit(c,wood,b,[1.333,2.667],.7,.5)
+    W='Eb5:2.667 F5:1.333 | Eb5:1.333 C5:1.333 Ab5:1.333 | F5:2.667 Ab5:1.333 | Db6:4 | C6:2.667 Bb5:1.333 | G5:1.333 Bb5:1.333 Eb6:1.333 | D6:1.333 B5:1.333 Ab5:1.333 | G5:4'; c.part(vln,18,W,1.1,-.45,early=.03); c.part(th,18,W,.7); c.part(ob,18,W,.5,.2,up=-12); c.part(roll,24,'G2:8',.6); swell(c,26,0)
+    stamp(26,4,1.2)
+    for i,u,v,p in ((org,0,.9,0),(org,-12,.7,0),(vln,0,1.,-.45),(vln,12,.7,-.3),(tps,0,.9,-.2),(xy,12,.6,.5)): c.part(i,26,S1,v,p,up=u)
+    hit(c,crash,26,[0]); c.part(hn,26,'C4>:4 B3:4 C4>:4 D4:4',1.,-.4); c.part(tb,26,'[C3 G3]>:4 [B2 F3]:4 [C3 Ab3]>:4 [G2 F3]:4',.8,.3)
+    for i in range(4): ch=['D4 F4 Ab4 B4','F4 Ab4 B4 D5','Ab4 B4 D5 F5','B4 D5 F5 Ab5'][i]; b=30+i; v=.85+i*.1; c.part(org,b,f'[{ch}]:4',.8,up=-12); c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(tps,b,f'r:.5 [{ch}]>:.5 [{ch}]>:1 r:.5 [{ch}]>:.5 [{ch}]>:1',v,-.2,up=-12 if i>1 else 0); c.part(roll,b,'G2:4',.6+i*.12); c.part(vcs,b,'G2>:.5 G3:.5 G2:.5 G3:.5 G2>:.5 G3:.5 G2:.5 G3:.5',1.1,.4); hit(c,bd,b,[0,1,2,3],.9); c.part(th,b,f'{ch.split()[-1]}:4',.75,up=12)
+    hit(c,crashm,30,[0]); swell(c,34,0); return c
+
 def the_chase():                                       # Brass up front, strings underneath, brakes nowhere
     c=Cue(172,44); CH=[('D','D3 F3 A3'),('D','D3 F3 A3'),('Bb','D3 F3 Bb3'),('C','C3 E3 G3'),('D','D3 F3 A3'),('G','D3 G3 Bb3'),('A','C#3 E3 A3'),('D','D3 F3 A3')]
     GAL='{0}4>:.5 {0}4:.25 {0}4:.25 {1}4>:.5 {1}4:.25 {1}4:.25 {0}4>:.5 {0}4:.25 {0}4:.25 {2}4>:.5 {1}4:.25 {1}4:.25'
@@ -331,7 +407,7 @@ def sting(kind):
         for ins,u,p in ((tbs,0,.3),(tps,12,-.2),(hn,0,-.4)): c.part(ins,0,f'[{ch}]>:{.6+i*.5}',v,p,up=u)
         c.part(vtr,0,f'[{ch}]:{1.2+i}',.8*v,-.4,up=24); c.part(tu,0,f'{["D2","Eb2","F2"][i]}>:{.8+i*.5}',v,.4); c.part(timp,0,'D3>:1',1.2); hit(c,bd,0,[0]); hit(c,crashm if i<2 else crash,0,[0],.9)
     return c
-CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,chase=the_chase,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
+CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,castle=castle_brayne,battlements=the_battlements,brayne=baroness_brayne,chase=the_chase,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
 def save(name,x,kbps): sf.write(f'{name}.wav',x.T,SR); subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f'{name}.wav','-c:a','libmp3lame','-b:a',f'{kbps}k',f'{name}.mp3'],check=True)
 if __name__=='__main__':
     for n in sys.argv[1:] or [*CUES,*STINGS]:

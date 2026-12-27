@@ -8,7 +8,7 @@ export class Brayne implements Boss {
   x = 11.5; readonly y = 0; z = 2.6; fx = -0.7; fz = 0.7; t = 2.6; mode: 'walk' | 'mark' | 'charge' | 'volley' | 'call' | 'storm' | 'short' | 'rise' = 'walk';
   /** Where the charge will end. */ goal = { x: 7.5, z: 6.5 }; /** The corner she backs off to. */ private lair = { x: 11.5, z: 2.6 }; /** Lightning on its way down. */ strikes: { x: number; z: number; t: number }[] = [];
   get open() { return this.mode === 'short'; }
-  get tip() { return this.open ? 'Her fuse has gone! Shoot the jar!' : this.mode === 'mark' ? 'She’s about to charge!' : 'Get the lightning between you, or turn it on her!'; }
+  get tip() { return this.open ? 'Her fuse has gone! Shoot the jar!' : this.mode === 'mark' ? 'She’s about to charge!' : 'Keep the lightning between you!'; }
   marks() { return this.open ? [{ x: this.x, y: 1, z: this.z }] : []; }
   floor() { return null; }
   beam() { return null; }
@@ -28,7 +28,7 @@ export class Brayne implements Boss {
     if (this.mode === 'walk') {
       const v = (1.25 + this.phase * 0.3) * dt, x = this.x, z = this.z; if (near > 1) { this.x += this.fx * v; this.z += this.fz * v; } this.keep(); if (storm.touches(this.x, this.z, 1)) { this.x = x; this.z = z; }   // she can see it perfectly well
       if (this.t <= 0) this.think(g, prey);
-    } else if (this.mode === 'mark') { if (this.t > 0.3) { const l = Math.min(near + 2.4, 9); this.goal = { x: this.x + this.fx * l, z: this.z + this.fz * l }; this.goal.x = Math.max(LAB.rim, Math.min(LAB.w - LAB.rim, this.goal.x)); this.goal.z = Math.max(LAB.rim, Math.min(LAB.d - LAB.rim, this.goal.z)); } if (this.t <= 0) { if (this.wary > 0 && this.risky(g, this.goal)) { this.balk(g); return; } this.mode = 'charge'; this.t = 2; const l = Math.hypot(this.goal.x - this.x, this.goal.z - this.z) || 1; this.fx = (this.goal.x - this.x) / l; this.fz = (this.goal.z - this.z) / l; g.emit('brayneCharge', this); } }
+    } else if (this.mode === 'mark') { if (this.t > 0.3) { const l = Math.min(near + 2.4, 9); this.goal = { x: this.x + this.fx * l, z: this.z + this.fz * l }; this.goal.x = Math.max(LAB.rim, Math.min(LAB.w - LAB.rim, this.goal.x)); this.goal.z = Math.max(LAB.rim, Math.min(LAB.d - LAB.rim, this.goal.z)); } if (this.t <= 0) { if (this.wary > 0 && this.risky(g, { ...this.goal, y: 0 })) { this.balk(g); return; } this.mode = 'charge'; this.t = 2; const l = Math.hypot(this.goal.x - this.x, this.goal.z - this.z) || 1; this.fx = (this.goal.x - this.x) / l; this.fz = (this.goal.z - this.z) / l; g.emit('brayneCharge', this); } }
     else if (this.mode === 'charge') { const l = Math.hypot(this.goal.x - this.x, this.goal.z - this.z); if (l < DASH * dt || this.t <= 0) this.rest(1.5); else { this.x += this.fx * DASH * dt; this.z += this.fz * DASH * dt; } }
     else if (this.mode === 'volley') { if (this.t <= 0) { g.emit('brayneVolley', this); const a = Math.atan2(this.fz, this.fx); for (let i = 0; i < 1 + this.phase; i++) { const q = a + (i - this.phase / 2) * 0.7; g.shots.push({ x: this.x, y: 0.6, z: this.z, vx: Math.cos(q) * 3.4, vy: 0, vz: Math.sin(q) * 3.4, life: 3.6, enemy: true, power: 1, size: 0, kind: 'thought' }); } this.rest(1.7); } }
     else if (this.mode === 'call') { if (this.t <= 0) { for (const i of [-1, 1]) if (g.foes.length < 4) g.addFoe('bat', { x: this.x + i, y: 2.4, z: this.z }, 0.8 + i * 0.4, i * 2); this.rest(1.6); } }

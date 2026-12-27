@@ -2,7 +2,7 @@
 
 A browser game: isometric platform action in the spirit of *Escape from the Planet of the Robot Monsters*, spoofing the science fiction and horror B movies of the 1940s, 50s and 60s. One or two players on one screen, on desktop or phone.
 
-**Built so far (Act One of three):**
+**Built so far (Act One, and the start of Act Two):**
 
 | | Picture | Boss |
 |---|---|---|
@@ -11,6 +11,7 @@ A browser game: isometric platform action in the spirit of *Escape from the Plan
 | Reel 3 | The Anthill That Ate Nevada! | The Queen |
 | Reel 4 | Horror of Lagoon Nine! | Old Gilbert |
 | Chapter 1 | Flight of the Rocket Bike! (a chase between acts) | Zorvane's flagship |
+| Reel 5 | Castle of Baroness Brayne! | Baroness Brayne |
 
 Thirteen reels are planned.
 
