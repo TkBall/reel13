@@ -14,6 +14,7 @@ A browser game: isometric platform action in the spirit of *Escape from the Plan
 | Reel 5 | Castle of Baroness Brayne! | Baroness Brayne |
 | Reel 6 | It Oozed at Midnight! | The Big Dessert |
 | Reel 7 | Valley of the Lost Lizards! | Tyrannosaurus Regina |
+| Reel 8 | Carnival of Screams! | Mr. Grin |
 
 Thirteen reels are planned.
 

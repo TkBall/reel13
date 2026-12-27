@@ -33,6 +33,13 @@ class Surf(Inst):
         if s.wah and sec>.6: bend=t+.0011*np.sin(2*np.pi*5.2*t)*np.minimum(1,t/.5)/5.2; y=np.interp(bend*SR,np.arange(n),y)*(1+.22*np.sin(2*np.pi*6.4*t))
         y=np.tanh(y*2.2)/2.2; h=min(n,int(sec*SR)); r=int(s.release*SR); y[h:h+r]*=np.linspace(1,0,r)[:len(y[h:h+r])]; y[h+r:]=0; return (y*(s.gain*vel*.1/(np.sqrt(np.mean(y[:int(.25*SR)]**2))+1e-6))).astype('float32')
 gtr=Surf(.95); gtb=Surf(1.05,.2,False)
+class Steam:
+    """A fairground organ that runs on hot water and has not been serviced. Synthesised: whistle, breath, chiff, and no two pipes agreeing."""
+    def __init__(s,gain): s.gain=gain
+    def play(s,m,sec,vel=1.):
+        f=440*2**((m-69)/12)*2**((((m*7)%13)-6)*2.6/1200); n=int((sec+.09)*SR); t=np.arange(n)/SR; w=1+.006*np.sin(2*np.pi*6.6*t)*np.minimum(1,t/.25)-.03*np.exp(-t*60); ph=2*np.pi*f*np.cumsum(w)/SR; y=np.sin(ph)+.42*np.sin(2*ph+.3)+.24*np.sin(3*ph)+.13*np.sin(4*ph)+.09*np.sin(5*ph)+.4*np.sin(ph*1.006)
+        air=sosfilt(butter(2,[max(300,f*.9),min(9000,f*3.2)],'band',fs=SR,output='sos'),rng.normal(size=n)); y=y+air*(.16+1.3*np.exp(-t*45)); e=np.minimum(1,t/.012)*np.minimum(1,np.maximum(0,(sec+.07-t)/.07)); return (y*e*(1+.09*np.sin(2*np.pi*6.6*t))*s.gain*vel*.075).astype('float32')
+steam=Steam(1.)
 def shiver(notes,div=.125):                            # every note picked as fast as a cold hand can go
     return ' | '.join(' '.join(f'{n}{">" if i==0 else ""}:{div}' for q in bar.split() for n,l in [q.split(':')] for i in range(int(round(float(l)/div)))) if bar.strip()!='r:4' else 'r:4' for bar in notes.split('|'))
 def hit(c,i,bar,beats,vel=1.,pan=0,wet=.4):
@@ -491,6 +498,54 @@ def her_majesty():                                     # She enters in three-ton
     for i in range(2): ch=['D4 F4 G#4 B4','F4 G#4 B4 D5'][i]; b=26+i; c.part(vtr,b,f'[{ch}]:4',1.,-.4,up=12); c.part(tps,b,f'[{ch}]>:.5 [{ch}]:.5 r:1 [{ch}]>:.5 [{ch}]:.5 r:1',1.,-.2); c.part(tu,b,'G2>:1 G2>:1 G2>:1 G2>:1',1.3,.4); c.part(roll,b,'G2:4',.9); hit(c,bd,b,[0,1,2,3],1.2)
     c.part(fall,27,'r:1 G3>:2.5 r:.5',.9,.3); swell(c,28,0,.9); return c
 
+def the_midway():                                      # Everybody loves a parade. This one is following you
+    c=Cue(128,32); K=[0]*8+[0]*8+[5]*4+[3]*4+[0]*8; CH=['C4 Eb4 G4','C4 Eb4 G4','B3 F4 G4','C4 Eb4 G4','C4 F4 Ab4','C4 Eb4 G4','D4 F#4 C5','B3 F4 G4']; LO=['C3 G2','Eb3 G2','G2 D3','C3 G2','F2 C3','Eb3 C3','D3 Ab2','G2 B2']
+    T='G5>:.5 F#5:.5 G5:.5 Ab5:.5 G5>:1 C5:1 | Eb5:.5 D5:.5 Eb5:.5 F5:.5 Eb5>:1 G4:1 | F5>:.5 E5:.5 F5:.5 Gb5:.5 F5:.5 D5:.5 B4:.5 Ab4:.5 | G4:.5 B4:.5 C5:.5 D5:.5 Eb5>:2 | Ab5>:.5 G5:.5 Ab5:.5 A5:.5 Ab5>:1 F5:1 | G5:.5 F#5:.5 G5:.5 Ab5:.5 G5>:1 Eb5:1 | D5:.5 Eb5:.5 E5:.5 F5:.5 F#5:.5 G5:.5 Ab5:.5 A5:.5 | B5>:1 G5:1 G5>:1 r:1'
+    def oompah(b,n,v=1.,k=0,brass=True):
+        for i in range(n):
+            a,d=LO[i%8].split(); ch=CH[i%8]; c.part(cbp,b+i,f'{a}:1 r:1 {d}:1 r:1',1.1*v,.45,up=k); hit(c,bd,b+i,[0,2],.9*v); hit(c,snl,b+i,[1,3] if i%4!=3 else [1,2,2.5,3,3.5],.8*v,-.15)
+            if brass: c.part(tu,b+i,f'{a}>:.6 r:1.4 {d}>:.6 r:1.4',1.1*v,.4,up=k); c.part(tbs,b+i,f'r:1 [{ch}]:.5 r:1.5 [{ch}]:.5 r:.5',.65*v,.3,up=k-12)
+            else: c.part(vpz,b+i,f'r:1 [{ch}]:.5 r:1.5 [{ch}]:.5',.8*v,-.3,up=k)
+            if i%2: hit(c,wood,b+i,[0,.5,1.5,2,3],.5*v,.5)
+    hit(c,crash,0,[0]); hit(c,tam,0,[0],.7); c.part(steam,0,'[C4 F#4 C5 Eb5]>:2 [B3 F4 B4 D5]>:2 C6:.25 B5:.25 Bb5:.25 A5:.25 Ab5:.25 G5:.25 Gb5:.25 F5:.25 E5:.25 Eb5:.25 D5:.25 Db5:.25 C5:.25 B4:.25 Bb4:.25 A4:.25',1.1); c.part(tbs,0,'[C3 F#3]>:2 [B2 F3]>:2 r:4',1.2,.3); c.part(roll,0,'G2:8',.8)
+    oompah(2,6,.9,0,False); c.part(steam,2,T.rsplit(' | ',2)[0],1.05,-.1); c.part(steam,2,T.rsplit(' | ',2)[0],.45,.2,up=-12); c.part(xy,5,'r:2 Eb6:.25 D6:.25 Eb6:.25 D6:.25 Eb6:1',.7,.5)
+    oompah(8,8,1.05); [c.part(i,8,T,v,p,up=u) for i,u,v,p in ((steam,0,.8,-.1),(vln,0,1.,-.45),(pic,12,.4,.3),(xy,12,.6,.5))]; c.part(hn,8,'C4:4 Eb4:4 D4:4 G4:4 Ab4:4 G4:4 F#4:4 F4:4',1.,-.4); hit(c,crash,8,[0])
+    # The trombones have been drinking
+    S='F4>:1.5 E4:.5 F4:1 C4:1 | Ab4>:1.5 G4:.5 F4:2 | Bb4>:1 A4:.5 Ab4:.5 G4>:1 E4:1 | F4>:3 r:1'; oompah(16,4,1.,5); c.part(tb,16,S,1.2,.3); c.part(fall,19,'r:2.5 F4>:1.5',1.,.3); c.part(clst,16,'r:3 C6:.25 B5:.25 Bb5:.25 A5:.25 r:3 Ab5:.25 G5:.25 Gb5:.25 F5:.25 r:4 r:1 C6:.25 Db6:.25 C6:.25 Db6:.25 C6:1',.9,-.3)
+    oompah(20,4,1.,3); c.part(tb,20,S,1.1,.3,up=-2); c.part(steam,20,S,.8,-.1,up=10); c.part(th,20,'G5:4 Bb5:4 Db6:4 Eb6:4',.6); swell(c,24,0,.8)
+    oompah(24,8,1.15); [c.part(i,24,T,v,p,up=u) for i,u,v,p in ((steam,0,.9,-.1),(steam,12,.35,.2),(tp,0,.9,-.2),(vln,12,.9,-.45),(hn,-12,1.,-.4),(pic,12,.4,.3),(xy,12,.6,.5))]; hit(c,crash,24,[0]); hit(c,crashm,28,[0]); c.part(th,24,'G5:8 F5:4 G5:4 Ab5:4 G5:4 C6:4 B5:4',.5); swell(c,32,0,.9); return c
+
+def hall_of_mirrors():                                 # A waltz, and the same waltz walking backwards
+    c=Cue(132,44,3); import re as _r
+    T='E5:1.5 F5:.5 E5:1 | A5:2 G#5:1 | B5:1 A5:1 F5:1 | E5:3 | D5:1.5 E5:.5 F5:1 | E5:1 C5:1 A4:1 | B4:1 G#4:1 D5:1 | C5:2 A4:1'; back=lambda t:' '.join(_r.findall(r'\S+:[\d.]+',t)[::-1]); B=['A','A','D','A','D','A','E','A']; CH=['C4 E4','C4 E4','D4 F4','C4 E4','D4 F4','C4 E4','B3 G#4','C4 E4']; BR,CR=B[::-1],CH[::-1]
+    def turn(b,B,CH,v=1.,full=False):
+        for i in range(8):
+            r=B[i]; o=2 if r in 'AE' else 3; c.part(cbp,b+i,f'{r}{o}:1 r:2',1.1*v,.45); c.part(vpz,b+i,f'r:1 [{CH[i]}]:1 [{CH[i]}]:1',.75*v,-.3); c.part(harp,b+i,' '.join(f'{x}:.5' for x in (CH[i].split()*3)),.45*v,.4,up=12)
+            if full: c.part(tu,b+i,f'{r}{o}:1 r:2',.8*v,.4); c.part(hn,b+i,f'[{CH[i]}]:3',.65*v,-.4); hit(c,snl,b+i,[1,2],.6*v,-.15); hit(c,bd,b+i,[0],.7*v)
+    c.part(gl,0,'E6:.5 B5:.5 G#5:.5 E5:.5 G#5:.5 B5:.5 E6:3 F6:.5 C6:.5 A5:.5 F5:.5 A5:.5 C6:.5 E6:3',1.2,.5); c.part(vtr,0,'[E5 G#5 B5]:6 [F5 A5 C6]:3 [E5 G#5 B5]:3',.6,-.4); hit(c,tam,0,[0],.5)
+    turn(4,B,CH,.9); c.part(gl,4,T,1.3,-.5,up=12); c.part(cl,4,T,.8,-.4)
+    turn(12,BR,CR,.95); c.part(gl,12,back(T),1.3,.5,up=12); c.part(ob,12,back(T),.8,.4); c.part(th,12,'A5:6 G#5:3 A5:3 F5:3 E5:3 D5:3 E5:3',.45)
+    # Both at once. It nearly fits
+    turn(20,B,CH,1.05,True); c.part(vln,20,T,1.1,-.6); c.part(fl,20,back(T),.9,.6,up=12); c.part(steam,20,T,.5,-.5); c.part(steam,20,back(T),.4,.5); hit(c,crashm,20,[0])
+    for i in range(8):                                 # One of the reflections is late
+        b=28+i; k=[0,1,2,3,4,5,6,7][i]; c.part(vlt,b,'[D4 G#4 B4]:3',.6+i*.06,-.1,up=k-3); c.part(vct,b,'[D3 G#3]:3',.6+i*.06,.4,up=k-3); c.part(xy,b,'E6:.25 r:.75 E6:.25 r:.75 r:1',.7,-.6,up=k-3); c.part(gl,b,'r:.5 E6:.25 r:.75 E6:.25 r:1.25',.9,.6,up=k-3); c.part(cbp,b,'D3>:1 G#2:1 r:1',1.1,.45,up=k-3); hit(c,wood,b,[0,1],.6,-.6); hit(c,wood,b,[.5,1.5],.4,.6)
+    c.part(th,28,'B5:3 C6:3 C#6:3 D6:3 D#6:3 E6:3 F6:3 F#6:3',.7); swell(c,36,0,.9); hit(c,crash,36,[0]); turn(36,B,CH,1.2,True); [c.part(i,36,T,v,p,up=u) for i,u,v,p in ((vln,0,1.1,-.45),(vln,12,.7,-.3),(tp,-12,.8,-.2),(steam,0,.7,.1))]; swell(c,44,0,.6); return c
+
+def mister_grin():                                     # A galop for two performers, one of whom is alive in a manner of speaking
+    c=Cue(160,40); R='C3>:.5 G3:.5 [Eb3 G3]:.5 G3:.5 G2>:.5 G3:.5 [Eb3 G3]:.5 G3:.5'; K=[0]*4+[0]*8+[1]*4+[3]*4+[0]*4+[0]*8+[0,1,2,3,4,5,6,7]
+    T='C5>:.5 C5:.5 G5:.5 F#5:.5 G5>:1 Eb5:1 | F5>:.5 F5:.5 Ab5:.5 G5:.5 F5>:1 D5:1 | Eb5:.5 D5:.5 C5:.5 B4:.5 C5:.5 D5:.5 Eb5:.5 F#5:.5 | G5>:1 r:1 G4>:1 r:1 | C5>:.5 C5:.5 G5:.5 F#5:.5 G5>:1 C6:1 | B5>:.5 B5:.5 Ab5:.5 G5:.5 F5>:1 D5:1 | Eb5:.5 F5:.5 F#5:.5 G5:.5 Ab5:.5 F5:.5 D5:.5 B4:.5 | C5>:1 G4:1 C5>:1 r:1'
+    HA=lambda ch:f'r:.5 [{ch}]>:.25 r:.25 [{ch}]>:.25 r:.25 [{ch}]>:.25 r:.25 [{ch}]>:.25 r:1.75'
+    for b in range(2,40):
+        k=K[b]; k=k-12 if k>6 else k; v=.8 if b<12 else 1.; c.part(vcs,b,R,.95*v,.4,up=k); c.part(cbs,b,'C3>:1 r:1 G2>:1 r:1',1.2*v,.45,up=k); c.part(tu,b,'C3>:.6 r:1.4 G2>:.6 r:1.4',1.1*v,.4,up=k); hit(c,bd,b,[0,2],1.*v); hit(c,snl,b,[.5,1,1.5,2.5,3,3.5] if b%4!=3 else [0,.5,1,1.5,2,2.25,2.5,2.75,3,3.25,3.5,3.75],.8*v,-.15); c.part(bns,b,'r:.5 [Eb4 G4]:.5 r:.5 [Eb4 G4]:.5 r:.5 [Eb4 G4]:.5 r:.5 [Eb4 G4]:.5',.7*v,.2,up=k)
+    hit(c,tam,0,[0]); hit(c,crash,0,[0]); zorv='[C4 F#4 Bb4 Eb5]'; c.part(steam,0,f'{zorv}>:3 r:1 '+HA('C5 F#5'),1.1); c.part(tbs,0,'[C3 F#3 Bb3]>:3 r:1',1.3,.3); c.part(tps,1,HA('Eb5 F#5'),.9,-.2)
+    c.part(steam,4,T,1.1,-.1); c.part(cl,4,T,.7,-.3); c.part(tps,7,'r:2 '+HA('G4 B4')[4:],.6,-.2); hit(c,crashm,4,[0])
+    for q,k in ((12,1),(16,3)):                        # Drink a glass of water while you listen to this
+        c.part(bn,q,'C3>:1 Eb3:.5 F3:.5 F#3>:1 F3:1 | Eb3:.5 F3:.5 Eb3:.5 C3:.5 B2>:2',1.3,.3,up=k); c.part(pic,q+2,'C6>:1 Eb6:.5 F6:.5 F#6>:1 F6:1 | Eb6:.5 F6:.5 Eb6:.5 C6:.5 B5>:2',.8,-.3,up=k); c.part(vlt,q,'[C4 F#4]:16',.6,-.1,up=k); c.part(xy,q+1,'r:2 B5:.25 C6:.25 B5:.25 C6:.25 r:1',.8,.5,up=k); c.part(th,q,'G5:8 Ab5:8',.5,up=k); hit(c,wood,q,[0,1.5,3],.8,.5); hit(c,wood,q+2,[0,1.5,3],.8,.5)
+    for i in range(4): ch=['C4 F#4 A4','Db4 G4 Bb4','D4 Ab4 B4','F4 G4 B4'][i]; c.part(tps,20+i,HA(ch),1.1,-.2); c.part(tbs,20+i,HA(ch),1.1,.3,up=-12); c.part(steam,20+i,f'[{ch}]>:1.5 r:2.5',.8,up=12); c.part(roll,20+i,'G2:4',.4+i*.15); hit(c,crashm,20+i,[0],.8)
+    swell(c,24,0); hit(c,crash,24,[0]); [c.part(i,24,T,v,p,up=u) for i,u,v,p in ((steam,0,.8,-.1),(vln,12,1.1,-.45),(tp,0,1.,-.2),(hn,-12,1.1,-.4),(tb,-12,.8,.3),(xy,12,.6,.5),(pic,12,.4,.3))]; c.part(vtr,24,'[Eb5 G5]:4 [F5 Ab5]:4 [Eb5 G5]:4 [D5 G5]:4 [Eb5 G5]:4 [F5 B5]:4 [Eb5 Ab5]:4 [Eb5 G5]:4',.5,-.4)
+    for i in range(8): ch=['C4 Eb4 F#4 A4','Db4 E4 G4 Bb4','D4 F4 Ab4 B4','Eb4 F#4 A4 C5','E4 G4 Bb4 Db5','F4 Ab4 B4 D5','F#4 A4 C5 Eb5','G4 B4 D5 F5'][i]; b=32+i; v=.7+i*.07; c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(tps,b,f'[{ch}]>:.5 r:.5 [{ch}]:.5 [{ch}]:.5 [{ch}]>:.5 r:1.5',v,-.2); c.part(steam,b,' '.join(f'{x}:.25' for x in ch.split()*4),v*.8,up=12); c.part(roll,b,'G2:4',.3+i*.08); c.part(hn,b,f'[{ch}]:4',v*.8,-.35,up=-12)
+    c.part(fall,39,'r:2 G4>:1.7 r:.3',1.,.3); hit(c,crashm,32,[0]); swell(c,40,0); return c
+
 def the_chase():                                       # Brass up front, strings underneath, brakes nowhere
     c=Cue(172,44); CH=[('D','D3 F3 A3'),('D','D3 F3 A3'),('Bb','D3 F3 Bb3'),('C','C3 E3 G3'),('D','D3 F3 A3'),('G','D3 G3 Bb3'),('A','C#3 E3 A3'),('D','D3 F3 A3')]
     GAL='{0}4>:.5 {0}4:.25 {0}4:.25 {1}4>:.5 {1}4:.25 {1}4:.25 {0}4>:.5 {0}4:.25 {0}4:.25 {2}4>:.5 {1}4:.25 {1}4:.25'
@@ -537,7 +592,7 @@ def sting(kind):
         for ins,u,p in ((tbs,0,.3),(tps,12,-.2),(hn,0,-.4)): c.part(ins,0,f'[{ch}]>:{.6+i*.5}',v,p,up=u)
         c.part(vtr,0,f'[{ch}]:{1.2+i}',.8*v,-.4,up=24); c.part(tu,0,f'{["D2","Eb2","F2"][i]}>:{.8+i*.5}',v,.4); c.part(timp,0,'D3>:1',1.2); hit(c,bd,0,[0]); hit(c,crashm if i<2 else crash,0,[0],.9)
     return c
-CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,castle=castle_brayne,battlements=the_battlements,brayne=baroness_brayne,diner=starlite_diner,drivein=double_feature,dessert=big_dessert,valley=lost_valley,volcano=mount_overhead,regina=her_majesty,chase=the_chase,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
+CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,castle=castle_brayne,battlements=the_battlements,brayne=baroness_brayne,diner=starlite_diner,drivein=double_feature,dessert=big_dessert,valley=lost_valley,volcano=mount_overhead,regina=her_majesty,midway=the_midway,mirrors=hall_of_mirrors,grin=mister_grin,chase=the_chase,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
 def save(name,x,kbps): sf.write(f'{name}.wav',x.T,SR); subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f'{name}.wav','-c:a','libmp3lame','-b:a',f'{kbps}k',f'{name}.mp3'],check=True)
 if __name__=='__main__':
     for n in sys.argv[1:] or [*CUES,*STINGS]:

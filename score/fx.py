@@ -358,6 +358,36 @@ def thunder():
 make('thunder',-15,[thunder()],is_loop=True)
 
 
+# ---------- Reel 8: the fair ----------
+def glass(s,n,seed,lo=1900,hi=5200): r=np.random.default_rng(seed); return mixd(*[(osc(np.full(int(.35*SR),r.uniform(lo,hi)),fm=.4,ratio=2.76)*env(.35,.001,.06),r.uniform(.3,1),s*r.random()**1.3) for _ in range(n)])
+def pipes(s,notes,wob=6.6): t=T(s); return sum(osc(f*(1+.008*np.sin(tau*wob*t+i)))+.4*osc(f*2.004) for i,f in enumerate(notes))*np.minimum(1,t/.015)+band(hiss(s),1200,5000)*.35*np.exp(-t*30)
+def balloonrub(s,f0,f1,seed): t=T(s); g=(np.sin(tau*(38+14*np.sin(tau*3*t+seed))*t)>-.2)*1.; return dirt(osc(curve(s,(0,f0),(1,f1))*(1+.05*np.sin(tau*31*t)),'square',fm=1.1)*low(g,900),1.6)
+def whinny(s,f,seed): t=T(s); return dirt(mixd((osc(curve(s,(0,f*.8),(.15,f*1.5),(1,f*.55))*(1+.13*np.sin(tau*15*t)),'square',fm=1.6),1,0),(circuit(s,curve(s,(0,f*2),(.2,f*3),(1,f)),.3,15,seed=seed),.5,0),(pipes(s,[f*.75,f*1.06]),.35,0)),1.5)*env(s,.02,s*.55)
+def haha(n,base,seed): r=np.random.default_rng(seed); return mixd(*[(dirt(osc(curve(.15,(0,base*1.3*k),(1,base*.8*k)),'square',fm=2.1)*env(.15,.006,.05)+band(hiss(.15),900,3000)*.25*env(.15,.004,.03),1.7),1,i*.155+r.uniform(0,.01)) for i in range(n) for k in [1.25-.45*i/n]])
+def klok(k,sp=1.): return raw('Percussion/Claves1_Hit_v2*',k,sp,s=.2)
+make('ping',-15,[mixd((osc(curve(.3,(0,3200+240*k),(.3,2100),(1,1500)),fm=.5)*env(.3,.001,.07),1,0),(glass(.05,3,900+k),.6,0)) for k in range(4)])
+make('mirrorTurn',-12,[mixd((dirt(osc(curve(.42,(0,520),(.5,980+70*k),(1,700))*(1+.05*np.sin(tau*43*T(.42))),'square',fm=1.4)*env(.42,.05,.2),1.4),.7,0),(klok(k,.8),1,.36),(glass(.08,4,910+k),.5,.36)) for k in range(2)])
+make('lampOn',-6.5,[plate(tape(mixd(*[(pipes(.5,[f,f*1.26,f*1.5])*env(.5,.01,.25),.8,i*.11) for i,f in enumerate((523,659,784,1047))],*[(raw('Percussion/Glock/glock_medium_C*',i,1.4,s=.4),.8,.44+i*.06) for i in range(8)]),.12,.3,.5),.25)],duck=.7)
+make('shutter',-6.5,[plate(mixd(*[(raw(M+'metal_hit*',i,1.3-.03*i,s=.14),.5+.03*i,i*.045) for i in range(16)],(thud(.6,55),1.3,.74),(rubble(6,.3,seed=915),.8,.74)),.25)],duck=.7)
+make('balloonPuff',-11,[mixd((balloonrub(.75,180+20*k,640+40*k,k),1,0),(sweep(hiss(.75),curve(.75,(0,600),(1,3000)),3)*env(.75,.5,.3),.5,0)) for k in range(3)])
+make('balloonBurst',-5.5,[plate(mixd((high(hiss(.5),300)*env(.5,.0005,.03),1.6,0),(thud(.5,75,4),1.4,0),(band(hiss(.5),400,2600)*env(.5,.002,.12),.8,.01),(giggle(.5,420,920+k),.35,.18)),.3) for k in range(2)],duck=.55)
+make('pop2',-10,[mixd((high(hiss(.12),900)*env(.12,.0005,.014),1.4,0),(thud(.12,190+30*k,3),1,0),(balloonrub(.4,900+90*k,210,k)*env(.4,.01,.2),.5,.05)) for k in range(4)])
+make('waxAim',-12,[mixd((klok(k,1.1),1,0),(klok(k+1,.9),1,.09),(squelch(.2,k),.4,.1)) for k in range(3)])
+make('waxGun',-10,[mixd((dirt(band(hiss(.16),250,3800)*env(.16,.0008,.028),2.2),1.2,0),(thud(.14,120+9*k),1.1,0),(raw(M+'metal_hit*',k,1.8,s=.08),.3,.02)) for k in range(4)])
+make('waxMelt',-9,[tape(mixd((squelch(.75,k),1,0),(giggle(.7,190,930+k,.35),.6,.05),(osc(curve(.8,(0,300),(1,60)),fm=2.2)*env(.8,.02,.4),.8,0)),.1,.25,.4) for k in range(3)])
+make('waxBack',-10,[mixd((squelch(.5,k+4)[::-1],1,0),(osc(curve(.55,(0,60),(1,260+20*k)),fm=2.)*env(.55,.3,.2),.8,0),(klok(k,.7),.9,.52)) for k in range(2)])
+make('whinny',-10.5,[plate(whinny(.95,520+60*k,940+k),.22) for k in range(3)])
+make('grinMark',-8.5,[mixd((haha(3,330+20*k,950+k),.8,0),(sweep(hiss(.8),curve(.8,(0,2600),(1,300)),4)*env(.8,.3,.4),.7,0),(osc(curve(.8,(0,900),(1,240)),fm=.4)*env(.8,.05,.5),.5,0)) for k in range(2)])
+make('grinSlam',-6.5,[plate(mixd((thud(.6,62+6*k),1.5,0),(band(hiss(.25),500,4200)*env(.25,.0008,.03),1.2,0),(band(hiss(.2),900,5000)*env(.2,.0008,.02),.6,.03)),.25) for k in range(3)],duck=.6)
+make('grinJuggle',-9.5,[mixd(*[(boing(.4,240+80*i+20*k,14,.3),.8,i*.13) for i in range(3)],(haha(2,380,960+k),.5,.1)) for k in range(2)])
+make('grinLaugh',-5.5,[plate(tape(mixd((haha(8,340+30*k,970+k),1.2,0),(haha(7,120,975+k),.7,.08),(pipes(1.2,[262,370,466])*env(1.2,.02,.7),.35,0)),.14,.35,.6),.32) for k in range(2)],duck=.45)
+make('grinTurn',-10,[mixd(*[(klok(i,.8+.05*i),1,i*.05) for i in range(7)],(dirt(osc(curve(.5,(0,300),(.5,620),(1,380)),'square',fm=1.6)*env(.5,.05,.25),1.4),.5,0)) for k in range(1)])
+make('grinHop',-6,[plate(mixd((thud(.9,42,5),1.6,0),(rubble(7,.35,.4,1.1,seed=980+k),.8,.01),(boing(.6,150,9,.4),.6,.02)),.25) for k in range(2)],duck=.6)
+make('grinCrack',-10,[mixd((klok(k,.62+.06*k),1.2,0),(klok(k+1,.5),.8,.015),(ticks(.18,70,1400,985+k),.5,.02),(dirt(osc(curve(.22,(0,520),(1,300)),'square',fm=1.9)*env(.22,.01,.09),1.5),.4,.05)) for k in range(4)])
+make('grinOpen',-4.5,[plate(tape(mixd(*[(klok(i,1.1-.05*i),1,.02+i*.06) for i in range(10)],(shriek(.7,990,900),.5,0),(thud(1.,40,6),1.4,.62),(boing(1.1,190,7,.5),.7,.6)),.13,.4,.6),.3)],duck=.4)
+make('grinHit',-11,[mixd((klok(k,.75+.07*k),1.2,0),(thud(.14,170),.7,0),(raw(M+'metal_hit*',k,1.6,s=.08),.25,0)) for k in range(4)])
+make('grinRise',-9,[mixd(*[(klok(i,.6+.06*i),.9,i*.055) for i in range(9)],(haha(2,300,995),.8,.55)) for k in range(1)])
+
 def loudness(x):                                      # loudest 60 ms, heard the way an ear hears it: mids count, rumble does not
     y=high(x,320,1)+band(x,1200,5000,1)*.6; k=int(.06*SR); return 10*np.log10(np.convolve(y**2,np.ones(k)/k,'valid').max()+1e-12) if len(y)>k else -60
 if __name__=='__main__':

@@ -41,7 +41,7 @@ export function showComic(reel: Poster, label: string, done: () => void) {
 // ---------- Subtitles ----------
 let queue: Line[] = [], until = 0, sung = 0;
 const faceOf = (s: Speaker) => `face-${s === 'hero' ? lead : s}`;
-const NAMES: Record<Speaker, string> = { zorvane: 'Emperor Zorvane', vivian: 'Vivian, in the ducts', hero: '', foreman: 'The Foreman', blorp: 'Admiral Blorp', queen: 'Queen Megatherma', gilbert: 'Old Gilbert', brayne: 'Baroness Brayne', dessert: 'The Big Dessert', regina: 'Tyrannosaurus Regina', splice: 'Madame Splice' };
+const NAMES: Record<Speaker, string> = { zorvane: 'Emperor Zorvane', vivian: 'Vivian, in the ducts', hero: '', foreman: 'The Foreman', blorp: 'Admiral Blorp', queen: 'Queen Megatherma', gilbert: 'Old Gilbert', brayne: 'Baroness Brayne', dessert: 'The Big Dessert', regina: 'Tyrannosaurus Regina', grin: 'Mr. Grin', splice: 'Madame Splice' };
 export function talk(lines: Line[]) { queue = [...lines]; until = 0; }
 function drawTalk() {
   const now = performance.now(); if (now < until) return; const line = queue.shift(); if (!line) { $('talk').hidden = true; return; }
@@ -55,8 +55,8 @@ const hearts = (n: number) => '♥'.repeat(Math.max(0, n)) + '♡'.repeat(MAX_HE
 export function drawHud(game: Game, reel: Reel, crewSoFar: number, score: number) {
   drawTalk(); const h = game.heroes[0], p2 = game.heroes[1];
   set('hp1', hearts(h.hearts)); $('p2').hidden = !p2; if (p2) set('hp2', hearts(p2.hearts)); set('gun', `Gun ${'▮'.repeat(h.gun)}${'▯'.repeat(3 - h.gun)}`); set('bombs', `Bombs ${h.bombs}`); set('crew', `Crew ${crewSoFar + game.crew.filter(c => c.free).length}/10`); set('score', `${score + game.score}`);
-  const crew = game.nearCrew(h), lever = game.nearLever(h), coil = game.nearCoil(h); $('use').hidden = !crew && !lever && !coil; $('bBomb').classList.toggle('none', h.bombs === 0); $('bHover').classList.toggle('none', h.rest > 0);
-  $('hint').hidden = !crew && !lever && !coil; if (crew || lever || coil) set('hint', `${isTouch ? 'Tap USE' : 'Press E'} to ${crew ? 'free the crew' : lever && game.isValve(lever) ? (game.tide!.up ? 'let the water out' : 'let the water in') : lever ? (game.boss ? reel.useLever : 'turn it on') : 'turn the coil'}`);
+  const crew = game.nearCrew(h), lever = game.nearLever(h), coil = game.nearCoil(h), mirror = game.nearMirror(h); $('use').hidden = !crew && !lever && !coil && !mirror; $('bBomb').classList.toggle('none', h.bombs === 0); $('bHover').classList.toggle('none', h.rest > 0);
+  $('hint').hidden = !crew && !lever && !coil && !mirror; if (crew || lever || coil || mirror) set('hint', `${isTouch ? 'Tap USE' : 'Press E'} to ${crew ? 'free the crew' : lever && game.isValve(lever) ? (game.tide!.up ? 'let the water out' : 'let the water in') : lever ? (game.boss ? reel.useLever : 'turn it on') : coil ? 'turn the coil' : 'turn the mirror'}`);
   $('join').hidden = !!p2 || !padConnected();
 const b = game.boss; $('boss').hidden = !b; if (b) { set('bossName', reel.boss); ($('bossBar') as HTMLElement).style.width = `${b.hp / b.max * 100}%`; $('boss').classList.toggle('open', b.open); set('bossTip', b.tip); }
 }

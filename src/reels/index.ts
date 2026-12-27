@@ -7,6 +7,7 @@ import * as four from './lagoon';
 import * as five from './castle';
 import * as six from './diner';
 import * as seven from './valley';
+import * as eight from './carnival';
 import { factory } from '../sets/factory';
 import { maple } from '../sets/maple';
 import { nevada } from '../sets/nevada';
@@ -14,6 +15,7 @@ import { lagoon } from '../sets/lagoon';
 import { castle } from '../sets/castle';
 import { diner } from '../sets/diner';
 import { valley } from '../sets/valley';
+import { carnival } from '../sets/carnival';
 import { foremanStage } from '../bosses/foremanStage';
 import { mothershipStage } from '../bosses/mothershipStage';
 import { queenStage } from '../bosses/queenStage';
@@ -21,6 +23,7 @@ import { gilbertStage } from '../bosses/gilbertStage';
 import { brayneStage } from '../bosses/brayneStage';
 import { dessertStage } from '../bosses/dessertStage';
 import { reginaStage } from '../bosses/reginaStage';
+import { grinStage } from '../bosses/grinStage';
 
 const stagehands: Reel = {
   title: ['Attack of the', 'Stagehands!'], tagline: 'They work for scale. They kill for overtime.', scenes: one.levels(), cast: ['stagehand', 'trolley', 'drone', 'foreman'], cues: ['bay', 'line', 'line', 'foreman'], set: factory, stage: foremanStage,
@@ -141,4 +144,21 @@ const lizards: Reel = {
     : stars >= 3 ? { head: 'Picture tramples plot, plot had it coming', body: `Thunderous stuff. ${dead === 0 ? 'Everybody got out, though the fence will never be the same' : `${dead} of the crew ${dead === 1 ? 'has' : 'have'} been taken into the lizards’ accounts department`}.` }
     : { head: 'Star run over by own idea', body: 'The trick, we gather, is to get out of the way afterwards. Our leading player had clearly only read the first half of the trick.' },
 };
-export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards];
+const funfair: Reel = {
+  title: ['Carnival', 'of Screams!'], tagline: 'Every player wins a prize! Every prize is YOU!', scenes: eight.levels(), cast: ['balloon', 'wax', 'horse', 'grin'], cues: ['midway', 'mirrors', 'midway', 'grin'], set: carnival, stage: grinStage,
+  boss: 'Mr. Grin', useLever: '', last: [['grin', 'Gottle… of… geer… oh. My lips moved…']],
+  taunts: { 2: [['grin', 'That’s a SCRATCH! That’s VENEER! Hold ’em still, Humphrey!']], 3: [['grin', 'Forty years I’ve had my hand up this man! I know where EVERYTHING is! LAUGH, Humphrey!']] },
+  splash: { tall: 'carnival-tall', wide: 'carnival-wide', alt: 'A grinning wooden dummy works a giant limp man like a puppet over a dark funfair while balloons leer and {full} takes aim' },
+  panels: [
+    { art: 'fair', caption: 'WHISPERING PIER FUNFAIR. Closed since the accident. Closed DURING the accident, too.', speech: '', sting: 'panel1' },
+    { art: 'waxworks', caption: 'The waxworks are astonishingly lifelike. The visitors, less so.', speech: 'Youse can look, see? But youse can’t LEAVE.', sting: 'panel2' },
+    { art: 'mrgrin', caption: '', speech: 'Say hello to the nice VICTIMS, Humphrey! …He’s shy. He’s been dead since Tuesday.', sting: 'zorvane' },
+    { art: 'reflection', caption: '', starring: true, speech: { jet: 'Four of me. That fella’s having a bad night.', rosa: 'Finally. A tag team I can trust.', arjun: 'One of us has the correct answer. Statistically, it’s the short one.', chip: 'At LAST! A picture with enough close-ups!' }, sting: 'panel2' },
+  ],
+  photo: { art: 'dropped', alt: '{full} and the rescued crew beside Mr. Grin, whose partner has fallen over' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'Dummy floored, audience board… bored? NEVER', body: 'All ten of the crew went home with a goldfish. The leading player hit everything they aimed at, and several things they did not, from round the corner.' }
+    : r.crew === 0 ? { head: 'Ten crew win permanent places in waxworks', body: 'Our star had a lovely evening on the rides. Ten colleagues are now on display from nine until five, Sundays excepted.' }
+    : stars >= 3 ? { head: 'Picture holds mirror up to nature, shoots it', body: `Wicked, creaky fun. ${dead === 0 ? 'Everybody got out, one or two of them the right way round' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still going round on the horses, and we have stopped waving`}.` }
+    : { head: 'Seven years’ bad luck, two hours’ bad acting', body: 'The mirrors were supposed to bounce the bullets into the villain. In this print, they mostly returned them to sender.' },
+};
+export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair];

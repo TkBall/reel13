@@ -8,7 +8,7 @@ export class Grin implements Boss {
   readonly max = 84; hp = 84; phase = 1; flash = 0; dead = 0; readonly burning = false; private chunk = CHUNK; private moves = 0; nerve = NERVE; at = 0; from = SPOTS[0]; hop = 0;
   x = 7.5; y = 0; z = 3.5; fx = 0; fz = 1; t = 2.6; mode: 'sit' | 'mark' | 'juggle' | 'laugh' | 'hop' | 'reeling' | 'rise' = 'sit'; /** Where the big hands are coming down. */ hands: (Point & { t: number })[] = [];
   get open() { return this.mode === 'reeling'; }
-  get tip() { return this.open ? 'He’s dropped the puppet! Shoot him!' : 'The puppet stops everything. Bounce shots round it!'; }
+  get tip() { return this.open ? 'He’s dropped the puppet! Shoot him!' : 'Bounce shots round the puppet!'; }
   marks() { return this.open ? [{ x: this.x, y: 0.8, z: this.z }] : []; }
   floor() { return null; }
   beam() { return null; }

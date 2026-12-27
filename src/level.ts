@@ -18,7 +18,7 @@ export interface Saucer { ax: number; az: number; bx: number; bz: number; low: n
 export interface DronePath { ax: number; az: number; bx: number; bz: number; floor: number }
 export interface Sign { text: string; x: number; y: number; z: number; w: number; side: 'front' | 'right' }
 export type FoeKind = 'robot' | 'trolley' | 'drone' | 'greebly' | 'mower' | 'scout' | 'ant' | 'scorpion' | 'weed' | 'gill' | 'lily' | 'leech' | 'stitch' | 'bat' | 'brain' | 'blob' | 'greaser' | 'jukebox' | 'raptor' | 'ptero' | 'tank' | 'balloon' | 'wax' | 'horse';
-export type Speaker = 'zorvane' | 'vivian' | 'hero' | 'foreman' | 'blorp' | 'queen' | 'gilbert' | 'brayne' | 'splice' | 'dessert' | 'regina';
+export type Speaker = 'zorvane' | 'vivian' | 'hero' | 'foreman' | 'blorp' | 'queen' | 'gilbert' | 'brayne' | 'splice' | 'dessert' | 'regina' | 'grin';
 /** What each letter or number on a ground plan means: how high it stands and what it is made of. */
 export type Legend = Record<string, { h: number; kind: string; /** There is a tunnel floor below this: thin sand ('crust') or a rock arch. */ under?: number; /** It floats, this far above the water, and sits at h when the water has gone. */ float?: number }>;
 /** Rocks in the way until a plunger blows them down to height "to". */
