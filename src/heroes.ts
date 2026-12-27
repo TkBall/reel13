@@ -49,9 +49,9 @@ export const HEROES: Record<HeroName, Skills> = {
   },
   // Stagehand 88. Rivets that come back off walls harder than they went in, a legally binding tea break, and a packing case to hide in
   eight: {
-    rate: 5, help: 14,
-    gun(g, h, a) { const one = (side: number) => g.shots.push({ ...shot(h, a, { side, speed: 13, life: 0.62, power: h.gun === 3 ? 1.5 : 1, kind: 'rivet' }), skips: 2 }); if (h.gun === 1) one(0); else { one(0.15); one(-0.15); } g.emit('rivet', h, h.gun); },
-    bomb(g, h) { h.safe = Math.max(h.safe, 0.6); g.emit('teaBreak', h); for (const f of near(g, h, EARSHOT)) f.dazed = BREAK; g.blast(h, 2.6, 1, false); },
+    rate: 5.6, help: 14,
+    gun(g, h, a) { const one = (side: number) => g.shots.push({ ...shot(h, a, { side, speed: 13, life: 0.75, power: h.gun === 3 ? 1.5 : 1, kind: 'rivet' }), skips: 2 }); if (h.gun === 1) one(0); else { one(0.15); one(-0.15); } g.emit('rivet', h, h.gun); },
+    bomb(g, h) { h.safe = Math.max(h.safe, 0.6); g.emit('teaBreak', h); for (const f of near(g, h, EARSHOT)) f.dazed = BREAK; g.blast(h, 2.6, 2, false); },
     trick(g, h, x, z) { h.dash = 0.46; h.dashX = x * 9.5; h.dashZ = z * 9.5; h.rest = 1; h.safe = Math.max(h.safe, 0.54); g.emit('crate', h); },
   },
 };
