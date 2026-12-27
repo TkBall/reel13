@@ -1,0 +1,283 @@
+"""The effects workshop. Struck metal, chains, glass and sirens, slowed down, ring-modulated and fed through tape echo,
+layered with home-made circuits that wobble, whoop and overload. All recordings are CC0; all circuits are synthesised here."""
+from band import SR, LIB, load, onset, hall
+import numpy as np, glob, json, os, subprocess, soundfile as sf
+from scipy.signal import butter, sosfilt, fftconvolve
+R=np.random.default_rng(13); tau=2*np.pi
+T=lambda s: np.arange(int(s*SR))/SR
+def raw(pat,k=None,speed=1.,a=0.,s=None):
+    """A recording, at any tape speed. speed can be a pair: start and end."""
+    ps=sorted(glob.glob(LIB+pat)); assert ps,pat; x=load(ps[(k if k is not None else R.integers(99))%len(ps)]); x=x[onset(x,.06):]; x=x/np.abs(x).max()
+    v=speed if isinstance(speed,tuple) else (speed,speed); n=int(len(x)/min(v)); i=np.cumsum(np.geomspace(v[0],v[1],n))+a*SR; i=i[i<len(x)-1]; y=np.interp(i,np.arange(len(x)),x)
+    if s: y=y[:int(s*SR)]; f=min(len(y)//3,int(.25*SR)); y[-f:]*=np.linspace(1,0,f)**2
+    return y
+def osc(f,shape='sin',fm=0,ratio=1.4,seed=0):
+    """An oscillator whose pitch follows a curve. fm: how hard it is pushed towards overload."""
+    p=tau*np.cumsum(f)/SR; fmod=fm*np.sin(p*ratio+.7*np.sin(p*ratio*.5)); x=np.sin(p+fmod)
+    return np.tanh(3*x) if shape=='square' else x
+def curve(s,*pts):
+    """Straight lines in pitch between (time 0..1, value)."""
+    t=np.linspace(0,1,int(s*SR)); return np.exp(np.interp(t,[p[0] for p in pts],np.log([p[1] for p in pts])))
+def env(s,a=.002,d=None,hold=0.): t=T(s); d=d or s/4; return np.minimum(1,t/a)*np.exp(-np.maximum(0,t-a-hold)/d)
+def hiss(s): return R.normal(size=int(s*SR))
+def band(x,lo,hi,n=2): return sosfilt(butter(n,[max(20,lo),min(SR*.47,hi)],'band',fs=SR,output='sos'),x)
+def low(x,f,n=2): return sosfilt(butter(n,f,'low',fs=SR,output='sos'),x)
+def high(x,f,n=2): return sosfilt(butter(n,f,'high',fs=SR,output='sos'),x)
+def sweep(x,f,q=2.5):
+    """A band-pass whose centre follows a curve: the whoosh in every whoosh."""
+    y=np.zeros(len(x)); lo=bp=0.; f=np.broadcast_to(f,len(x)); g=2*np.sin(np.pi*np.minimum(f,SR/6.5)/SR); d=1/q
+    for i in range(len(x)): lo+=g[i]*bp; h=x[i]-lo-d*bp; bp+=g[i]*h; y[i]=bp
+    return y
+def ring(x,f): return x*np.sin(tau*np.cumsum(np.broadcast_to(f,len(x)))/SR)
+def dirt(x,k): return np.tanh(x*k)/np.tanh(k)
+def mixd(*parts):
+    """(sound, volume, start time) layers."""
+    n=max(int(p[2]*SR)+len(p[0]) for p in parts); y=np.zeros(n)
+    for x,v,t in parts: i=int(t*SR); y[i:i+len(x)]+=x*(v/(np.abs(x).max()+1e-9))
+    return y
+def tape(x,gap=.115,back=.42,tail=.8,wob=.004):
+    """Tape echo: each repeat duller and drifting in pitch."""
+    y=np.concatenate([x,np.zeros(int(tail*SR))]); e=x.copy(); k=1
+    while back**k>.03 and k*gap<tail+len(x)/SR:
+        e=low(e,4200/(1+.35*k),1)*back; i=int(gap*k*(1+wob*np.sin(k*2.1))*SR); m=min(len(e),len(y)-i)
+        if m<=0: break
+        y[i:i+m]+=e[:m]; k+=1
+    return y
+SPRING=hall(1.1,5); STAGE=hall(1.9,8)
+def plate(x,wet=.25,ir=None): ir=SPRING if ir is None else ir; w=fftconvolve(x,ir); y=np.concatenate([x,np.zeros(len(w)-len(x))]); return y+w*wet*np.abs(x).max()/(np.abs(w).max()+1e-9)
+def twang(s,f0,f1,quick=.03,seed=0):
+    """A struck steel cable. High notes race down the wire ahead of the low ones, which is what makes a ray gun."""
+    t=T(s); f=f1+(f0-f1)*np.exp(-t/quick); x=osc(f,fm=.9,ratio=.5)+.5*osc(f*1.51,fm=.4)+.3*osc(f*2.03); return x*np.exp(-t/(s*.3))
+def boing(s,f,wob=11,deep=.35): t=T(s); return osc(f*(1+deep*np.exp(-t*2.2)*np.sin(tau*wob*t*(1+.6*t)))*np.exp(-t*.35),fm=1.2,ratio=2.01)*np.exp(-t*3/s)
+def circuit(s,f,deep=.5,rate=7.,bite=2.2,seed=0):
+    """A tube circuit driven until it starts talking."""
+    r=np.random.default_rng(seed); t=T(s); m=np.zeros(len(t))
+    for k in range(4): m+=np.sin(tau*rate*(k+1)*.73*t+r.uniform(0,6)+1.7*np.sin(tau*rate*.31*(k+1)*t))/(k+1)
+    p=np.broadcast_to(f,len(t))*np.exp(deep*m); return osc(p,fm=bite*(1+.5*np.sin(tau*rate*.5*t)),ratio=.5)
+def babble(s,base,seed,rate=13):
+    """Robot speech: clipped syllables through a ring modulator."""
+    r=np.random.default_rng(seed); n=int(s*SR); x=np.zeros(n); i=0
+    while i<n:
+        l=int(SR/rate*r.uniform(.6,1.5)); l=min(l,n-i); f=base*2**(r.integers(-5,8)/12); q=osc(np.geomspace(f,f*r.uniform(.7,1.4),l),'square',fm=1.6,ratio=r.choice([.5,1.5,2]))*np.minimum(1,np.minimum(np.arange(l),l-np.arange(l))/90); x[i:i+l]=q*(r.random()>.12); i+=l
+    x=ring(x,base*.37); return band(x,260,3400)+.5*band(x,900,1500)
+def thud(s,f,drop=2.2): t=T(s); return osc(f*(1+drop*np.exp(-t*38)))*np.exp(-t*5/s)
+def loop(x,f=.25):
+    k=int(f*SR); w=np.sin(np.linspace(0,np.pi/2,k)); y=x[:-k].copy(); y[:k]=x[:k]*w+x[-k:]*w[::-1]; return y
+M='Miscellania Raw/Misc 1/'
+def rubble(n,s,lo=.6,hi=1.7,seed=0): r=np.random.default_rng(seed); return mixd(*[(raw(M+'metal_hit*',r.integers(99),r.uniform(lo,hi),s=.9),r.uniform(.3,1),s*r.random()**1.4) for _ in range(n)])
+
+S={}
+def make(name,db,variants,duck=0.,is_loop=False): S[name]=dict(db=db,v=variants,duck=duck,loop=is_loop)
+# ---------- Jet ----------
+def gun(k,power):
+    f0=[7600,6900,8300,7200][k]*(1-.09*power); f1=[330,290,370,310][k]*(1-.16*power); s=.3+.07*power
+    x=mixd((twang(s,f0,f1,.034+.01*power),1,0),(twang(s*.8,f0*.6,f1*1.5,.05),.5,.016),(raw(M+'zap*',k*3+1,1.5-.2*power,s=.22),.4,0),(high(hiss(.03),2500)*env(.03,d=.006),.6,0),(thud(.14,95-14*power),.55+.25*power,0))
+    if power: x=mixd((x,1,0),(ring(twang(s,f0*.5,f1*.75,.06),140+30*k),.45,.01),(twang(s*.7,f0*1.3,f1*2,.02),.35,.045))
+    if power>1: x=mixd((x,1,0),(circuit(.3,curve(.3,(0,1900),(1,240)),.35,23,seed=k)*env(.3,d=.09),.22,.02))
+    return tape(dirt(x,2.2+.4*power),.082,.3,.22)
+for p in range(3): make(f'shoot{p+1}',-15+p*.8,[gun(k,p) for k in range(4)])
+make('jump',-19,[mixd((raw(M+'zap*',5+k,(.9,2.),s=.3)*1,.35,0),(sweep(hiss(.32),curve(.32,(0,500),(.5,2600),(1,1500)))*env(.32,.01,.08),1,0),(osc(curve(.24,(0,210+20*k),(1,760+60*k)),fm=1.)*env(.24,.004,.09),.55,0)) for k in range(3)])
+make('land',-21,[mixd((thud(.16,82+8*k),1,0),(raw(M+'metal_hit*',k+3,.7,s=.18),.22,0),(band(hiss(.12),300,1800)*env(.12,d=.03),.35,.005)) for k in range(3)])
+def jet():
+    s=1.5; t=T(s); n=hiss(s); x=band(n,90,700)*(1+.5*band(hiss(s),18,40)*3)+.55*band(n,900,3200); return loop(dirt(mixd((x,1,0),(osc(118+6*np.sin(tau*7*t),'square',fm=1.4)*(.8+.2*np.sin(tau*29*t)),.28,0),(circuit(s,np.full(len(t),640.),.12,9,1.2,3),.1,0)),1.8))
+make('hover',-20,[jet()],is_loop=True)
+make('hurt',-12,[plate(mixd((thud(.22,120),1,0),(raw(M+'metal_hit*',7+k,1.1,s=.3),.5,0),(circuit(.42,curve(.42,(0,1500-150*k),(.2,2100),(1,210)),.45,17,seed=20+k)*env(.42,d=.16),.75,.02)),.2) for k in range(3)],duck=.75)
+make('fall',-13,[tape(mixd((osc(curve(1.25,(0,1750),(1,170))*(1+.035*np.sin(tau*6.5*T(1.25))),fm=.25)*np.minimum(1,T(1.25)/.03),1,0),(osc(curve(1.25,(0,2630),(1,255))*(1+.05*np.sin(tau*7.3*T(1.25))),fm=.5)*.4,.35,0),(raw(M+'bubbles*',0,.7,s=.6),.25,1.15)),.17,.45,.8)],duck=.8)
+make('down',-11,[tape(mixd((circuit(1.3,curve(1.3,(0,900),(.3,520),(1,38)),.3,11,seed=4)*env(1.3,d=.7),1,0),(raw(M+'siren*',1,(1.,.3),s=1.3),.35,0),(raw(M+'metal_hit*',2,.4,s=1.2),.6,.95),(thud(.5,60),.9,.95)),.15,.4,.9)])
+make('bomb',-6,[plate(mixd((sweep(hiss(1.7),curve(1.7,(0,140),(.16,3400),(1,160)),1.4)*env(1.7,.05,.5),1,0),(thud(1.3,46,5),1,.05),(circuit(1.2,curve(1.2,(0,120),(.18,1500),(1,55)),.4,19,seed=9)*env(1.2,.03,.35),.5,0),(raw('Percussion/gongHit_f.wav',0,.62,s=1.9),.5,.07),(raw(M+'cymb_gong*',0,1.4,s=1.4),.35,.06)),.35,STAGE)],duck=.35)
+make('gem',-13,[tape(mixd(*[(osc(np.full(int(.3*SR),f*w),fm=1.6,ratio=3.01)*env(.3,d=.09),1,i*.055) for w in (1,) for i,f in enumerate((392,494,587,784,988,1175,1568,2349))],(circuit(.75,curve(.75,(0,240),(1,3100)),.18,27,seed=6)*env(.75,.2,.3),.6,0),(raw('Miscellania Raw/Misc 2/glock_glisses/glock_fx_up_chromatic_fast*',0,1.3,s=1.),.7,.05)),.12,.45,.7)],duck=.75)
+make('snack',-14,[mixd(*[(high(hiss(.03),1200)*env(.03,d=.007),R.uniform(.4,1),.02+.05*i+R.uniform(0,.03)) for i in range(9)],*[(raw(M+'bubbles*',i,1.6,a=.1*i,s=.2),.6,.42+.1*i) for i in range(2)],(osc(curve(.16,(0,190),(1,620)),fm=.6)*env(.16,.01,.07),.9,.62)) ])
+make('bombUp',-14,[tape(mixd((raw(M+'metal_hit*',11,1.7,s=.3),.7,0),*[(raw('Percussion/Claves1_Hit_v2*',i,2.,s=.06),.7,.09*i) for i in range(5)],(boing(.6,150,8),.8,.3)),.1,.35,.4)],duck=.85)
+# ---------- Robots ----------
+make('robotWarn',-15,[mixd((babble(.3,190+40*k,30+k),.9,0),(circuit(.55,curve(.55,(0,210+20*k),(1,1700+150*k)),.16,31,seed=k)*np.linspace(.25,1,int(.55*SR))**1.5,.8,0),(ring(osc(curve(.55,(0,95),(1,760)),'square'),53)*np.linspace(.1,1,int(.55*SR)),.35,0)) for k in range(4)])
+make('robotShoot',-13,[tape(dirt(mixd((twang(.45,2600-200*k,95+8*k,.085),1,0),(ring(osc(curve(.42,(0,900),(1,70)),'square',fm=1.),170+25*k)*env(.42,d=.13),.35,0),(twang(.4,1750-120*k,140+9*k,.11),.6,.03),(raw(M+'zap*',8+k,.6,s=.4),.16,0),(thud(.25,62),.8,0)),1.7),.1,.33,.35) for k in range(4)])
+make('hit',-14,[tape(mixd((raw(M+'metal_hit*',k*2,1.25+.12*k,s=.35),1,0),(twang(.3,[5200,4300,6100,3800,5600][k],[1500,1150,1900,980,1300][k],.05)*1,.45,.004),(ring(raw(M+'metal_hit*',k+5,2.1,s=.25),820+90*k),.4,0)),.07,.26,.2) for k in range(5)])
+make('wall',-20,[tape(mixd((osc(curve(.3,(0,3100+300*k),(.15,4300),(1,900+90*k))*(1+.02*np.sin(tau*31*T(.3))),fm=.8)*env(.3,d=.08),1,0),(high(hiss(.05),2500)*env(.05,d=.01),.8,0),(raw(M+'metal_hit*',k+8,2.4,s=.12),.4,0)),.09,.3,.2) for k in range(4)])
+make('clang',-13,[plate(mixd((raw('Percussion/Anvil_Hit1_v3*',0,.72+.08*k,s=1.),1,0),(raw(M+'metal_hit*',k*3+1,.55,s=.8),.6,0),(ring(raw(M+'metal_hit*',k,1.,s=.5),310+40*k),.35,0)),.2) for k in range(3)])
+make('boom',-9,[plate(mixd((raw(M+'timpsnare_tenor_fff*',k,.6,s=.9),.8,0),(dirt(sweep(hiss(.8),curve(.8,(0,2600),(1,90)),1.2)*env(.8,.002,.11),2),.7,0),(thud(.7,52,4),1,0),(rubble(7,.7,seed=40+k),.75,.05),(boing(1.15,[310,245,370][k],[10,8,12][k],.5),1.15,.12),(babble(.5,[260,200,310][k],50+k,9)*np.linspace(1,.2,int(.5*SR)),.6,.1)),.2) for k in range(3)],duck=.6)
+def warble():
+    s=3.4; t=T(s); a=circuit(s,310*2**(.35*np.sin(tau*.6*t)),.1,5.5,1.1,2); b=ring(osc(190+26*np.sin(tau*1.1*t),fm=.8),7.5+3*np.sin(tau*.4*t)); c=osc(1240*2**(.12*np.sin(tau*2.2*t+2*np.sin(tau*.7*t))),fm=.3); return loop(low(mixd((a,.7,0),(b,1,0),(c,.28,0)),4200),.4)
+make('drone',-22,[warble()],is_loop=True)
+make('droneWarn',-13,[mixd((osc(curve(.78,(0,430),(.5,780),(1,1560))*(1+.05*np.sin(tau*np.cumsum(np.linspace(7,24,int(.78*SR)))/SR)),fm=.6)*np.linspace(.4,1,int(.78*SR)),1,0),(osc(curve(.78,(0,608),(.5,1103),(1,2206))*(1+.05*np.sin(tau*9*T(.78))),fm=.3),.55,0),(raw(M+'siren*',2,1.3,s=.78),.3,0))])
+def arc(k): s=.75; t=T(s); g=(np.sin(tau*(97+9*k)*t+2*np.sin(tau*13*t))>-.1)*1.; return band(hiss(s),900,7500)*g*(R.random(len(t))>.0)*env(s,.001,.22)
+make('zap',-8,[tape(plate(mixd((arc(k),1,0),(twang(.6,8800,120,.07),.9,0),(raw(M+'zap*',k*2,.75,s=.7),.7,0),(raw(M+'zap*',k*2+7,.45,s=.8),.5,.05),(thud(.4,58,4),1,0)),.2),.13,.35,.4) for k in range(2)],duck=.6)
+# ---------- The trolley ----------
+def china(s,n,seed): r=np.random.default_rng(seed); return mixd(*[(raw(r.choice(['VSCO 1 Percussion/varMetal/triangle/1/*','Percussion/Triangle3-HitM_v2*','Percussion/Glock/glock_medium_C*']),r.integers(9),r.uniform(1.3,2.6),s=.09),r.uniform(.4,1),s*i/n+r.uniform(0,.012)) for i in range(n)])
+def kettle(s,a,b): t=T(s); f=curve(s,(0,a),(1,b))*(1+.018*np.sin(tau*17*t)); return osc(f,fm=.25)+.6*osc(f*1.19)+.35*sweep(hiss(s),f,12)
+make('rattle',-14,[mixd((china(.55,17,60+k),1,0),(kettle(.6,900,2500)*np.linspace(.05,1,int(.6*SR))**2,.55,0),(circuit(.5,np.full(int(.5*SR),130.),.3,21,seed=61),.35,0)) for k in range(2)])
+make('trolley',-14,[loop(mixd((china(1.5,40,70),.8,0),(kettle(1.5,2500,2560),.42,0),(raw(M+'chain_loop.wav',0,1.5,s=1.5),.8,0),(band(hiss(1.5),80,420)*(1+np.sin(tau*13*T(1.5))),.8,0))[:int(1.5*SR)],.2)],is_loop=True)
+make('crash',-9,[plate(mixd((raw(M+'glass_break*',k*2,1.,s=1.1),1,0),(raw(M+'glass_break*',k*2+1,1.35,s=.8),.6,.07),(rubble(4,.35,.9,1.8,80+k),.8,0),(thud(.25,90),.8,0),(raw('Miscellania Raw/Misc 2/spoons_fun.wav',0,1.2,a=.2*k,s=.5),.4,.18)),.18) for k in range(3)],duck=.65)
+make('plunge',-12,[tape(mixd((kettle(1.2,2600,380),.9,0),(china(.7,14,90),.4,0),(low(raw(M+'glass_break*',3,.8,s=1.),2600),.6,1.25),(low(rubble(5,.5,seed=91),1800),.6,1.25)),.16,.4,.7)],duck=.8)
+# ---------- The set ----------
+make('lever',-9,[plate(mixd((raw('Percussion/Anvil_Hit1_v3*',0,.5,s=.6),.9,.0),(raw('Percussion/BrakeDrum1_Hammer_v3*',0,.6,s=.6),1,.0),(raw('Percussion/Ratchet1-Fast*',0,.7,s=.55),.7,.1),(thud(.35,55),1,0),(circuit(1.25,curve(1.25,(0,34),(.7,190),(1,230)),.12,15,2.6,7)*env(1.25,.3,.6),.7,.2),(raw(M+'chain_grind.wav',0,.8,s=1.1),.5,.25)),.25)],duck=.6)
+make('doorOpen',-12,[mixd((sweep(hiss(.62),curve(.62,(0,5200),(.25,1500),(1,700)),1.6)*env(.62,.004,.16),1,0),(osc(curve(.55,(0,130),(.75,520),(1,470)),'square',fm=1.1)*env(.55,.05,.35),.42,.05),(circuit(.6,curve(.6,(0,420),(1,1250)),.08,13,seed=12)*env(.6,.08,.3),.4,.03),(raw(M+'metal_hit*',9,.8,s=.25),.6,0))],duck=.85)
+make('doorShut',-7,[plate(mixd((osc(curve(.26,(0,520),(1,140)),'square',fm=1.1)*env(.26,.01,.3),.35,0),(sweep(hiss(.3),curve(.3,(0,900),(1,3800)),1.6)*np.linspace(.2,1,int(.3*SR)),.6,0),(raw('Percussion/BDrumNewhit_v7*',0,.8,s=1.2),1,.24),(raw(M+'metal_hit*',4,.45,s=1.3),.8,.24),(raw('Percussion/Anvil_Hit1_v3*',0,.45,s=1.),.6,.245)),.4,STAGE)],duck=.55)
+make('take',-9,[plate(mixd((raw('Percussion/Claves1_Hit_v3*',0,.75,s=.2),1,0),(raw('Percussion/Claves1_Hit_v3*',1,.55,s=.25),.9,.004),(band(hiss(.04),700,5000)*env(.04,d=.008),1,0)),.3)])
+make('free',-12,[tape(mixd((raw(M+'zap*',4,2.2,s=.12),.5,0),(boing(.32,330+40*k,16,.5),.7,0),(raw('Miscellania Raw/Misc 2/glock_glisses/glock_fx_up_pentatonic_med*',k,1.5,s=.9),1,.07),(osc(curve(.3,(0,420),(.5,1300),(1,1050)),fm=.7)*env(.3,.01,.12),.45,.12)),.11,.35,.4) for k in range(2)],duck=.8)
+make('revive',-12,[tape(mixd((circuit(.9,curve(.9,(0,60),(1,1800)),.2,17,seed=15)*env(.9,.3,.3),.8,0),(raw('Miscellania Raw/Misc 2/glock_glisses/glock_fx_up_chromatic_fast*',1,1.,s=1.1),1,.15)),.12,.4,.6)],duck=.8)
+make('win',-17,[tape(raw('Miscellania Raw/Misc 2/glock_glisses/glock_fx_up_chromatic_fast*',0,.9,s=1.2),.15,.4,.6)])
+make('mic',-12,[mixd((osc(curve(.5,(0,2300),(.3,3300),(1,3150)),fm=.4)*np.minimum(1,T(.5)/.02)*env(.5,.02,.3),.6,.06),(raw(M+'metal_hit*',12,2.4,s=.1),1,0),(raw(M+'metal_hit*',12,2.,s=.1),.9,.05),(osc(curve(.6,(0,1400),(1,240)),fm=.2)*env(.6,d=.4),.45,.4),(thud(.2,90),.7,.98))],duck=.85)
+make('flat',-10,[plate(mixd((raw(M+'brick_scrape.wav',0,1.6,s=.4),.45,0),(osc(curve(.5,(0,820),(1,230)),fm=.4)*env(.5,.02,.4),.3,.05),(sweep(hiss(.5),curve(.5,(0,300),(1,1500)),1.5)*np.linspace(0,1,int(.5*SR))**2,.5,.05),(raw('Percussion/BDrumNewhit_v6*',0,1.5,s=.4),1,.55),(band(hiss(.15),250,2400)*env(.15,d=.03),.8,.55),(boing(.45,120,14,.2),.3,.57)),.2)],duck=.8)
+# ---------- The Foreman ----------
+make('slam',-6,[plate(mixd((raw('Percussion/BDrumNewhit_v7*',k,.6,s=1.4),1,0),(thud(.9,38,4),1,0),(raw('Percussion/Anvil_Hit1_v3*',0,.33+.05*k,s=1.4),.8,0),(raw(M+'metal_hit*',k*5,.32,s=1.4),.8,0),(raw(M+'chain_grind.wav',0,1.1,a=.3*k,s=.7),.45,.1),(rubble(5,.5,.8,1.8,100+k),.3,.15)),.35,STAGE) for k in range(2)],duck=.45)
+make('drop',-10,[plate(mixd((thud(.3,95),1,0),(raw('Percussion/LogDrumLo_MedM_v3*',0,.55,s=.5),1,0),(raw(M+'metal_hit*',6,.6,s=.5),.6,0),(raw(M+'metal_hit*',6,.75,s=.4),.35,.16),(raw(M+'bubbles*',1,.8,s=.4),.25,.1)),.15)],duck=.85)
+make('blast',-4,[plate(mixd((dirt(sweep(hiss(1.6),curve(1.6,(0,4200),(.3,700),(1,70)),1.1)*env(1.6,.001,.4),3),1,0),(thud(1.4,40,6),1,0),(raw(M+'timpsnare_tenor_fff*',k,.45,s=1.5),.8,0),(raw('Percussion/gongHit_fff.wav',0,.5,s=2.),.55,0),(raw(M+'glass_break*',k+3,.7,s=1.),.35,.08),(twang(.9,5200,48,.16),.6,0),(rubble(9,1.3,.5,1.5,110+k),.4,.2)),.4,STAGE) for k in range(2)],duck=.3)
+make('stun',-10,[tape(mixd((boing(1.5,300,6,.55),1,0),(boing(1.3,452,7.3,.5),.6,.12),(raw(M+'cymbgong_weird.wav',0,1.2,s=1.6),.6,0),*[(osc(curve(.12,(0,2100+300*(i%3)),(.5,2900+200*(i%2)),(1,2300)),fm=.2)*env(.12,.01,.06),.35,.35+i*.17) for i in range(6)]),.14,.35,.6)],duck=.7)
+make('recover',-9,[mixd((osc(curve(1.1,(0,28),(.3,42),(.5,34),(1,118))*(1+.05*np.sin(tau*18*T(1.1))),'square',fm=2.4)*env(1.1,.05,.8),1,0),(raw('Percussion/Ratchet1-Crank*',0,.6,s=.8),.6,0),(babble(.9,95,120,8),.6,.1),(raw(M+'siren*',3,(.5,1.1),s=1.1),.3,0))],duck=.7)
+make('bossDown',-4,[plate(mixd((raw(M+'siren*',0,(1.,.18),s=3.),.55,0),(osc(curve(3.,(0,1300),(1,32))*(1+.09*np.sin(tau*8*T(3.))),fm=1.5)*env(3.,.02,2.4),.7,0),(babble(1.6,120,130,7)*np.linspace(1,.1,int(1.6*SR)),.55,.1),*[(raw(M+'timpsnare_tenor_fff*',i,.5,s=.9),.8,.33*i) for i in range(6)],*[(thud(.7,50,4),.8,.33*i) for i in range(6)],(rubble(26,3.,.35,1.4,131),.8,.3),(raw('Percussion/gongHit_fff.wav',0,.4,s=3.),.9,2.),(thud(1.4,34,5),1.2,2.),(dirt(sweep(hiss(1.6),curve(1.6,(0,3000),(1,60)),1.1)*env(1.6,.001,.4),2),.9,2.)),.35,STAGE)],duck=.3)
+
+# ---------- Maple Street ----------
+def giggle(s,base,seed,fall=.75):
+    """Something small and wet, very pleased with itself."""
+    r=np.random.default_rng(seed); n=int(s/.085); out=[]
+    for i in range(n): f=base*fall**(i/n)*r.uniform(.94,1.08); d=.07; out.append((osc(curve(d,(0,f*1.35),(.4,f*1.6),(1,f)),fm=.9,ratio=1.5)*np.sin(np.pi*np.linspace(0,1,int(d*SR)))**.6*(1+.3*np.sin(tau*70*T(d))),r.uniform(.7,1),i*.085))
+    x=mixd(*out); return x+.6*band(x,1500,3800)
+def squelch(s,k): return mixd(*[(sweep(hiss(.16),curve(.16,(0,380+90*i),(.5,1500+200*i),(1,240)),6)*env(.16,.01,.05),1-.12*i,i*.055) for i in range(int(s/.055))],(raw(M+'bubbles*',k,.8,s=.4),.8,.03),(osc(curve(.3,(0,240),(.4,90),(1,300)),fm=2.)*env(.3,.01,.1),.6,.02))
+def motor(s,f,rough=1.,seed=0):
+    """A two-stroke with opinions: a train of small explosions through a tin can."""
+    n=int(s*SR); r=np.random.default_rng(seed); f=np.broadcast_to(f,n); ph=np.cumsum(f)/SR; k=np.floor(ph); fr=ph-k; amp=r.uniform(.65,1,int(k[-1])+2)[k.astype(int)]; x=np.exp(-fr*7)*np.sin(tau*fr*3.2)*amp+.35*np.exp(-fr*16)*r.normal(size=n)*amp*rough; x=x+.5*band(x,500,1600)+.4*band(x,1800,3600); return dirt(x,2.2)
+make('gnome',-11,[tape(mixd((raw(M+'metal_hit*',14,1.5,s=.2),.4,0),(boing(.5,260,13,.6),1,0),(osc(curve(.3,(0,300),(.6,1900),(1,1500)),fm=.8)*env(.3,.01,.14),.6,.03),(giggle(.55,900,200),1,.18)),.1,.3,.35)],duck=.85)
+make('giggle',-14,[giggle(.42,[980,1120,860,1240][k],210+k) for k in range(4)])
+make('leap',-15,[mixd((osc(curve(.42,(0,620+80*k),(.35,1750+150*k),(1,900))*(1+.06*np.sin(tau*23*T(.42))),fm=1.2,ratio=1.5)*env(.42,.01,.2),1,0),(sweep(hiss(.3),curve(.3,(0,600),(1,2600)),2)*env(.3,.02,.1),.4,0)) for k in range(3)])
+make('splat',-10,[plate(mixd((squelch(.33,k),1,.02),(thud(.18,120,4),.9,0),(osc(curve(.35,(0,1900-200*k),(1,240)),fm=1.3,ratio=1.5)*env(.35,d=.12),.7,0),(raw(M+'metal_hit*',3+k,2.1,s=.15),.25,0)),.15) for k in range(4)],duck=.8)
+make('mown',-9,[mixd((motor(.45,curve(.45,(0,60),(1,110)),1.6,230),.8,0),(squelch(.4,2),1,.03),(raw(M+'chain_grind.wav',0,2.,s=.4),.6,0),(giggle(.3,1500,231,.4),.5,0))],duck=.8)
+make('rev',-11,[mixd((motor(.72,curve(.72,(0,34),(.4,95),(.55,70),(1,170)),1.,240),1,0),(circuit(.7,curve(.7,(0,140),(1,820)),.2,19,seed=24)*np.linspace(.1,1,int(.7*SR)),.5,0),(raw('Percussion/Ratchet1-Fast*',0,1.1,s=.25),.6,0))])
+make('mower',-19,[loop(mixd((motor(2.2,62+5*np.sin(tau*.9*T(2.2)),.8,241),1,0),(band(hiss(2.2),1800,4200)*(.5+.5*np.sin(tau*31*T(2.2))),.25,0)),.3)],is_loop=True)
+make('stall',-11,[tape(mixd((motor(1.05,curve(1.05,(0,120),(.3,38),(1,7)),1.4,242)*env(1.05,.005,.8),1,0),(raw(M+'metal_hit*',10,.6,s=.5),.8,0),(rubble(3,.2,seed=243),.5,0),(sweep(hiss(.6),curve(.6,(0,2600),(1,900)),3)*env(.6,.05,.2),.4,.5),(boing(.5,170,9,.3),.45,.85)),.12,.25,.3)],duck=.85)
+def tinker(): s=2.6; t=T(s); return loop(mixd((osc(560*2**(.22*np.sin(tau*3.1*t)),fm=.5),1,0),(osc(843*2**(.22*np.sin(tau*3.1*t+.4)),fm=.3),.5,0),(ring(osc(np.full(len(t),210.)),11+4*np.sin(tau*.7*t)),.5,0)),.3)
+make('scout',-24,[tinker()],is_loop=True)
+make('scoutWarn',-14,[mixd((osc(curve(.55,(0,520+60*k),(1,2300+200*k))*(1+.09*np.sign(np.sin(tau*16*T(.55)))),fm=.7)*np.linspace(.3,1,int(.55*SR)),1,0),(giggle(.35,1300,250+k),.45,.05)) for k in range(3)])
+make('scoutShoot',-12,[tape(mixd(*[(twang(.3,(3900-250*k)*(1-.1*i),240+40*i,.05),1-.12*i,.055*i) for i in range(3)],(ring(osc(curve(.35,(0,1500),(1,180)),fm=1.),240)*env(.35,d=.1),.4,0),(thud(.2,70),.6,0)),.09,.35,.35) for k in range(3)])
+make('splash',-9,[plate(mixd((sweep(hiss(.9),curve(.9,(0,3200),(.15,900),(1,1900)),1.2)*env(.9,.004,.25),1,.05),(thud(.35,85,3),1,0),(raw(M+'bubbles*',3,.6,s=1.),.9,.25),(raw(M+'bubbles*',5,.9,s=.8),.7,.5),(osc(curve(.5,(0,900),(1,180)),fm=.6)*env(.5,.02,.2),.3,0)),.25)],duck=.7)
+def tractor():
+    """The abduction beam: a rising tone that never arrives."""
+    s=3.; t=T(s); x=np.zeros(len(t))
+    for i in range(6): p=(i/6+t/s*1.)%1; f=140*2**(p*5); x+=osc(f*(1+.01*np.sin(tau*6*t)),fm=.35)*np.sin(np.pi*p)**2
+    return loop(mixd((x,1,0),(ring(osc(280+20*np.sin(tau*1.*t),fm=.6),9),.45,0)),.02)
+make('beam',-17,[tractor()],is_loop=True)
+make('beamUp',-12,[tape(mixd((osc(curve(.9,(0,170),(1,1500))*(1+.05*np.sin(tau*np.cumsum(np.linspace(6,20,int(.9*SR)))/SR)),fm=.5)*env(.9,.08,.5),1,0),(circuit(.8,curve(.8,(0,300),(1,2600)),.12,15,seed=26)*env(.8,.2,.3),.5,.05)),.14,.4,.5)],duck=.85)
+make('beamOn',-11,[tape(mixd((circuit(1.3,curve(1.3,(0,55),(.6,420),(1,440)),.1,8,2.4,27)*env(1.3,.25,.7),1,0),(osc(curve(1.1,(0,1900),(.4,640),(1,880))*(1+.04*np.sin(tau*7*T(1.1))),fm=.4)*env(1.1,.1,.5),.7,.05),(raw('Percussion/gongHit_f.wav',0,1.6,s=1.4),.35,.1)),.16,.4,.6)],duck=.75)
+make('rayWarn',-12,[mixd(*[(osc(np.full(int(.1*SR),1500.+500*(i%2)),'square',fm=.5)*env(.1,.004,.06),.8,i*.13) for i in range(6)],(circuit(.9,curve(.9,(0,90),(1,1400)),.1,21,seed=28)*np.linspace(.1,1,int(.9*SR))**2,.9,0))])
+make('ray',-7,[plate(mixd((dirt(twang(.8,5200,90,.12),2),1,0),(arc(4),.9,0),(thud(.7,48,5),1,0),(raw('Percussion/gongHit_f.wav',0,.7,s=1.2),.4,0)),.25)],duck=.6)
+def searing(): s=2.2; t=T(s); return loop(dirt(mixd((osc(92+6*np.sin(tau*8*t),'square',fm=2.4),1,0),(band(hiss(s),1200,6000)*(.6+.4*np.sign(np.sin(tau*47*t))),.5,0),(circuit(s,np.full(len(t),520.),.25,13,2.4,29),.6,0)),1.6),.25)
+make('rayHum',-15,[searing()],is_loop=True)
+make('sparks',-14,[mixd((arc(6),.8,0),(twang(.5,3000,520,.1),1,0),(osc(curve(.6,(0,400),(1,1200)),fm=1.2)*env(.6,.02,.3),.4,.05))])
+make('dome',-13,[tape(mixd((raw('VSCO 1 Percussion/varMetal/triangle/1/*',k,.8,s=.4),.8,0),(raw(M+'glass_break*',k,2.,s=.18),.6,0),(osc(curve(.22,(0,[700,900,620,1050][k]),(1,300)),fm=1.5)*env(.22,d=.07),.7,.01)),.08,.3,.25) for k in range(4)])
+make('toss',-8,[tape(mixd((osc(curve(1.1,(0,500),(.35,2100),(1,260))*(1+.04*np.sin(tau*8*T(1.1))),fm=.5)*env(1.1,.03,.8),1,0),(sweep(hiss(1.),curve(1.,(0,400),(.4,3000),(1,500)),1.5)*env(1.,.1,.4),.8,0),(raw(M+'siren*',1,(.7,1.3),s=1.),.35,0),(boing(.9,190,7,.5),.8,.1)),.15,.4,.6)],duck=.6)
+make('pods',-9,[mixd(*[(osc(curve(.5,(0,2200-150*i),(1,420)),fm=.4)*env(.5,.02,.35),1,i*.16) for i in range(4)],*[(thud(.2,85),.9,.5+i*.16) for i in range(4)],(giggle(.8,1100,270),.8,.6))],duck=.7)
+
+# ---------- The other three leads ----------
+make('punch',-12,[mixd((dirt(twang(.3,[2400,2900,2100,2600][k],[95,110,85,100][k],.028),2.2),1,0),(raw('Percussion/BDrumNewhit_v7*',k,1.5,s=.3),.8,0),(arc(20+k)[:int(.22*SR)]*env(.22,d=.06),.55,.01),(raw(M+'metal_hit*',k+2,.8,s=.25),.35,0),(sweep(hiss(.2),curve(.2,(0,900),(.4,3200),(1,700)),2)*env(.2,.02,.07),.5,0)) for k in range(4)])
+def bolt_(k):
+    """A door-sized spark: buzz, crackle, and a singing tail."""
+    s=.24; t=T(s); buzz=osc(np.full(len(t),[120.,133.,111.,126.][k])*(1+.25*np.sin(tau*(61+7*k)*t)),'square',fm=2.4)*env(s,.002,.12); return mixd((band(buzz,300,5200),1,0),(arc(30+k)[:len(t)]*env(s,d=.08),.8,0),(osc(curve(s,(0,3400+200*k),(1,1500))*(1+.1*np.sign(np.sin(tau*70*t))),fm=.6)*env(s,d=.09),.4,0))
+make('arc',-14,[bolt_(k) for k in range(4)])
+make('pistol',-9,[tape(plate(mixd((dirt(twang(.55,[6800,7600,6200][k],[62,70,58][k],.06),2.4),1,0),(raw(M+'timpsnare_tenor_fff*',k,.9,s=.4),.8,0),(thud(.4,55,5),1,0),(boing(.5,[420,380,470][k],15,.4),.45,.1),(raw(M+'metal_hit*',12+k,1.8,s=.2),.3,.02)),.2),.13,.36,.4) for k in range(3)],duck=.85)
+make('charge',-11,[mixd((sweep(hiss(.5),curve(.5,(0,300),(.5,2800),(1,600)),1.4)*env(.5,.05,.22),1,0),(osc(curve(.45,(0,85),(.6,260),(1,140)),'square',fm=1.6)*env(.45,.03,.25),.7,0),(raw(M+'siren*',1,(1.2,2.),s=.4),.3,0))])
+make('bonk',-8,[plate(mixd((raw('Percussion/LogDrumLo_MedM_v3*',k,.7,s=.4),1,0),(thud(.25,80,4),1,0),(raw(M+'metal_hit*',k*4,.5,s=.6),.7,0),(boing(.5,200+40*k,12,.5),.6,.04)),.2) for k in range(3)],duck=.8)
+make('blink',-12,[tape(mixd((osc(curve(.16,(0,300),(1,4200)),fm=.9)*env(.16,.004,.1),1,0),(osc(curve(.2,(0,4200),(1,260)),fm=.9)*env(.2,.004,.1),.9,.12),(circuit(.32,curve(.32,(0,1800),(1,900)),.3,25,seed=61)*env(.32,.02,.12),.4,0)),.075,.4,.35)])
+make('roll',-14,[mixd((osc(curve(.44,(0,330),(.25,620),(.5,360),(.75,660),(1,420)),fm=.5)*env(.44,.02,.35),1,0),(raw('Percussion/Ratchet1-Fast*',0,1.4,s=.35),.4,.02),(thud(.15,95),.6,.38)) for k in range(1)])
+make('meteor',-5,[plate(mixd((osc(curve(.28,(0,2600),(1,180)),fm=.4)*env(.28,.02,.3),.5,0),(thud(1.5,42,6),1,.2),(dirt(sweep(hiss(1.3),curve(1.3,(0,3600),(.3,500),(1,60)),1.1)*env(1.3,.001,.3),2.6),.9,.2),(raw('Percussion/BDrumNewhit_v7*',0,.55,s=1.6),1,.2),(raw('Percussion/gongHit_fff.wav',0,.7,s=1.8),.5,.2),(rubble(8,.9,seed=170),.4,.3)),.4,STAGE)],duck=.35)
+make('gravity',-9,[tape(mixd((osc(curve(1.5,(0,70),(.2,480),(.3,300),(1,1250))*(1+.06*np.sin(tau*5.5*T(1.5))),fm=.6)*env(1.5,.05,.9),1,0),(osc(curve(1.5,(0,105),(.2,720),(.3,450),(1,1870))*(1+.06*np.sin(tau*6.1*T(1.5))),fm=.3)*env(1.5,.05,.9),.5,0),(raw(M+'bubbles*',2,.7,s=.9),.5,.2),(boing(.4,300,9,.6),.7,.02)),.17,.42,.6)],duck=.7)
+make('plop',-12,[mixd((osc(curve(.16,(0,1300),(1,200)),fm=.3)*env(.16,.01,.12),.5,0),(thud(.25,75,3),1,.13),(raw(M+'metal_hit*',k+6,.7,s=.4),.8,.13)) for k in range(3)])
+make('stuntDouble',-10,[tape(mixd((raw('Percussion/Claves1_Hit_v3*',0,.8,s=.2),.9,0),(boing(.8,240,10,.55),1,.03),(osc(curve(.5,(0,520),(.3,1040),(.6,780),(1,1560)),fm=.7)*env(.5,.02,.3),.6,.12),(raw('Miscellania Raw/Misc 2/glock_glisses/glock_fx_up_chromatic_fast*',0,1.6,s=.6),.5,.15)),.11,.35,.4)],duck=.8)
+
+# ---------- The desert ----------
+def grit(s,a=.004,d=.25,lo=700,hi=5200): n=hiss(s); t=T(s); return band(n*(.35+.65*(R.random(len(n))>.93)),lo,hi)*env(s,a,d)
+def ticks(s,rate,f,seed):
+    """Mandibles: a run of dry wooden clicks, each at its own pitch."""
+    r=np.random.default_rng(seed); x=np.zeros(int((s+.1)*SR)); t=0
+    while t<s: i=int(t*SR); c=osc(np.full(int(.03*SR),f*r.uniform(.75,1.35)),fm=1.4)*env(.03,.0005,.006); x[i:i+len(c)]+=c*r.uniform(.5,1); t+=r.uniform(.6,1.4)/rate
+    return x
+make('crack',-13,[mixd((ticks(.35,38,1500+300*k,300+k),1,0),(grit(.45,.002,.15),.8,0),(osc(curve(.3,(0,900+90*k),(1,260)),fm=1.8)*env(.3,.002,.1),.6,.02),(thud(.2,95),.5,0)) for k in range(3)])
+make('cavein',-7,[plate(mixd((thud(1.1,46,4),1,.02),(sweep(hiss(1.3),curve(1.3,(0,2600),(.3,900),(1,220)),1.1)*env(1.3,.03,.5),1,0),(grit(1.2,.02,.5),.8,.05),(raw('Percussion/BDrumNewhit_v7*',k,.7,s=1.),.8,.03),(osc(curve(.9,(0,700),(1,70))*(1+.05*np.sin(tau*9*T(.9))),fm=.5)*env(.9,.03,.5),.45,0)),.25) for k in range(2)],duck=.6)
+make('refill',-17,[mixd((sweep(hiss(.8),curve(.8,(0,400),(1,3000)),1.5)*env(.8,.3,.3),1,0),(grit(.8,.2,.3),.6,0),(osc(curve(.6,(0,120),(1,420)),fm=.4)*env(.6,.2,.3),.4,0))])
+make('dynamite',-3.5,[plate(tape(mixd((raw('Percussion/Ratchet1-Fast*',0,1.,s=.2),.35,0),(thud(1.7,38,7),1,.16),(dirt(sweep(hiss(1.7),curve(1.7,(0,4600),(.25,700),(1,60)),1.1)*env(1.7,.001,.45),3),1,.16),(raw('Percussion/BDrumNewhit_v7*',1,.45,s=1.8),1,.16),(raw('Percussion/gongHit_fff.wav',0,.55,s=1.8),.5,.16),(rubble(12,1.4,.4,1.1,310),.5,.35),(osc(curve(.9,(0,2400),(1,200)),fm=.5)*env(.9,.05,.4),.3,.5)),.19,.35,.7),.4,STAGE)],duck=.25)
+make('gust',-11,[mixd((sweep(hiss(2.2),curve(2.2,(0,300),(.35,1500),(.6,900),(.8,1700),(1,260)),6)*env(2.2,.5,1.2),1,0),(osc(curve(2.2,(0,240),(.35,760),(.6,520),(.8,820),(1,200))*(1+.03*np.sin(tau*5.5*T(2.2))),fm=.2)*env(2.2,.5,1.2),.8,0))],duck=.85)
+make('chitter',-14,[mixd((ticks(.34,[46,54,40][k],[2300,2700,2000][k],320+k),1,0),(circuit(.36,curve(.36,(0,900),(1,1700+200*k)),.35,31,seed=70+k)*env(.36,.03,.2),.4,0)) for k in range(3)])
+make('lunge',-12,[mixd((sweep(hiss(.25),curve(.25,(0,700),(1,3800)),2)*env(.25,.03,.12),.8,0),(raw('Percussion/Claves1_Hit_v3*',k,.7,s=.15),1,.17),(raw(M+'metal_hit*',k+3,1.7,s=.15),.5,.17),(osc(curve(.2,(0,330),(1,900+90*k)),fm=1.6)*env(.2,.02,.1),.7,0)) for k in range(3)])
+make('burst',-10,[mixd((grit(.7,.002,.25),1,0),(thud(.4,80,4),1,0),(osc(curve(.6,(0,180),(.4,1100),(1,700))*(1+.12*np.sin(tau*24*T(.6))),fm=1.1)*env(.6,.03,.3),.8,.04),(ticks(.5,44,2200,330+k),.6,.15)) for k in range(2)],duck=.85)
+make('squish',-8.5,[mixd((squelch(.5,10+k),1,.02),(raw(M+'glass_break*',k,.5,s=.3),.45,0),(ticks(.18,70,900,340+k),.7,0),(thud(.25,90),.8,0),(osc(curve(.4,(0,1300-150*k),(1,160)),fm=1.3)*env(.4,.004,.18),.5,.02)) for k in range(4)],duck=.85)
+make('stingWarn',-14,[mixd((sweep(hiss(.6),curve(.6,(0,2200),(1,5200)),3)*np.linspace(.1,1,int(.6*SR)),.8,0),(ticks(.58,30,3100,350),.9,0),(osc(curve(.6,(0,300),(1,1250+100*k)),fm=.9)*np.linspace(.1,1,int(.6*SR)),.5,0)) for k in range(2)])
+make('lob',-13,[tape(mixd((boing(.45,260+40*k,10,.5),1,0),(osc(curve(.8,(0,420),(.3,1500),(1,520)),fm=.3)*env(.8,.02,.5),.7,.02)),.12,.3,.3) for k in range(2)])
+make('acid',-10,[mixd((raw(M+'bubbles*',k,1.1,s=.7),1,0),(sweep(hiss(1.),curve(1.,(0,5200),(1,2600)),1.2)*env(1.,.005,.35),.8,.02),(squelch(.4,20+k),.8,0),(osc(curve(.4,(0,700),(1,130)),fm=1.)*env(.4,.004,.15),.4,0)) for k in range(3)])
+make('poof',-13,[mixd((sweep(hiss(.4),curve(.4,(0,3400),(1,500)),1.2)*env(.4,.003,.13),1,0),(ticks(.2,60,800,360+k),.7,0),(osc(curve(.3,(0,600),(1,1900)),fm=.6)*env(.3,.005,.12),.6,.01)) for k in range(3)])
+def shriek(s,seed,top=1500): t=T(s); k=1+.09*np.sin(tau*27*t)+.04*np.sin(tau*61*t); return dirt(mixd((osc(curve(s,(0,320),(.18,top),(.7,top*.86),(1,360))*k,fm=1.7,ratio=.5),1,0),(osc(curve(s,(0,480),(.18,top*1.5),(.7,top*1.26),(1,500))*k,fm=.9),.5,0),(circuit(s,curve(s,(0,200),(.2,900),(1,240)),.3,17,seed=seed),.5,0)),1.8)*env(s,.05,s*.7)
+make('queenRoar',-7,[plate(tape(shriek(1.05,80+k,1450+150*k),.15,.35,.5),.3,STAGE) for k in range(2)],duck=.55)
+make('queenRun',-9,[mixd(*[(thud(.3,58,3),1,i*.15) for i in range(6)],*[(raw('Percussion/LogDrumLo_MedM_v3*',i,.6,s=.25),.6,i*.15) for i in range(6)],(circuit(.9,curve(.9,(0,130),(1,520)),.2,14,seed=83)*np.linspace(.2,1,int(.9*SR)),.6,0))],duck=.8)
+make('queenStuck',-5,[plate(mixd((thud(1.3,40,6),1,0),(sweep(hiss(1.4),curve(1.4,(0,3200),(.3,800),(1,200)),1.1)*env(1.4,.004,.5),1,0),(grit(1.3,.01,.5),.7,.05),(rubble(6,.7,.5,1.2,370),.4,.05),(shriek(.8,84,1900),.6,.12)),.3,STAGE)],duck=.4)
+make('queenHit',-11,[mixd((squelch(.28,30+k),1,0),(raw(M+'metal_hit*',k,.6,s=.3),.5,0),(osc(curve(.25,(0,1500+150*k),(1,500))*(1+.1*np.sin(tau*40*T(.25))),fm=1.4)*env(.25,.004,.12),.8,0)) for k in range(4)])
+make('queenWall',-7,[plate(mixd((thud(.8,50,5),1,0),(raw('Percussion/BDrumNewhit_v7*',0,.6,s=.9),1,0),(rubble(7,.7,.6,1.4,380),.6,.06),(boing(.7,150,8,.4),.6,.05)),.25)],duck=.6)
+make('queenSpit',-10,[tape(mixd((squelch(.35,40),1,0),(osc(curve(.4,(0,170),(1,1300)),fm=1.3)*env(.4,.02,.22),1,0),(sweep(hiss(.4),curve(.4,(0,700),(1,3000)),1.6)*env(.4,.02,.15),.6,0)),.1,.3,.3)],duck=.8)
+def skitter(): s=2.4; x=ticks(s-.12,34,2100,390); return loop(np.pad(x,(0,max(0,int(s*SR)-len(x)))),.2)
+make('skitter',-24,[skitter()],is_loop=True)
+
+# ---------- The lagoon ----------
+def drops(s,n,seed,lo=500,hi=2400):
+    """Water talking to itself: short rising blips, each a bubble letting go."""
+    r=np.random.default_rng(seed)
+    def one(): d=.06+.1*r.random(); f=r.uniform(lo,hi); return osc(curve(d,(0,f),(1,f*r.uniform(1.5,2.6))),fm=.25)*env(d,.004,d*.4)
+    return mixd(*[(one(),r.uniform(.4,1),s*r.random()) for _ in range(n)])
+def slosh(s,a,b,c_,d=.4): return sweep(hiss(s),curve(s,(0,a),(.4,b),(1,c_)),1.4)*env(s,.08,d)
+make('valve',-8,[plate(mixd((raw('Percussion/Ratchet1-Fast*',0,.55,s=.7),.7,0),(circuit(.8,curve(.8,(0,420),(.5,980),(1,640)),.12,9,1.6,90)*env(.8,.05,.5),.55,.05),(raw(M+'metal_hit*',2,.45,s=.5),.6,.55),(slosh(1.7,300,1500,500,.8),1,.6),(drops(1.5,16,91),.6,.8),(osc(curve(1.5,(0,90),(.3,60),(1,170))*(1+.18*np.sin(tau*9*T(1.5))),fm=.8)*env(1.5,.1,.8),.7,.65)),.25)],duck=.6)
+make('gurgle',-13,[mixd((drops(.5,9,92+k,260,900),1,0),(osc(curve(.55,(0,110+20*k),(1,240+30*k))*(1+.3*np.sin(tau*14*T(.55))),fm=1.1)*env(.55,.08,.3),.8,0),(raw(M+'bubbles*',k,.6,s=.5),.6,0)) for k in range(3)])
+def bellow(s,f0,f1,seed): t=T(s); return dirt(mixd((osc(curve(s,(0,f0),(.3,f1),(1,f0*.6))*(1+.08*np.sin(tau*19*t)),'square',fm=1.8),1,0),(circuit(s,curve(s,(0,f0*2),(.3,f1*2),(1,f0)),.3,13,seed=seed),.6,0)),1.5)*env(s,.03,s*.5)
+make('gillLeap',-10,[mixd((bellow(.6,150+20*k,330+30*k,95+k),1,.03),(slosh(.5,700,2600,900,.18),.9,0),(drops(.4,6,98+k),.4,.1)) for k in range(3)],duck=.9)
+make('flop',-12,[mixd((thud(.22,90,3),1,0),(squelch(.25,50+k),.9,0),(slosh(.25,1800,900,400,.07),.6,0)) for k in range(3)])
+make('splut',-13,[mixd((slosh(.6,2600,1100,1600,.18),1,0),(thud(.25,100),.6,0),(drops(.5,7,102+k),.6,.1)) for k in range(3)])
+make('lilyOpen',-13,[mixd((osc(curve(.55,(0,170),(1,620+60*k))*(1+.14*np.sign(np.sin(tau*23*T(.55)))),fm=1.5)*np.linspace(.2,1,int(.55*SR)),1,0),(raw('Percussion/Ratchet1-Fast*',0,.7+.1*k,s=.4),.5,.05),(squelch(.4,56),.4,.1)) for k in range(2)])
+make('snap',-8,[plate(mixd((raw('Percussion/Claves1_Hit_v3*',k,.55,s=.2),1,0),(raw('Percussion/LogDrumLo_MedM_v3*',k,.8,s=.3),1,0),(thud(.25,75,4),1,0),(raw(M+'glass_break*',k,.7,s=.15),.35,0),(squelch(.3,58+k),.7,.05)),.15) for k in range(3)],duck=.85)
+make('wriggle',-15,[mixd((osc(curve(.3,(0,260+40*k),(.5,820),(1,420))*(1+.2*np.sin(tau*27*T(.3))),fm=.9)*env(.3,.02,.15),1,0),(squelch(.2,60+k),.7,0)) for k in range(4)])
+make('pop',-12,[mixd((osc(curve(.12,(0,420+90*k),(1,1900+200*k)),fm=.4)*env(.12,.003,.05),1,0),(thud(.12,150),.6,.03),(squelch(.18,64+k),.7,.04)) for k in range(4)])
+make('gilCall',-6.5,[plate(tape(mixd((bellow(1.2,62,118,110),1,0),(raw('Brass/Tuba/sus/*v2*',3,.55,s=1.1),.7,0),(osc(curve(1.1,(0,95),(.3,175),(1,60))*(1+.05*np.sin(tau*7*T(1.1))),fm=1.9)*env(1.1,.06,.6),.8,.02),(drops(1.,8,111,200,700),.4,.1)),.2,.3,.4),.3,STAGE)],duck=.5)
+make('gilLunge',-5,[plate(mixd((slosh(1.1,500,3400,500,.35),1,0),(thud(1.2,42,5),1,.12),(raw('Percussion/BDrumNewhit_v7*',k,.55,s=1.1),1,.12),(bellow(.8,85,190,112+k),.7,.02),(drops(1.,14,114+k),.45,.3)),.3,STAGE) for k in range(2)],duck=.45)
+make('gilBeached',-7,[plate(tape(mixd((osc(curve(1.3,(0,900),(.5,240),(1,70))*(1+.12*np.sin(tau*11*T(1.3))),fm=1.3)*env(1.3,.02,.7),1,0),(thud(.8,50,4),1,.5),(squelch(.7,70),.9,.5),(slosh(1.2,2000,700,300,.5),.7,0),(boing(.8,130,7,.5),.5,.6)),.16,.3,.4),.2)],duck=.6)
+make('gilHit',-11,[mixd((squelch(.26,72+k),1,0),(thud(.2,95),.8,0),(osc(curve(.28,(0,520+60*k),(1,210))*(1+.1*np.sin(tau*30*T(.28))),fm=1.6)*env(.28,.004,.14),.8,0)) for k in range(4)])
+make('gilSpit',-9,[tape(mixd((osc(curve(.35,(0,90),(1,60))*(1+.35*np.sign(np.sin(tau*31*T(.35)))),fm=2.2)*env(.35,.02,.3),.9,0),(squelch(.4,78),1,.35),(sweep(hiss(.3),curve(.3,(0,500),(1,3600)),1.5)*env(.3,.01,.12),.9,.35),(osc(curve(.3,(0,240),(1,1100)),fm=.9)*env(.3,.01,.15),.7,.36)),.11,.3,.3)],duck=.8)
+make('gilWave',-7,[mixd((slosh(1.9,300,1900,900,.9),1,0),(thud(1.,40,4),.9,0),(drops(1.6,18,120),.5,.2),(osc(curve(1.4,(0,60),(1,150)),fm=.9)*env(1.4,.2,.8),.5,0))],duck=.7)
+make('gilBack',-10,[mixd((drops(1.4,24,121,220,1200),1,0),(slosh(1.5,400,1300,700,.7),.9,0),(osc(curve(1.2,(0,70),(1,130))*(1+.25*np.sin(tau*8*T(1.2))),fm=1.)*env(1.2,.1,.7),.6,0))])
+def lapping(): s=3.4; t=T(s); return loop(mixd((band(hiss(s),180,1100)*(.35+.65*np.maximum(0,np.sin(tau*t/1.7))**2),1,0),(np.pad(drops(s-.6,9,122,400,1500),(0,int(.6*SR)))[:len(t)],.5,0)),.4)
+make('lapping',-27,[lapping()],is_loop=True)
+def torrent(): s=2.4; t=T(s); return loop(mixd((band(hiss(s),250,2600)*(.75+.25*np.sin(tau*5*t+2*np.sin(tau*1.3*t))),1,0),(np.pad(drops(s-.4,26,123,250,1300),(0,int(.4*SR)))[:len(t)],.7,0),(osc(75+10*np.sin(tau*2.5*t),fm=1.),.4,0)),.35)
+make('torrent',-15,[torrent()],is_loop=True)
+
+# ---------- The rocket sled ----------
+make('sledJump',-12,[mixd((boing(.45,190+30*k,9,.4),.8,0),(slosh(.45,600,2800,1200,.2),.9,0),(osc(curve(.4,(0,180),(1,760)),fm=.7)*env(.4,.01,.25),.8,0)) for k in range(2)])
+make('sledLand',-12,[mixd((thud(.35,70,3),1,0),(raw(M+'metal_hit*',k,.6,s=.4),.7,0),(grit(.35,.002,.12,1500,6500),.5,0)) for k in range(3)])
+make('sledHit',-6,[plate(mixd((thud(.6,55,5),1,0),(rubble(7,.45,.6,1.5,400+k),.8,.02),(raw(M+'glass_break*',k,.8,s=.5),.5,.02),(dirt(slosh(.5,3800,900,200,.15),2),.8,0),(boing(.6,150,11,.5),.5,.05)),.2) for k in range(3)],duck=.6)
+make('sledFall',-8,[tape(mixd((osc(curve(1.2,(0,1500),(1,130))*(1+.05*np.sin(tau*11*T(1.2))),fm=.5)*env(1.2,.02,.8),1,0),(thud(.6,50,5),1,.75),(rubble(5,.4,.5,1.2,410),.6,.75)),.14,.3,.4)],duck=.6)
+make('boost',-6.5,[plate(mixd((dirt(sweep(hiss(1.4),curve(1.4,(0,250),(.25,3800),(1,700)),1.2)*env(1.4,.03,.6),2.2),1,0),(osc(curve(1.3,(0,70),(.2,360),(1,150)),'square',fm=1.8)*env(1.3,.03,.7),.7,0),(thud(.8,45,5),1,.02),(twang(.6,4200,160,.12),.4,.02)),.2)],duck=.65)
+make('ticket',-17,[mixd((osc(np.full(int(.07*SR),1180.*2**(k/12)),fm=.3)*env(.07,.002,.04),.8,0),(osc(np.full(int(.16*SR),1768.*2**(k/12)),fm=.3)*env(.16,.002,.07),1,.06)) for k in (0,2,4,5,7)])
+make('near',-13,[mixd((sweep(hiss(.4),curve(.4,(0,900),(.45,4200),(1,700)),3)*env(.4,.12,.12),1,0),(osc(curve(.4,(0,620),(.45,540),(1,300)),fm=.8)*env(.4,.1,.15),.6,0)) for k in range(2)])
+make('smash',-8.5,[plate(mixd((rubble(9,.4,.7,1.8,420+k),1,0),(thud(.4,85,4),1,0),(raw(M+'glass_break*',k+2,1.1,s=.35),.5,0),(slosh(.4,4200,1400,500,.12),.6,0)),.15) for k in range(4)],duck=.85)
+make('clap',-14,[mixd((raw('Percussion/Claves1_Hit_v3*',k,.45,s=.25),1,0),(raw('Percussion/LogDrumLo_MedM_v3*',k,1.1,s=.25),.8,0),(thud(.15,120),.5,0)) for k in range(2)])
+make('mine',-13,[mixd((raw(M+'metal_hit*',k+5,.8,s=.4),1,0),(thud(.2,110),.8,0),(osc(curve(.25,(0,900),(1,300)),fm=1.)*env(.25,.004,.1),.4,0)) for k in range(2)])
+make('sledRam',-8,[plate(mixd((thud(.4,65,4),1,0),(raw(M+'metal_hit*',3,.45,s=.7),1,0),(rubble(4,.3,.6,1.2,430),.6,.02)),.2)],duck=.75)
+make('shipIn',-5.5,[plate(tape(mixd((osc(curve(2.,(0,1900),(.6,140),(1,90))*(1+.08*np.sin(tau*7*T(2.))),fm=1.4)*env(2.,.15,1.3),1,0),(circuit(2.,curve(2.,(0,900),(.6,90),(1,60)),.2,9,2.4,440)*env(2.,.2,1.2),.8,0),(raw('Percussion/gongHit_fff.wav',0,.6,s=1.9),.6,.9),(thud(1.2,38,5),1,.95)),.18,.35,.6),.35,STAGE)],duck=.4)
+make('shipReels',-10,[mixd((raw('Percussion/Ratchet1-Fast*',0,.6,s=.7),1,0),(rubble(6,.6,.5,.9,441),.7,.1),(osc(curve(.7,(0,240),(1,110)),fm=1.5)*env(.7,.03,.4),.6,0))],duck=.85)
+make('shipHit',-15,[mixd((raw(M+'metal_hit*',k+8,1.2,s=.25),1,0),(osc(curve(.18,(0,1500+200*k),(1,500)),fm=1.3)*env(.18,.002,.07),.7,0)) for k in range(4)])
+make('shipFlee',-3.5,[plate(tape(mixd((thud(1.6,36,7),1,0),(dirt(sweep(hiss(1.7),curve(1.7,(0,4800),(.25,700),(1,60)),1.1)*env(1.7,.001,.45),3),1,0),(rubble(16,1.6,.4,1.3,450),.7,.1),(osc(curve(2.2,(0,300),(.3,1300),(1,2600))*(1+.12*np.sin(tau*np.cumsum(np.linspace(5,16,int(2.2*SR)))/SR)),fm=.8)*env(2.2,.05,1.5),.7,.3),(boing(1.2,170,7,.6),.6,.35)),.17,.38,.7),.35,STAGE)],duck=.3)
+def engine(): s=1.8; t=T(s); return loop(mixd((osc(64+3*np.sin(tau*2.2*t),'square',fm=2.),1,0),(band(hiss(s),500,3600)*(.75+.25*np.sign(np.sin(tau*32*t))),.55,0),(ring(osc(np.full(len(t),340.),fm=.6),16),.18,0)),.3)
+make('rocket',-21,[engine()],is_loop=True)
+def burning(): s=1.6; t=T(s); return loop(dirt(mixd((band(hiss(s),300,5200),1,0),(osc(98+8*np.sin(tau*13*t),'square',fm=2.4),.7,0)),1.6),.3)
+make('burn',-13,[burning()],is_loop=True)
+
+def loudness(x):                                      # loudest 60 ms, heard the way an ear hears it: mids count, rumble does not
+    y=high(x,320,1)+band(x,1200,5000,1)*.6; k=int(.06*SR); return 10*np.log10(np.convolve(y**2,np.ones(k)/k,'valid').max()+1e-12) if len(y)>k else -60
+if __name__=='__main__':
+    # One reel of tape for everything, with a clapper at the head so the game can find the exact start on any browser
+    GAP=int(.12*SR); reel=[np.zeros(SR//4)]; reel[0][SR//8]=.95; at=SR//4; index={}
+    for n,d in S.items():
+        clips=[]
+        for x in d['v']:
+            x=np.asarray(x,float); x=high(x,38); lim=np.where(np.abs(x)>np.abs(x).max()*.004)[0]
+            if not d['loop']: x=x[max(0,lim[0]-20):lim[-1]+400]; f=min(len(x)//4,int(.06*SR)); x[-f:]*=np.linspace(1,0,f)
+            x=x*10**((d['db']-loudness(x))/20); pk=np.abs(x).max()
+            if pk>.9: x=np.tanh(x/.9*1.05)*.9                             # squash the peak, keep the weight
+            if d['loop']: p=int(.05*SR); clips.append([round((at+p)/SR,5),round(len(x)/SR,5)]); x=np.concatenate([x[-p:],x,x[:p]])
+            else: clips.append([round(at/SR,5),round(len(x)/SR,5)])
+            reel+=[x,np.zeros(GAP)]; at+=len(x)+GAP
+        index[n]=dict(clips=clips,duck=d['duck'],**({'loop':True} if d['loop'] else {}))
+    y=np.concatenate(reel); assert np.abs(y).max()<=.96; sf.write('fx.wav',y,SR); subprocess.run(['ffmpeg','-y','-loglevel','error','-i','fx.wav','-c:a','libmp3lame','-b:a','128k','fx.mp3'],check=True); json.dump(index,open('fx.json','w'))
+    for n,d in S.items(): print(f"{n:11}",len(d['v']),'takes',' '.join(f"{loudness(np.concatenate([y[int(a*SR):int((a+l)*SR)],np.zeros(3000)])):.0f}dB/{l:.2f}s" for a,l in index[n]['clips']))
+    print('reel %.0fs'%(len(y)/SR),os.path.getsize('fx.mp3')//1024,'KB')

@@ -1,0 +1,341 @@
+from band import *
+import sys, subprocess
+V=lambda f,p='.',**k: Inst(f,'(?i)'+p,shift=k.pop('shift',1),**k)
+vln=V('Strings/Violin Section/susVib',gain=1.,release=.28); vtr=V('Strings/Violin Section/Trem',gain=.95,release=.2); vsp=V('Strings/Violin Section/Spic',gain=1.,release=.3); vpz=V('Strings/Violin Section/Pizz',gain=.8,release=.4)
+vla=V('Strings/Viola Section/susvib',gain=.9,release=.28); vlt=V('Strings/Viola Section/trem',gain=.85); vls=V('Strings/Viola Section/spic',gain=.95,release=.3)
+vc=V('Strings/Cello Section/susvib',gain=1.05,release=.28); vct=V('Strings/Cello Section/trem',gain=.95); vcs=V('Strings/Cello Section/spic',gain=1.1,release=.3); vcp=V('Strings/Cello Section/pizzT',gain=1.,release=.4)
+cb=V('Strings/Solo Contrabass/SusVib',gain=1.1,release=.25); cbp=V('Strings/Solo Contrabass/Pizz',gain=1.3,release=.4); cbs=V('Strings/Solo Contrabass/Spic',gain=1.2,release=.3)
+hn=V('Brass/F Horn/sus','v[34]',gain=1.05,release=.22); tb=V('Brass/Tenor Trombone/sus','v[23]',gain=1.05); tbs=V('Brass/Tenor Trombone/stac','v3',gain=1.35,release=.25); tp=V('Brass/Trumpet/susvib',gain=.85); tps=V('Brass/Trumpet/stac','v3',gain=1.05,release=.2); tu=V('Brass/Tuba/sus','v[23]',gain=1.15); mute=V('Brass/Trumpet/harmonM-sus',gain=.7)
+fl=V('Woodwinds/Flute/susvib',gain=.75); pic=V('Woodwinds/Piccolo/Sus',gain=.45); cl=V('Woodwinds/Clarinet/susLong','v2',gain=.75); clst=V('Woodwinds/Clarinet/stac',gain=.8); ob=V('Woodwinds/Oboe/Vib',gain=.7); bn=V('Woodwinds/Bassoon/sus',gain=.85); bns=V('Woodwinds/Bassoon/stac',gain=1.15,release=.25)
+harp=V('Strings/Harp',gain=1.,shift=0,release=.9); xy=V('Percussion/Xylo',gain=.62,release=.6); gl=V('Percussion/Glock',gain=.4,release=1.2)
+class Raw(Inst):
+    """Instruments whose files carry no note name: listen for the pitch."""
+    def __init__(s,pat,gain,release=.6,lo=30,hi=100):
+        s.gain,s.release,s.rr=gain,release,{}; s.notes=[]
+        for p in sorted(glob.glob(LIB+pat)):
+            x=load(p); a=onset(x,.4)+int(.1*SR); y=x[a:a+32768]*np.hanning(len(x[a:a+32768])); S=np.abs(np.fft.rfft(y,1<<18)); f=np.arange(len(S))*SR/(1<<18); b=(f>440*2**((lo-69)/12))&(f<440*2**((hi-69)/12)); k=np.where(b)[0][np.argmax(S[b])]; s.notes.append((69+12*np.log2(f[k]/440),p))
+        s.notes.sort()
+class Drums(Inst):                                    # the note a kettledrum is heard as, measured from its 1 : 1.5 : 2 overtones
+    def __init__(s,pat,gain,release): s.gain,s.release,s.rr=gain,release,{}; s.notes=sorted(({1:41.5,2:46.8,3:49.5,4:52.4,5:54.6}[int(re.search(r'Timpani(\d)_',p)[1])],p) for p in glob.glob(LIB+pat))
+timp=Drums('Percussion/Timpani/Timpani?_Hit_v[34]*',1.5,1.2); roll=Drums('Percussion/Timpani/Rolls/*v3*',1.,.5)
+class Organ(Inst):
+    def __init__(s,gain): s.gain,s.release,s.rr=gain,.3,{}; s.notes=sorted((36+int(re.search(r'_(\d+)\.',p)[1])-1,p) for p in glob.glob(LIB+'Keys/Organ/Loud/Rode_Man3Open_*.wav'))
+org=Organ(.75)
+cresc=Hit('Percussion/susCymb1-cresc-Short*',.8); crash=Hit('Percussion/cymbal-crash1_ff*',.95,3.5); crashm=Hit('Percussion/cymbal-crash1_mf*',.5,2.2); tam=Hit('Percussion/gongHit_f.wav',1.,5.); bd=Hit('Percussion/BDrumNewhit_v[67]*',1.25,1.4); sn=Hit('Percussion/Snare2-HitSN_v5*',.5,.5); snl=Hit('Percussion/Snare2-HitSN_v3*',.26,.4); snr=Hit('Percussion/Snare2-rollSN_v5*',.45); anv=Hit('Percussion/Anvil_Hit1_v3*',.5,1.4); brake=Hit('Percussion/BrakeDrum1_Hammer_v2*',.4,1.); wood=Hit('Percussion/Claves1_Hit_v2*',.22,.4); ratch=Hit('Percussion/Ratchet1-Fast*',.3,.8); tri=Hit('Percussion/Triangle6-Hit_v2*',.2,2.); fall=V('Brass/OldTrombone/Fall',gain=1.2,release=.1)
+th=Theremin()
+def hit(c,i,bar,beats,vel=1.,pan=0,wet=.4):
+    for b in beats: c.put(i.play(0,0,vel*rng.uniform(.9,1.05)),(bar*c.beats+b)*c.b,pan,wet)
+def swell(c,bar,beat,vel=1.):                          # a cymbal roll that peaks exactly on the beat
+    x=load(cresc.p and sorted(glob.glob(LIB+'Percussion/susCymb1-cresc-Short*'))[0]); e=np.convolve(np.abs(x),np.ones(2000)/2000,'same'); pk=int(np.argmax(e)); y=x[max(0,pk-int(2.2*SR)):pk+int(1.2*SR)].copy(); y[:SR]*=np.linspace(0,1,SR); y[-SR:]*=np.linspace(1,0,SR); c.put(y*(vel*.4/np.abs(y).max()),(bar*c.beats+beat)*c.b-min(pk,int(2.2*SR))/SR,.1,.5)
+def pad(c,bar,chords,vel=1.,lows=True):                # brass and low strings under a tune
+    for ch in chords:
+        root,rest,beats=ch; c.part(hn,bar,f'[{rest}]:{beats}',.62*vel,-.35); c.part(tb,bar,f'[{rest}]:{beats}',.45*vel,.35)
+        if lows: c.part(vc,bar,f'{root}3:{beats}',.8*vel,.4); c.part(cb,bar,f'{root}2:{beats}',.9*vel,.45); c.part(tu,bar,f'{root}2:{beats}',.6*vel,.4)
+        bar+=beats/c.beats
+MOTIF='D4>:.5 D4:.5 A4>:1 G#4:.5 D5>:{}'
+def zorvane(c,bar,vel=1.,last=2.5):                    # THE EM-PEROR ZOR-VANE
+    for i,u,v,p in ((tp,0,.9,-.2),(tps,0,.8,-.2),(tb,-12,1.,.3),(tbs,-12,.9,.3),(hn,-12,.8,-.4),(tu,-24,.9,.35)): c.part(i,bar,MOTIF.format(last),v*vel,p,up=u)
+
+def main_title():
+    c=Cue(88,20)
+    zorvane(c,0,1.1,1.5); hit(c,crash,0,[0]); hit(c,bd,0,[0,1,2.5]); c.part(timp,0,'D3>:1 A2:1 r:.5 D3>:1.5',1.1); c.part(vtr,0,'[D6 A5]:4',.7,-.4); c.part(vlt,0,'[F5 D5]:4',.6,-.1)
+    c.part(vln,1,'D6:.25 C#6:.25 D6:.25 Eb6:.25 D6:.25 C#6:.25 C6:.25 B5:.25 Bb5:.25 A5:.25 G#5:.25 G5:.25 F#5:.25 F5:.25 E5:.25 Eb5:.25',.95,-.4); c.part(vla,1,'[D4 G#4 B4]:4',.8); pad(c,1,[('D','F3 G#3 B3',4)],1.); c.part(roll,1,'D3:4',.8)
+    zorvane(c,2,1.1,1.5); hit(c,bd,2,[0,1,2.5]); hit(c,tam,2,[2.5],.7); c.part(vtr,2,'[Eb6 Bb5]:4',.8,-.4); c.part(vlt,2,'[Gb5 Eb5]:4',.65); c.part(org,2,'[D3 A3 D4 F4]:4',.7)
+    pad(c,3,[('A','C#4 G3 Bb3',4)],1.1); c.part(vtr,3,'[C#6 G5 Bb5]:4',.8,-.4); c.part(timp,3,'A2:.5 A2:.5 A2:.5 A2:.5 A2:.5 A2:.5 A2:.5 A2:.5',.9); swell(c,4,0); c.gliss(harp,3,2,'A3','A6',2,{9,11,1,2,4,5,8})
+    T='A4:1 D5:1.5 E5:.5 F5:1 | G5:2 F5:.5 E5:.5 D5:1 | Bb5:2 G5:1 Eb5:1 | C#5:1 E5:1 G5:1 Bb5:1 | A5:2.5 F5:.5 D5:1 | F5:1 Db6:2 Bb5:1 | G5:1 E5:1 Bb5:1 G5:1 | A5:3 r:1'
+    H=[('D','D3 F3 A3',4),('G','D3 G3 Bb3',4),('Eb','Eb3 G3 Bb3',4),('A','C#3 E3 G3',4),('D','D3 F3 A3',4),('Bb','Db3 F3 Bb3',4),('E','D3 G3 Bb3',4),('A','C#3 G3 A3',4)]
+    c.part(vln,4,T,1.15,-.45,early=.03); c.part(vln,4,T,.8,-.3,up=12,early=.03); c.part(vla,4,T,.8,.05,up=-12,early=.02); pad(c,4,H,.95); hit(c,crash,4,[0]); c.part(th,4,T,.55,up=12)
+    for b,(r,ch,_) in enumerate(H):
+        q=ch.split(); c.part(harp,4+b,' '.join(f'{r if i==0 else n}:.5' if i else f'{r}3:.5' for i,n in enumerate([r]+q+q[::-1]+[q[0]])),.6,.4); c.part(timp,4+b,f'{"D3" if r in ("D","G","Bb") else "A2"}:3 {"D3" if r in ("D","G","Bb") else "A2"}:1',.6)
+    c.part(hn,5,'r:3 D4>:.5 E4:.5',.9,-.4); c.part(hn,7,'E4:1 G4:1 Bb4:1 C#5:1',.9,-.4); hit(c,crashm,8,[0]); swell(c,9,1,.8); hit(c,crash,9,[1],.8); zorvane(c,11,.6,1.5)
+    # The threat climbs by half steps, then hangs on the edge
+    for k in range(4):
+        n=['D','Eb','E','F'][k]; dim=[f'{x}' for x in (['D4 F4 G#4 B4'],['Eb4 F#4 A4 C5'],['E4 G4 Bb4 Db5'],['F4 G#4 B4 D5'])[k]][0]; v=.7+k*.14
+        c.part(vtr,12+k,f'[{dim}]:4',v,-.4,up=12); c.part(vlt,12+k,f'[{dim}]:4',v*.8); c.part(tbs,12+k,f'r:1 [{dim}]>:.5 [{dim}]:.5 r:1 [{dim}]>:1',v,.3,up=-12); c.part(cb,12+k,f'{n}2:4',v*1.2,.4); c.part(vc,12+k,f'{n}3:1 {n}3:1 {n}3:1 {n}3:1',v,.4); c.part(roll,12+k,f'{n}3:4',.35+k*.14); hit(c,bd,12+k,[0,1,3],v); c.part(th,12+k,f'{["A5","Bb5","B5","C6"][k]}:4',.6+k*.1); c.part(xy,12+k,' '.join(f'{x}:.25' for x in dim.split()*4),.5*v,.5,up=12)
+    for b in (16,17): c.part(tp,b,'[E4 G4 C#5]>:3 [F4 A4 D5]:1' if b==16 else '[G4 Bb4 E5]>:4',1.,-.2); pad(c,b,[('A','C#4 G3 Bb3',4)],1.1); c.part(vtr,b,'[Bb5 E6]:4',.9,-.4); c.part(roll,b,'A2:4',.8)
+    hit(c,tam,16,[0]); c.part(vln,18,'A4:.25 Bb4:.25 B4:.25 C5:.25 C#5:.25 D5:.25 Eb5:.25 E5:.25 F5:.25 F#5:.25 G5:.25 G#5:.25 A5:.25 Bb5:.25 B5:.25 C#6:.25 [A5 C#6 E6]>:4',1.1,-.4); c.part(vla,18,'[C#4 G4]:4 [C#4 G4 Bb4]:4',.9); pad(c,18,[('A','C#4 G3 Bb3',4),('A','C#4 G3 A3',3)],1.15); c.part(timp,19,'A2>:1 A2>:1 A2>:.5 A2:.5 A2>:.5 A2:.5',1.1); swell(c,20,0); c.gliss(harp,19,1,'A2','E6',2.6,{9,11,1,2,4,5,8},1.)
+    return c
+
+def loading_bay():
+    c=Cue(116,32); O='D3:.5 r:.5 F3:.5 r:.5 G#3:.5 r:.5 G3:.5 F3:.5'; O2='D3:.5 r:.5 C#3:.5 D3:.5 r:1 A2:.5 C#3:.5'; keys=[0,0,5,7,0,0,6,7]*4
+    for b in range(32):
+        k=keys[b] if b<24 else [0,1,2,3,4,5,6,7][b-24]; k=k-12 if k>6 else k; t=O if b%2==0 else O2; c.part(vcp,b,t,1.,.4,up=k); c.part(cbp,b,t,1.,.45,up=k-12)
+        if b>=4: c.part(bns,b,t,.8,.2,up=k)
+        if b%2==1: hit(c,wood,b,[2,2.5],1,.5)
+        if 4<=b: hit(c,snl,b,[1,3,3.5] if b%4!=3 else [1,2,2.5,3,3.25,3.5,3.75],.8+.4*(b>23),-.1)
+    for b in (0,8,16,20): c.part(clst,b+1,'r:1.5 A4:.25 Bb4:.25 B4:.25 Bb4:.25 A4:.5 G#4:.5 r:.5',.9,-.3); c.part(vlt,b,'[F4 G#4]:8',.4,-.1); c.part(mute,b+3,'r:1 [E4 Bb4]>:.5 r:.5 [F4 B4]>:1 r:1',.7,-.2); c.part(xy,b+2,'r:2 D6:.25 F6:.25 G#6:.25 B6:.25 r:1',.7,.5)
+    M='D5:3 Eb5:1 | D5:2 G#5:2 | G5:3 F5:1 | E5:4 | F5:3 Gb5:1 | F5:2 B5:2 | Bb5:2 A5:1 G#5:1 | A5:4'; HB=[('D','D4 F4 A4',4),('D','D4 F4 G#4',4),('G','D4 G4 Bb4',4),('A','C#4 G4 A4',4),('D','D4 F4 A4',4),('G#','D4 F4 B4',4),('G','D4 G4 Bb4',4),('A','C#4 E4 G4',4)]
+    c.part(th,8,M,1.); c.part(fl,8,M,.35,.2,up=12)
+    for i,(r,ch,_) in enumerate(HB): c.part(vlt,8+i,f'[{ch}]:4',.55,0); c.part(vtr,8+i,f'[{ch}]:4',.45,-.4); c.part(harp,8+i,' '.join(f'{x}:.5' for x in (ch.split()+ch.split()[1:2])*2),.5,.45,up=12)
+    c.part(cl,16,'D4:1 F4:.5 G#4:.5 G4:1 F4:1 | E4:1 C#4:1 D4:2',.8,-.3); c.part(ob,18,'G4:1 Bb4:.5 C#5:.5 C5:1 Bb4:1 | A4:1 G#4:1 A4:2',.8,.2); c.part(cl,20,'D5:.5 C#5:.5 C5:.5 B4:.5 Bb4:.5 A4:.5 G#4:.5 G4:.5 | F4:2 D4:2',.8,-.3); c.part(hn,22,'G#3>:2 D4:2 | C#4:1 E4:1 G4:1 Bb4:1',.95,-.4)
+    for i in range(8):                                 # Something large is coming
+        ch=['D4 F4 G#4','Eb4 F#4 A4','E4 G4 Bb4','F4 G#4 B4','F#4 A4 C5','G4 Bb4 C#5','G#4 B4 D5','A4 C#5 G5'][i]; v=.55+i*.08; c.part(vtr,24+i,f'[{ch}]:4',v,-.4,up=12); c.part(vlt,24+i,f'[{ch}]:4',v*.8); c.part(hn,24+i,f'[{ch}]:3 r:1',v*.8,-.35,up=-12); c.part(tbs,24+i,f'r:2.5 [{ch}]>:.5 [{ch}]>:1',v*1.1,.3,up=-12); c.part(timp,24+i,'D3:1 D3:1 r:1 D3>:.5 D3:.5',.5+i*.08); 
+        if i%2: hit(c,brake,24+i,[0,2],.8,.5)
+    c.part(th,24,'A5:4 Bb5:4 B5:4 C6:4 C#6:4 D6:4 Eb6:4 E6:3 r:1',.55); swell(c,32,0,.8); hit(c,tam,24,[0],.5)
+    return c
+
+def assembly_line():
+    c=Cue(138,32); E='D4>:.5 D4:.5 F4:.5 D4:.5 G#4>:.5 D4:.5 G4:.5 F4:.5'; E2='D4>:.5 D4:.5 Eb4:.5 D4:.5 C#4>:.5 D4:.5 Bb3:.5 A3:.5'; K=[0,0,0,0,3,3,2,-1]*4
+    for b in range(32):
+        k=K[b]; t=E if b%2==0 else E2; c.part(vls,b,t,1.,0,up=k); c.part(vcs,b,t,1.05,.4,up=k-12); c.part(vsp,b,t,.75 if b<8 else .95,-.4,up=k+(12 if b>=16 else 0)); c.part(cbs,b,'D3:1 r:.5 D3:.5 A2:1 D3:1',1.1,.45,up=k-12)
+        hit(c,sn,b,[1,2.5,3] if b%4!=3 else [1,1.5,2,2.25,2.5,2.75,3,3.5],.75,-.15); hit(c,snl,b,[0,.5,1.5,2,3.5],.8,-.15); hit(c,bd,b,[0,2],.75); 
+        if b%2: hit(c,anv,b,[3],.65,.55)
+        if b%4==0: c.part(timp,b,'D3>:1 r:2 A2:1',.9)
+    M='D4>:1.5 D4:.5 A4:1 G#4:1 | D5>:3 C#5:1 | C5:1 B4:.5 Bb4:.5 A4:1 G#4:1 | A4>:3 r:1 | F5>:1.5 F5:.5 C5:1 B4:1 | F5:3 E5:1 | E5:1 D5:.5 C5:.5 B4:1 Bb4:1 | A4:4'
+    c.part(tb,4,M,1.05,.35,up=-12); c.part(hn,4,M,.95,-.4,up=-12); c.part(tu,4,'D2:4 D2:4 D2:4 D2:4 F2:4 F2:4 E2:4 Db2:4',.7,.4); c.part(tps,4,'r:12 r:1 [D4 F4 A4]>:.5 [D4 F4 A4]:.5 [Eb4 G4 Bb4]>:1 r:1',.9,-.2)
+    for b in (3,11,19,27): c.part(xy,b,'A5:.25 Bb5:.25 B5:.25 C6:.25 C#6:.25 D6:.25 Eb6:.25 E6:.25 F6:.25 E6:.25 Eb6:.25 D6:.25 C#6:.25 C6:.25 B5:.25 Bb5:.25',.8,.5); c.part(pic,b,'r:2 A5:.25 B5:.25 C#6:.25 D6:.25 E6:1',.7,.3)
+    T='D5:2 E5:1 F5:1 | A5:3 G#5:1 | G5:2 Bb5:1 G5:1 | F5:2 E5:2 | F5:2 G5:1 G#5:1 | C6:3 B5:1 | Bb5:1 A5:1 G5:1 E5:1 | C#5:2 Bb5:2'
+    c.part(vln,12,T,1.1,-.45,early=.03); c.part(vln,12,T,.7,-.3,up=12,early=.03); c.part(fl,12,T,.4,.2,up=12); c.part(th,12,T,.45,up=12)
+    for i,ch in enumerate(['D3 F3 A3','D3 F3 G#3','D3 G3 Bb3','D3 F3 A3','F3 G#3 C4','F3 G#3 C4','E3 G3 Bb3','C#3 G3 Bb3']): c.part(hn,12+i,f'[{ch}]:4',.6,-.4); c.part(tb,12+i,f'[{ch}]:4',.45,.35)
+    for i in range(4):                                 # Machinery out of control
+        ch=['D4 G#4 C#5','Eb4 A4 D5','E4 Bb4 Eb5','F4 B4 E5'][i]; c.part(tps,20+i,f'[{ch}]>:.5 r:.5 r:.5 [{ch}]>:.5 r:1 [{ch}]>:.5 [{ch}]:.5',1.,-.2); c.part(tbs,20+i,f'[{ch}]>:.5 r:.5 r:.5 [{ch}]>:.5 r:1 [{ch}]>:.5 [{ch}]:.5',1.,.3,up=-12); hit(c,crashm,20+i,[0],.8); hit(c,ratch,20+i,[2],.8,.5); c.part(timp,20+i,'D3>:1 r:.5 D3:1.5 A2:1',1.)
+    c.part(vtr,24,'[D6 F6]:8 [F6 G#6]:8 [G#5 C6]:8 [E6 Bb5]:4 [C#6 G5]:4',.7,-.4); c.part(tp,24,M.replace('|',' ').split(' F5>')[0],.85,-.2); c.part(hn,28,'F4:2 C4:1 B3:1 F4:3 E4:1 E4:2 Bb3:2 C#4:2 G4:2',.9,-.4); c.part(tb,24,'D3:4 D3:4 D3:4 A2:4 F3:4 F3:4 E3:4 A2:4',.8,.35); zorvane(c,30,.7,1.5); swell(c,32,0); hit(c,crash,4,[0],.8); hit(c,crash,12,[0],.8)
+    return c
+
+def the_foreman():
+    c=Cue(152,32); G='D3>:.5 r:.5 D3:.5 Eb3>:.5 D3:.5 r:.5 G#2>:.5 A2:.5'; G2='D3>:.5 r:.5 D3:.5 F3>:.5 E3:.5 Eb3:.5 D3:.5 C#3:.5'; K=[0,0,0,0,1,1,0,0, 0,0,3,3,6,6,1,-1, 0,0,0,0,1,1,0,0, 0,1,2,3,4,5,6,7]
+    for b in range(32):
+        k=K[b]; k=k-12 if k>6 else k; t=G if b%2==0 else G2
+        for i,u,v,p in ((vcs,0,1.1,.4),(cbs,-12,1.2,.45),(bns,-12,1.,.2),(vls,12,.8,0)): c.part(i,b,t,v,p,up=k+u)
+        if b%4 in (0,1) or b>=24: c.part(tbs,b,t,.85,.3,up=k)
+        hit(c,bd,b,[0,1.5,3],.95); hit(c,sn,b,[1,3] if b%4!=3 else [1,1.5,2,2.5,2.75,3,3.25,3.5,3.75],.7,-.15); hit(c,anv,b,[1.5] if b%2 else [0,3],.6,.55); c.part(timp,b,'D3>:1 r:.5 D3:1 A2>:.5 A2:1',.9)
+    c.part(tu,0,'D2:6 G#2:2 D2:6 A2:2',.95,.4); c.part(org,0,'[D3 A3 D4 F4]:3 r:1 [Eb3 Bb3 Eb4 Gb4]:3 r:1 [D3 G#3 D4 F4]:3 r:1 [C#3 G3 C#4 E4 Bb4]:4',.85); hit(c,crash,0,[0]); hit(c,tam,0,[0],.8)
+    for b,ch in ((4,'Eb4 G4 Bb4'),(5,'Eb4 A4 C5'),(6,'D4 F4 A4'),(7,'C#4 E4 Bb4')): c.part(tps,b,f'r:.5 [{ch}]>:.5 r:.5 [{ch}]>:.5 r:1 [{ch}]>:.5 [{ch}]:.5',1.,-.2)
+    c.part(vtr,4,'[Eb6 Bb5]:8 [D6 A5]:4 [C#6 G5]:4',.8,-.4)
+    M='D5>:1 A4:.5 G#4:.5 D5>:2 | Eb5:1 D5:1 C#5:1 C5:1 | F5>:1 C5:.5 B4:.5 F5>:2 | G#5:1 F5:1 D5:1 B4:1 | G#5>:1 Eb5:.5 D5:.5 G#5>:2 | B5:1 A5:1 G#5:1 F5:1 | E5:2 G5:2 | Bb5:2 C#6:2'
+    c.part(vln,8,M,1.15,-.45,early=.03); c.part(vln,8,M,.8,-.3,up=12,early=.03); c.part(hn,8,M,1.,-.4,up=-12); c.part(tp,8,M,.75,-.2)
+    for i,ch in enumerate(['D3 F3 A3','C#3 G3 Bb3','F3 G#3 C4','F3 B3 D4','G#3 B3 Eb4','F3 B3 D4','E3 Bb3 C#4','C#3 G3 A3']): c.part(tb,8+i,f'[{ch}]:4',.7,.35); c.part(org,8+i,f'[{ch}]:4',.5)
+    # He has a theme. It limps.
+    c.part(tu,16,'D2>:1.5 F2:.5 A2:1 G#2:1 D2>:3 r:1 Eb2>:1.5 Gb2:.5 Bb2:1 A2:1 Eb2:3 r:1',1.2,.35); c.part(tb,16,'D3>:1.5 F3:.5 A3:1 G#3:1 D3>:3 r:1 Eb3>:1.5 Gb3:.5 Bb3:1 A3:1 Eb3:3 r:1',1.05,.35); c.part(bn,16,'D3:1.5 F3:.5 A3:1 G#3:1 D3:3 r:1',.8); c.part(vtr,16,'[D5 G#5]:8 [Eb5 A5]:8',.7,-.4); c.part(th,17,'r:3 A5:1 D6:3 C#6:1 r:4 Eb6:4',.8); zorvane(c,20,.95,1.5); c.part(xy,21,' '.join(f'{n}:.25' for n in ['D6','C#6','C6','B5','Bb5','A5','G#5','G5']*2),.8,.5); c.part(vtr,20,'[Eb6 Bb5]:8 [D6 F6]:8',.8,-.4); c.part(fall,22,'r:2 A3:1 r:1 r:2 D3:1',1.,.3)
+    for i in range(8): ch=['D4 F4 G#4 B4','Eb4 F#4 A4 C5','E4 G4 Bb4 Db5','F4 G#4 B4 D5','F#4 A4 C5 Eb5','G4 Bb4 Db5 E5','G#4 B4 D5 F5','A4 C#5 G5 Bb5'][i]; v=.7+i*.07; c.part(vtr,24+i,f'[{ch}]:4',v,-.4,up=12); c.part(tps,24+i,f'[{ch}]>:.5 r:1.5 [{ch}]>:.5 r:.5 [{ch}]>:1',v,-.2); c.part(org,24+i,f'[{ch}]:4',.4+i*.05,up=-12); c.part(roll,24+i,'D3:4',.3+i*.07)
+    c.part(th,24,'D5:4 Eb5:4 E5:4 F5:4 F#5:4 G5:4 G#5:4 A5:3 r:1',.7,up=12); swell(c,32,0); swell(c,28,0,.7); hit(c,crash,28,[0],.7)
+    return c
+
+def maple_street():                                    # A picture-postcard tune with something crawling about underneath it
+    c=Cue(112,36); T='C5:1.5 D5:.5 C5:1 A4:1 | F5:3 E5:1 | D5:1.5 E5:.5 D5:1 Bb4:1 | C5:4 | A4:1.5 Bb4:.5 C5:1 F5:1 | A5:2 G5:1 F5:1 | E5:1 D5:1 G4:1 B4:1 | C5:4'
+    B=['F','D','G','C','F','D','G','C']; CH=['A3 C4 F4','A3 D4 F4','Bb3 D4 G4','Bb3 E4 G4','A3 C4 F4','A3 D4 F4','B3 D4 F4','Bb3 C4 E4']
+    def bed(b,v=1.,sour=False):
+        for i in range(8):
+            r=B[i]; ch=CH[i]; o=2 if r in 'FG' else 3; c.part(cbp,b+i,f'{r}{o}:2 {"C" if r!="C" else "G"}{3 if r!="C" else 2}:2',.95*v,.45); c.part(vpz,b+i,f'r:1 [{ch}]:1 r:1 [{ch}]:1',.6*v,-.3); hit(c,snl,b+i,[1,3],.45*v)
+            if sour: c.part(vlt,b+i,f'[{["Gb4 B4","Ab4 Db5","Gb4 C5","F#4 B4","Gb4 B4","Ab4 Db5","Ab4 Db5","F#4 C#5"][i]}]:4',.4,-.1)
+    bed(0); c.part(fl,0,T,1.,.2); c.part(cl,0,T,.55,-.3,up=-12); c.part(gl,0,T,.5,.5); hit(c,tri,0,[0]); c.part(harp,3,'C4:.5 E4:.5 G4:.5 Bb4:.5 C5:.5 E5:.5 G5:.5 Bb5:.5',.6,.4); c.part(harp,7,'C4:.5 E4:.5 G4:.5 C5:.5 E5:.5 G5:.5 C6:1',.6,.4)
+    bed(8,1.,True); c.part(vln,8,T,.95,-.45,early=.03); c.part(ob,8,T,.5,.2); c.part(th,10,'r:2 Eb5:2 r:2 Db5:2 r:4 r:2 E5:1 Eb5:1 r:2 Ab5:2 F#5:4',.7); c.part(bns,11,'r:2 F#3>:.5 r:.5 F#3:.5 F3:.5 r:4 r:2 Ab3>:.5 r:.5 G3:.5 F#3:.5',.95,.3); c.part(mute,15,'r:1 [E4 Bb4]>:.5 r:.5 [F#4 C5]>:1 r:1',.8,-.2)
+    # The hedge moves. Tiptoe, giggle, tiptoe.
+    for b in range(16,24):
+        k=[0,0,1,1,3,3,4,4][b-16]; c.part(vcp,b,'D3:.5 r:.5 F3:.5 r:.5 Ab3:.5 r:.5 G3:.5 F3:.5' if b%2==0 else 'D3:.5 r:.5 C#3:.5 D3:.5 r:1 A2:.5 C#3:.5',1.,.4,up=k); c.part(cbp,b,'D3:1 r:1 Ab2:1 r:1',1.,.45,up=k-12); c.part(bns,b,'D3:.5 r:.5 F3:.5 r:.5 Ab3:.5 r:.5 G3:.5 F3:.5' if b%2==0 else 'r:4',.8,.2,up=k); hit(c,wood,b,[.5,2.5] if b%2 else [1.5],1.,.5)
+        if b%2: c.part(xy,b,'r:1.5 D6:.25 Eb6:.25 D6:.25 Eb6:.25 r:.5 F6:.25 F#6:.25 F6:.25 F#6:.25',.85,.5,up=k); c.part(pic,b,'r:3 [D6 Eb6]:.5 r:.5',.5,.3,up=k)
+    c.part(th,16,'A4:3 Bb4:1 A4:2 Eb5:2 D5:3 Eb5:1 D5:4 F5:3 Gb5:1 F5:2 B5:2 C6:4 B5:4',.95); c.part(vtr,16,'[F5 Ab5]:8 [Gb5 A5]:8 [Ab5 B5]:8 [A5 C6]:8',.5,-.4); c.part(clst,19,'r:1.5 A4:.25 Bb4:.25 B4:.25 Bb4:.25 A4:.5 Ab4:.5 r:.5',.9,-.3); c.part(clst,23,'r:1.5 C5:.25 Db5:.25 D5:.25 Db5:.25 C5:.5 B4:.5 r:.5',.9,-.3)
+    for i in range(8):                                 # The same nice tune, marched over by the wrong people
+        b=24+i; r=['F','Db','G','Gb','F','Db','G','C'][i]; ch=['Ab3 C4 F4','Ab3 Db4 F4','Bb3 Db4 G4','Bb3 Db4 Gb4','Ab3 C4 F4','Ab3 Db4 F4','B3 D4 F4','Bb3 C4 E4'][i]; v=.75+i*.05; o=2 if r[0] in 'FG' else 3; c.part(tbs,b,f'[{ch}]>:.5 r:.5 [{ch}]:.5 [{ch}]:.5 [{ch}]>:.5 r:.5 [{ch}]:1',v,.3); c.part(tu,b,f'{r}{o}:1.5 {r}{o}:.5 {r}{o}:2',v,.4); c.part(cb,b,f'{r}{o}:4',v,.45); hit(c,sn,b,[0,1,1.5,2,3] if i%4!=3 else [0,.5,1,1.5,2,2.5,3,3.25,3.5,3.75],.55,-.15); hit(c,bd,b,[0,2],.7); c.part(timp,b,'F2>:1 r:1 C3:1 r:1',.7)
+    M=T.replace('A4','Ab4').replace('A5','Ab5').replace('D5','Db5').replace('E5','Eb5'); c.part(hn,24,M,1.05,-.4,up=-12); c.part(tp,24,M,.75,-.2); c.part(vtr,24,M,.7,-.4,up=12); c.part(th,28,'F5:4 Ab5:4 B5:4 Bb5:2 C6:2',.6); hit(c,crashm,24,[0]); hit(c,crashm,28,[0],.8)
+    zorvane(c,32,.75,1.5); c.part(vlt,32,'[D4 F4 Ab4]:4 [Db4 F4 G4 B4]:4 [C4 E4 Gb4 Bb4]:8',.8); c.part(vtr,33,'[F5 B5]:4 [E5 Gb5 Bb5]:8',.7,-.4); c.part(roll,33,'D3:4 C3:8',.6); c.part(fl,34,'r:2 C5:.5 D5:.5 C5:.5 A4:.5 r:2 C5:1 C5:1',.8,.2); c.part(gl,34,'r:2 C6:.5 D6:.5 C6:.5 A5:.5 r:2 C6:1 C6:1',.7,.5); swell(c,36,0,.5)
+    return c
+
+def over_the_rooftops():                               # A chase in three, because nobody up here can walk straight
+    c=Cue(184,64,3); K=[0,0,0,0,3,3,5,5, 0,0,0,0,-2,-2,-1,-1]*4
+    for b in range(64):
+        k=K[b]; big=b>=32; c.part(vcs,b,'D3>:.5 A3:.5 D3:.5 F3:.5 A3:.5 F3:.5',1.,.4,up=k); c.part(vls,b,'D4>:.5 F4:.5 A4:.5 D5:.5 A4:.5 F4:.5' if b%2==0 else 'D4>:.5 Ab4:.5 F4:.5 D5:.5 Ab4:.5 F4:.5',.85,0,up=k); c.part(cbs,b,'D3:1 r:1 r:1',1.1,.45,up=k-12); hit(c,snl,b,[1,2] if b%4!=3 else [1,1.5,2,2.5],.8,-.1); hit(c,bd,b,[0],.65)
+        if b%2==0: c.part(timp,b,'D3>:1 r:2',.7)
+        if big or 16<=b<24: c.part(vsp,b,'D5:.5 F5:.5 D5:.5 A4:.5 D5:.5 F5:.5',.8,-.4,up=k)
+    M='D5:2 A4:1 | D5:2 E5:1 | F5:3 | E5:1 D5:1 C#5:1 | Ab5:2 F5:1 | Ab5:2 Bb5:1 | C6:3 | Bb5:1 Ab5:1 G5:1 | F5:2 D5:1 | A5:3 | G#5:2 F5:1 | D5:3 | E5:2 G5:1 | Bb5:2 A5:1 | G5:1 E5:1 C#5:1 | A4:3'
+    CH=['D3 F3 A3','D3 F3 A3','D3 F3 Bb3','C#3 G3 A3','F3 Ab3 C4','F3 Ab3 Db4','F3 Ab3 C4','Eb3 G3 Bb3','D3 F3 A3','D3 F3 A3','D3 F3 G#3','D3 F3 B3','E3 G3 C4','E3 G3 Bb3','C#3 E3 Bb3','C#3 G3 A3']
+    c.part(hn,8,'A3>:3 D4:3 F4:2 E4:1 D4:3 C#4>:3 E4:3 G4:2 F4:1 E4:3',.9,-.4)
+    for at,inst in ((16,((vln,0,1.1,-.45),(fl,12,.45,.2))),(32,((vln,0,1.15,-.45),(vln,12,.75,-.3),(hn,-12,.95,-.4),(tp,0,.6,-.2)))):
+        for i,u,v,p in inst: c.part(i,at,M,v,p,up=u,early=.03 if i is vln else 0)
+        for i,ch in enumerate(CH): c.part(tb,at+i,f'[{ch}]:3',.55 if at==16 else .7,.35); c.part(tu,at+i,f'{ch.split()[0][:-1]}2:3',.6,.4) if at==32 else c.part(harp,at+i,' '.join(f'{n}:.5' for n in ch.split()+ch.split()[::-1]),.6,.4,up=12)
+        hit(c,crashm if at==16 else crash,at,[0],.9)
+    c.part(th,24,'r:3 D6:3 C#6:3 D6:3 E6:3 G6:3 F6:3 E6:3',.55)
+    for i in range(8):                                 # Do not look down
+        ch=['D4 F4 Ab4 B4','Db4 E4 G4 Bb4','C4 Eb4 Gb4 A4','B3 D4 F4 Ab4','C4 Eb4 Gb4 A4','Db4 E4 G4 Bb4','D4 F4 Ab4 B4','Eb4 Gb4 A4 C5'][i]; b=48+i; v=.7+i*.05; c.part(vtr,b,f'[{ch}]:3',v,-.4,up=12); c.part(tps,b,f'[{ch}]>:.5 r:1 [{ch}]>:.5 r:1',v,-.2); c.part(tbs,b,f'[{ch}]>:.5 r:1 [{ch}]>:.5 r:1',v,.3,up=-12); hit(c,brake,b,[0,1.5],.7,.5)
+        n=['D6','Db6','C6','B5','C6','Db6','D6','Eb6'][i]; c.part(pic,b,f'{n}:.5 r:1 {n}:.5 r:1',.6,.3)
+    c.part(th,48,'D6:3 Db6:3 C6:3 B5:3 C6:3 Db6:3 D6:3 Eb6:3',.8); c.part(fall,51,'r:1 D4:1.5 r:.5',.8,.3)
+    for i in range(8): ch=['A3 C#4 E4 G4','Bb3 D4 E4 G4','B3 D4 F4 Ab4','C#4 E4 G4 Bb4','D4 F4 Ab4 B4','E4 G4 Bb4 C#5','F4 Ab4 B4 D5','G4 Bb4 C#5 E5'][i]; b=56+i; v=.7+i*.06; c.part(vtr,b,f'[{ch}]:3',v,-.4,up=12); c.part(hn,b,f'[{ch}]:3',v*.9,-.35); c.part(tb,b,f'[{ch}]:3',v*.8,.3,up=-12); c.part(roll,b,'A2:3',.4+i*.06)
+    c.part(vln,60,'A4:.5 Bb4:.5 B4:.5 C5:.5 C#5:.5 D5:.5 Eb5:.5 E5:.5 F5:.5 F#5:.5 G5:.5 Ab5:.5 A5:.5 Bb5:.5 B5:.5 C6:.5 C#6:1 A5:1 C#6:1 E6:1 G6:1',1.05,-.4); swell(c,64,0,.9); hit(c,crash,56,[0],.8)
+    return c
+
+def the_mothership():                                  # A military band from a planet with five beats to the leg
+    c=Cue(158,32); G='C3>:.5 C3:.5 r:.5 C3>:.5 Eb3:.5 r:.5 F#3>:.5 G3:.5'; G2='C3>:.5 C3:.5 r:.5 C3>:.5 Bb2:.5 r:.5 Ab2>:.5 G2:.5'; K=[0,0,0,0,1,1,0,0, 0,0,3,3,-2,-2,-1,-1, 0,0,0,0,1,1,0,0, 0,1,2,3,4,5,6,7]
+    for b in range(32):
+        k=K[b]; t=G if b%2==0 else G2
+        for i,u,v,p in ((vcs,0,1.1,.4),(cbs,-12,1.15,.45),(bns,0,.9,.2),(vls,12,.8,0)): c.part(i,b,t,v,p,up=k+u)
+        if b%4<2 or b>=24: c.part(tbs,b,t,.85,.3,up=k)
+        hit(c,bd,b,[0,1.5,3],.9); hit(c,sn,b,[.5,1,2,2.5,3] if b%4!=3 else [0,.5,1,1.5,2,2.25,2.5,2.75,3,3.25,3.5,3.75],.6,-.15); c.part(timp,b,'C3>:1 r:.5 C3:1 G2>:.5 G2:1',.85)
+        if b%2: hit(c,anv,b,[2.5],.5,.55)
+    hit(c,crash,0,[0]); hit(c,tam,0,[0],.9); c.part(org,0,'[C3 G3 C4 Eb4]:4 [C3 F#3 C4 Eb4]:4 [Ab2 Eb3 Ab3 C4]:4 [G2 F3 B3 D4]:4 [Db3 Ab3 Db4 E4]:8 [C3 G3 Eb4]:4 [G2 F3 B3 D4]:4',.8)
+    c.part(th,0,'G5:4 F#5:4 Ab5:4 G5:2 D6:2 Db6:3 C6:1 B5:4 C6:4 B5:4',1.05); c.part(vtr,4,'[Ab5 Db6]:8 [G5 C6]:4 [F5 B5]:4',.7,-.4)
+    M='C5>:1.5 C5:.5 G5:1 F#5:1 | C5>:3 r:1 | Eb5>:1.5 Eb5:.5 Bb5:1 A5:1 | Eb5>:3 r:1 | F#5>:1.5 G5:.5 Bb5:1 Db6:1 | C6>:2 Bb5:1 Ab5:1 | G5:1 F5:1 D5:1 B4:1 | C5:4'
+    for i,u,v,p in ((tp,0,.95,-.2),(hn,-12,1.,-.4),(vln,12,.7,-.3)): c.part(i,8,M,v,p,up=u)
+    for i,ch in enumerate(['C3 Eb3 G3','C3 Eb3 F#3','Eb3 Gb3 Bb3','Eb3 Gb3 A3','Eb3 G3 Bb3','F3 Ab3 C4','F3 G3 B3','C3 Eb3 G3']): c.part(tb,8+i,f'[{ch}]:4',.65,.35); c.part(org,8+i,f'[{ch}]:4',.45)
+    # The Admiral addresses his troops, and the hat slips
+    c.part(bn,16,'C3>:1.5 Eb3:.5 G3:1 F#3:1 C3:3 r:1 Db3>:1.5 E3:.5 Ab3:1 G3:1 Db3:3 r:1',1.,.2); c.part(tu,16,'C2>:1.5 Eb2:.5 G2:1 F#2:1 C2:3 r:1 Db2>:1.5 E2:.5 Ab2:1 G2:1 Db2:3 r:1',1.15,.35); c.part(pic,17,'r:2.5 C6:.25 Db6:.25 C6:.25 Db6:.25 C6:.5 r:4 r:2.5 Db6:.25 D6:.25 Db6:.25 D6:.25 Db6:.5',.7,.3); c.part(xy,17,'r:2.5 C6:.25 Db6:.25 C6:.25 Db6:.25 C6:.5 r:4 r:2.5 Db6:.25 D6:.25 Db6:.25 D6:.25 Db6:.5',.8,.5); c.part(vlt,16,'[F#4 C5]:8 [G4 Db5]:8',.6); c.part(fall,19,'r:3 G3:1',1.,.3)
+    c.part(tp,20,'[C4 F#4 C5]>:.5 r:.5 [C4 F#4 C5]>:.5 [Db4 G4 Db5]>:2.5 [C4 F#4 C5]>:.5 r:.5 [C4 F#4 C5]>:.5 [Eb4 A4 Eb5]>:2.5 [E4 Bb4 E5]>:4 [F4 B4 F5]>:4',1.,-.2); c.part(th,20,'Db6:4 Eb6:4 E6:4 F6:4',.8); hit(c,crashm,20,[0],.8)
+    for i in range(8): ch=['C4 Eb4 F#4 A4','Db4 E4 G4 Bb4','D4 F4 Ab4 B4','Eb4 Gb4 A4 C5','E4 G4 Bb4 Db5','F4 Ab4 B4 D5','F#4 A4 C5 Eb5','G4 B4 D5 F5'][i]; v=.7+i*.07; c.part(vtr,24+i,f'[{ch}]:4',v,-.4,up=12); c.part(tps,24+i,f'[{ch}]>:.5 r:1 [{ch}]>:.5 r:1 [{ch}]>:1',v,-.2); c.part(org,24+i,f'[{ch}]:4',.4+i*.05,up=-12); c.part(roll,24+i,'G2:4',.3+i*.07)
+    c.part(th,24,'C5:4 Db5:4 D5:4 Eb5:4 E5:4 F5:4 F#5:4 G5:3 r:1',.75,up=12); swell(c,32,0); swell(c,28,0,.7); hit(c,crash,28,[0],.7)
+    return c
+
+def doom_town():                                       # A wide-open Western, except that the horizon is humming
+    c=Cue(126,34); D=['D','D','C','D','F','C','A','D']; CH=['A3 D4 F#4','A3 D4 F#4','G3 C4 E4','A3 D4 F#4','A3 C4 F4','G3 C4 E4','A3 C#4 E4','A3 D4 F#4']; MN=['A3 D4 F4','Bb3 D4 F4','G3 C4 Eb4','A3 D4 F4','Ab3 C4 F4','G3 C4 Eb4','A3 C#4 G4','A3 D4 F4']
+    T='D5:1.5 E5:.5 F#5:1 A5:1 | A5:2 F#5:1 D5:1 | E5:1.5 D5:.5 C5:1 G4:1 | A4:4 | C5:1.5 D5:.5 F5:1 A5:1 | G5:2 E5:1 C5:1 | E5:1 C#5:1 A4:1 C#5:1 | D5:4'
+    def trot(b,v=1.,ch=CH):                            # hooves
+        for i in range(8):
+            r=D[i]; o=3 if r in 'CD' else 2; c.part(cbp,b+i,f'{r}{o}:1.5 {r}{o}:.5 {"A2" if r!="A" else "E2"}:2',v,.45); c.part(vcp,b+i,f'{r}{o}:1.5 {r}{o}:.5 {"A2" if r!="A" else "E3"}:2',.8*v,.4); c.part(vls,b+i,f'r:.5 [{ch[i]}]:.25 [{ch[i]}]:.25 r:.5 [{ch[i]}]:.25 [{ch[i]}]:.25 r:.5 [{ch[i]}]:.25 [{ch[i]}]:.25 r:.5 [{ch[i]}]:.25 [{ch[i]}]:.25',.7*v,-.1); hit(c,wood,b+i,[0,.75,1,1.75,2,2.75,3,3.75],1.*v,.4)
+    c.part(th,0,'A5:4 Bb5:2 A5:2',.8); c.part(vtr,0,'[D6 A6]:8',.35,-.4); hit(c,tam,0,[0],.6); c.part(harp,1,'D3:.5 A3:.5 D4:.5 F4:.5 A4:.5 D5:.5 F5:.5 A5:.5',.7,.4); hit(c,wood,1,[2,2.75,3,3.75],1.,.4)
+    trot(2); c.part(hn,2,T,1.1,-.4,up=-12); c.part(cl,2,T,.4,.2); hit(c,crashm,2,[0]); c.part(timp,5,'D3>:.5 A2:.5 D3>:1 r:2',.8); c.part(tps,5,'r:1 D4>:.25 D4:.25 D4:.5 F#4>:.5 A4:1.5',.8,-.2); c.part(tps,9,'r:1 D4>:.25 D4:.25 D4:.5 F#4>:.5 A4:1.5',.8,-.2)
+    trot(10,1.1); c.part(vln,10,T,1.1,-.45,early=.03); c.part(vln,10,T,.75,-.3,up=12,early=.03); c.part(vla,10,T,.7,0,up=-12); hit(c,crash,10,[0],.8); hit(c,bd,10,[0]); pad(c,10,[(D[i],CH[i],4) for i in range(8)],.8,False); c.part(hn,13,'D4>:.5 E4:.5 F#4:1 A4:2',1.,-.4); c.part(hn,17,'r:1 D4>:.5 F4:.5 Ab4>:2',1.1,-.4); swell(c,18,0,.7)
+    # Something underneath is walking in step. Six steps to the bar.
+    for b in range(18,26):
+        k=[0,0,1,1,0,0,3,1][b-18]; c.part(vcs,b,'D3>:.667 F3:.667 D3:.667 Ab3>:.667 D3:.667 F3:.667',1.05,.4,up=k); c.part(bns,b,'D3>:.667 F3:.667 D3:.667 Ab3>:.667 D3:.667 F3:.667',.8,.2,up=k); c.part(cbs,b,'D3>:2 Ab2>:2',1.1,.45,up=k-12); hit(c,ratch,b,[1.33,3.33],.8,.5); hit(c,bd,b,[0,2],.7)
+        if b%2: c.part(xy,b,'r:1 D6:.167 Eb6:.167 D6:.167 Eb6:.167 D6:.167 Eb6:.167 r:1 F6:.167 E6:.167 F6:.167 E6:.167 F6:.167 E6:.167',.8,.5,up=k)
+    c.part(th,18,'D5:3 Eb5:1 Ab5:4 G5:3 Ab5:1 B5:4 A5:3 Bb5:1 D6:4 C#6:4 Eb6:4',.95); c.part(tb,20,'[D3 Ab3]>:4 [Eb3 A3]>:4 [D3 Ab3]>:4 r:4 [F3 B3]>:4 [Eb3 A3]>:4',.8,.3); c.part(vlt,18,'[F4 Ab4 D5]:8 [F#4 A4 Eb5]:8 [F4 Ab4 D5]:8 [Ab4 B4 F5]:4 [G4 Bb4 C#5]:4',.5)
+    trot(26,1.1,MN); M=T.replace('F#','F').replace('E5','Eb5'); c.part(tp,26,M,.8,-.2); c.part(vtr,26,M,.8,-.4,up=12); c.part(hn,26,M,1.,-.4,up=-12); c.part(tu,26,' '.join(f'{r}{3 if r in "CD" else 2}:4' for r in D),.8,.4); hit(c,crash,26,[0]); zorvane(c,30,.6,1.5); c.part(roll,32,'A2:8',.7); c.part(tbs,33,'[C#3 G3 Bb3]>:.5 r:.5 [C#3 G3 Bb3]>:.5 r:.5 [C#3 G3 Bb3]>:1 r:1',1.,.3); swell(c,34,0,.8)
+    return c
+
+def up_the_anthill():                                  # Four thousand small feet, and a staircase that keeps going up
+    c=Cue(148,40); K=[0,0,1,1,2,2,3,3]*5; R='D4>:.25 D4:.25 Eb4:.25 D4:.25 F4>:.25 D4:.25 Eb4:.25 D4:.25 Ab4>:.25 G4:.25 F4:.25 Eb4:.25 D4>:.25 Eb4:.25 F4:.25 Eb4:.25'
+    for b in range(40):
+        k=K[b]; c.part(vls if b%2 else vsp,b,R,.75,-.3 if b%2 else .1,up=k); c.part(cbs,b,'D3>:1 D3:.5 D3:.5 Ab2>:1 A2:1',1.1,.45,up=k-12); c.part(vcs,b,'D3>:1 D3:.5 D3:.5 Ab3>:1 A3:1',1.,.4,up=k); hit(c,snl,b,[.5,1.5,2.5,3.5] if b%4!=3 else [.5,1,1.5,2,2.5,2.75,3,3.25,3.5,3.75],.8,-.1); hit(c,bd,b,[0,2],.7)
+        if b>=8 and b%2==0: c.part(timp,b,'D3>:1 r:1 A2:1 r:1',.8)
+    hit(c,crash,0,[0],.8); c.part(xy,4,'D6:.5 r:.5 Eb6:.5 r:.5 F6:.25 Eb6:.25 D6:.5 r:1 E6:.5 r:.5 F6:.5 r:.5 G6:.25 F6:.25 E6:.5 r:1 r:4 r:2 Ab6:.25 G6:.25 F#6:.25 F6:.25 r:1',.9,.5)
+    M='D4>:3 F4:1 | A4>:3 Ab4:1 | Eb4>:3 Gb4:1 | Bb4>:3 A4:1 | E4>:2 G4:1 B4:1 | C5>:3 Bb4:1 | F4>:2 Ab4:1 C5:1 | C#5>:4'; CH=['D3 F3 A3','D3 F3 Ab3','Eb3 Gb3 Bb3','Eb3 Gb3 A3','E3 G3 B3','E3 G3 Bb3','F3 Ab3 C4','F3 A3 C#4']
+    c.part(hn,8,M,1.15,-.4); c.part(tb,8,M,.8,.3,up=-12); hit(c,crashm,8,[0])
+    for i,u,v,p in ((vln,12,1.1,-.45),(vln,24,.65,-.3),(tp,0,.8,-.2),(hn,0,.9,-.4)): c.part(i,16,M,v,p,up=u)
+    for i,ch in enumerate(CH): c.part(tb,16+i,f'[{ch}]:4',.75,.35); c.part(tu,16+i,f'{ch.split()[0][:-1]}2:4',.8,.4); c.part(harp,16+i,' '.join(f'{n}:.5' for n in (ch.split()+[ch.split()[1]])*2),.6,.4,up=12)
+    hit(c,crash,16,[0]); c.part(th,16,'A5:8 Bb5:8 B5:8 C6:4 C#6:4',.6)
+    for i in range(8):                                 # Freeze. Antennae. Run.
+        b=24+i; ch=['D4 Ab4 C5','Eb4 A4 Db5','E4 Bb4 D5','F4 B4 Eb5'][i//2]
+        if i%2==0: c.part(tps,b,f'[{ch}]>:.5 r:3.5',1.1,-.2); c.part(tbs,b,f'[{ch}]>:.5 r:3.5',1.,.3,up=-12); hit(c,brake,b,[0],.9,.5)
+        else: c.part(pic,b,'r:1 D6:.25 Eb6:.25 D6:.25 Eb6:.25 r:.5 F6:.25 E6:.25 F6:.25 E6:.25 r:.5',.6,.3,up=i//2); c.part(clst,b,'r:1 D5:.25 Eb5:.25 D5:.25 Eb5:.25 r:.5 F5:.25 E5:.25 F5:.25 E5:.25 r:.5',.9,-.3,up=i//2)
+    c.part(th,24,'D5:8 Eb5:8 E5:8 F5:8',.85)
+    for i in range(8): ch=['D4 F4 Ab4 B4','Eb4 Gb4 A4 C5','E4 G4 Bb4 Db5','F4 Ab4 B4 D5','F#4 A4 C5 Eb5','G4 Bb4 Db5 E5','Ab4 B4 D5 F5','A4 C#5 E5 G5'][i]; v=.7+i*.07; b=32+i; c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(hn,b,f'[{ch}]>:2 [{ch}]:2',v,-.35,up=-12 if i>4 else 0); c.part(tbs,b,f'[{ch}]>:.5 r:1 [{ch}]>:.5 r:1 [{ch}]>:1',v,.3,up=-12); c.part(roll,b,'A2:4',.35+i*.07)
+    hit(c,crashm,32,[0]); c.part(th,32,'D5:4 Eb5:4 E5:4 F5:4 F#5:4 G5:4 Ab5:4 A5:4',.7,up=12); swell(c,40,0,.9); swell(c,16,0,.7)
+    return c
+
+def queen_megatherma():                                # She enters to a habanera, because who is going to stop her
+    c=Cue(122,32); K=['C']*4+['F','F','G','C']; RT=dict(C=('C3','G3',['Eb4 G4','Eb4 G4']),F=('F2','C3',['F4 Ab4','F4 Ab4']),G=('G2','D3',['F4 B4','F4 B4'])); SEQ=(K+['C','C','F','F','G','G','C','C'])*2
+    def slink(b,r,v,heavy):
+        lo,hi,ch=RT[r]; f=f'{lo}>:1.5 {hi}:.5 [{ch[0]}]>:1 {hi}:1'; low=f'{lo}>:1.5 {hi}:.5 r:1 {hi}:1'; c.part(vcp,b,low,1.1*v,.4); c.part(cbp,b,low,1.1*v,.45); c.part(vls,b,f'r:1.5 [{ch[0]}]:.5 [{ch[0]}]>:1 [{ch[0]}]:1',.8*v,-.1); hit(c,wood,b,[0,1.5,2,3],1.,.5); hit(c,bd,b,[0,2] if heavy else [0],.7*v)
+        if heavy: c.part(tu,b,low,1.*v,.4); c.part(tbs,b,f'r:1.5 [{ch[0]}]>:.5 [{ch[0]}]>:1 [{ch[0]}]:1',.75*v,.3,up=-12); c.part(timp,b,f'{lo}>:1.5 {hi}:.5 {lo}:1 {hi}:1',.8*v); hit(c,sn,b,[0,1.5,2,3,3.5],.5,-.15)
+    T='G5:.667 Ab5:.667 G5:.667 F#5>:1 G5:1 | Eb5:3 D5:1 | C5:.667 D5:.667 Eb5:.667 F#5>:1 G5:1 | C6:3 r:1 | Bb5:.667 Ab5:.667 G5:.667 Ab5>:1 F5:1 | Db5:3 C5:1 | B4:.667 D5:.667 F5:.667 Ab5>:1 G5:1 | C5:3 r:1'
+    hit(c,crash,0,[0]); hit(c,tam,0,[0]); c.part(org,0,'[C3 G3 C4 Eb4]:4 [C3 F#3 C4 Eb4]:4',.8); c.part(tp,0,'[C4 Eb4 G4]>:1.5 [C4 F#4 A4]>:.5 [C4 Eb4 G4]>:2 r:4',1.,-.2)
+    for b in range(32): slink(b,SEQ[b],1.,b<2 or 16<=b)
+    c.part(cl,0,'r:4 r:2 G4:.25 Ab4:.25 A4:.25 Bb4:.25 B4:.25 C5:.25 D5:.25 Eb5:.25',.8,.2); T8=T
+    c.part(vln,0+8,T8,1.05,-.45,early=.03); c.part(ob,8,T8,.6,.2,up=-12); c.part(th,8,T8,.55); c.part(hn,2,'r:2 G3:1 Ab3:1 A3>:3 G3:1 F3>:2 Ab3:2 C4:4 B3:4 C4>:4',1.05,-.4); c.part(bns,3,'r:3 C3:.5 G3:.5 r:7 F3:.5 C3:.5',1.,.2)
+    c.part(harp,15,'C4:.5 Eb4:.5 G4:.5 C5:.5 Eb5:.5 G5:.5 C6:.5 Eb6:.5',.8,.4); swell(c,16,0)
+    for i,u,v,p in ((tp,-12,1.05,-.2),(hn,-12,1.,-.4),(vln,0,1.,-.45),(vln,12,.6,-.3),(pic,12,.3,.3)): c.part(i,16,T8,v,p,up=u)
+    hit(c,crash,16,[0]); hit(c,anv,16,[2.5],.8,.5); hit(c,crashm,20,[0]); c.part(org,16,'[C3 G3 Eb4]:8 [C3 F#3 Eb4]:8 [F3 C4 Ab4]:8 [G3 D4 F4 B4]:4 [C3 G3 Eb4]:4',.5)
+    # Her temper, by half steps
+    for i in range(8): ch=['C4 Eb4 F#4 A4','C#4 E4 G4 Bb4','D4 F4 Ab4 B4','Eb4 F#4 A4 C5','E4 G4 Bb4 C#5','F4 Ab4 B4 D5','F#4 A4 C5 Eb5','G4 B4 D5 F5'][i]; v=.7+i*.07; b=24+i; c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(tps,b,f'r:1.5 [{ch}]>:.5 [{ch}]>:1 [{ch}]>:1',v,-.2); c.part(roll,b,'G2:4',.3+i*.07); c.part(th,b,f'{ch.split()[-1]}:4',.75,up=12)
+    swell(c,32,0); hit(c,crashm,24,[0]); hit(c,tam,28,[0],.6)
+    return c
+
+def lagoon_nine():                                     # Cocktails at sunset. The ice is moving
+    c=Cue(116,34); B=['A','D','G','C','F','B','E','A']; CH=['G3 C4 E4','F3 A3 C4','F3 B3 D4','E3 B3 D4','E3 A3 C4','F3 A3 D4','E3 G#3 D4','E3 G3 C4']; SOUR=['G3 C4 Eb4','F3 Ab3 C4','F3 B3 Db4','E3 Bb3 D4','Eb3 A3 C4','F3 Ab3 D4','E3 G#3 C4','E3 Ab3 C4']
+    T='E5:1.5 D5:.5 C5:1 E5:1 | A5:3 G5:1 | F5:1.5 E5:.5 D5:1 F5:1 | E5:4 | C5:1.5 D5:.5 E5:1 A5:1 | G#5:.5 A5:.5 B5:1 A5:1 F5:1 | E5:1 D5:1 B4:1 G#4:1 | A4:4'
+    def sway(b,v=1.,ch=CH,drums=True):                 # a beguine, more or less
+        for i in range(8):
+            r=B[i]; o=2 if r in 'FGAB' else 3; f={'A':'E3','D':'A2','G':'D3','C':'G2','F':'C3','B':'F3','E':'B2'}[r]; c.part(cbp,b+i,f'{r}{o}:1.5 {f}:.5 {r}{o}:1 {f}:1',.95*v,.45); c.part(vpz,b+i,f'r:.5 [{ch[i]}]:.5 r:.5 [{ch[i]}]:.5 [{ch[i]}]:.5 r:.5 [{ch[i]}]:1',.6*v,-.3); c.part(vlt,b+i,f'[{ch[i]}]:4',.3*v,0,up=12)
+            if drums: hit(c,wood,b+i,[0,1.5,2,3,3.5] if i%2 else [0,.5,1.5,2.5,3],.9*v,.5); hit(c,bd,b+i,[0],.35*v)
+    c.part(harp,0,'A3:.5 E4:.5 A4:.5 C5:.5 E5:.5 A5:.5 C6:.5 E6:.5 G#3:.5 D4:.5 F4:.5 B4:.5 D5:.5 G#5:.5 B5:.5 D6:.5',.7,.4); c.part(fl,0,'r:2 E6:.25 D#6:.25 E6:.25 D#6:.25 E6:1 r:3 B5:1',.6,.2); hit(c,tri,0,[0,2]); c.part(th,1,'E5:4',.5)
+    sway(2); c.part(fl,2,T,1.,.2); c.part(gl,2,T,.55,.5); c.part(vln,2,T,.45,-.4,up=-12); hit(c,crashm,2,[0],.6)
+    for b in (5,9): c.part(pic,b,'r:2.5 E6:.125 G6:.125 E6:.125 G6:.125 E6:.25 r:.75',.5,.4); c.part(clst,b,'r:3.25 B4:.25 C5:.25 B4:.25',.8,-.3)
+    sway(10,1.); c.part(vln,10,T,1.1,-.45,early=.03); c.part(vln,10,T,.6,-.3,up=12,early=.03); c.part(th,10,T,.55); c.part(hn,10,'E4:4 F4:4 D4:4 E4:4 C4:4 D4:2 F4:2 E4:2 D4:2 C4:4',.7,-.4,up=-12)
+    # Something under the pedalos has stopped pretending to be weed
+    for b in range(18,26):
+        k=[0,0,1,1,3,3,4,4][b-18]; c.part(cb,b,'A2:3 Bb2:1' if b%2==0 else 'A2:2 Eb3:2',1.15,.45,up=k-(12 if k>2 else 0)); c.part(bn,b,'A3:1.5 Bb3:.5 A3:1 r:1' if b%2==0 else 'A3:1.5 Eb4:.5 D4:1 A3:1',.95,.2,up=k-12); c.part(vcp,b,'A3:.5 r:.5 E4:.5 r:.5 Eb4:.5 r:.5 Bb3:.5 r:.5',.8,.4,up=k-12); hit(c,wood,b,[0,1.5,3],.7,.5)
+        if b%2: c.part(harp,b,'A5:.25 Bb5:.25 E6:.25 Bb5:.25 r:1 A5:.25 Bb5:.25 Eb6:.25 Bb5:.25 r:1',.6,.4,up=k); c.part(mute,b,'r:3 [Eb4 A4]>:.5 r:.5',.7,-.2,up=k)
+    c.part(th,18,'A4:3 Bb4:1 E5:4 F5:3 E5:1 Bb4:4 C5:3 Db5:1 G5:4 Ab5:4 B5:4',1.); c.part(vtr,18,'[E5 Bb5]:8 [F5 B5]:8 [G5 Db6]:8 [Ab5 D6]:8',.5,-.4); c.part(roll,24,'E3:8',.5); swell(c,26,0,.7)
+    sway(26,1.05,SOUR); M=T.replace('E5','Eb5').replace('A5','Ab5'); c.part(hn,26,M,1.05,-.4,up=-12); c.part(tp,26,M,.65,-.2); c.part(vtr,26,M,.7,-.4,up=12); c.part(tu,26,' '.join(f'{r}{2 if r in "FGAB" else 3}:4' for r in B),.75,.4); hit(c,crash,26,[0],.8); hit(c,tam,26,[0],.5); c.part(tbs,33,'[G#2 E3 D4]>:.5 r:1 [G#2 E3 D4]>:.5 [G#2 E3 D4]>:1 r:1',.9,.3)
+    return c
+
+def the_showboat():                                    # A cakewalk on a deck that is not level
+    c=Cue(152,40); B=['C','A','D','G','C','F','G','C']; CH=['E4 G4 C5','E4 G4 C#5','F4 A4 D5','F4 G4 B4','E4 G4 Bb4','F4 A4 C5','F4 G4 B4','E4 G4 C5']
+    T='G5:.5 E5:1 G5:.5 A5:.5 G5:.5 E5:1 | G5:.5 E5:1 G5:.5 C#5:2 | A5:.5 F5:1 A5:.5 B5:.5 A5:.5 F5:1 | D5:.5 E5:.5 F5:.5 F#5:.5 G5:2 | C6:.5 G5:1 C6:.5 Bb5:.5 G5:.5 E5:1 | A5:.5 C6:1 A5:.5 F5:2 | D5:.5 G5:1 F5:.5 E5:.5 D5:.5 B4:1 | C5:3 r:1'
+    def stomp(b,v=1.,k=0,big=False):
+        for i in range(8):
+            r=B[i]; o=2 if r in 'FGA' else 3; f={'C':'G2','A':'E3','D':'A2','G':'D3','F':'C3'}[r]; c.part(tu,b+i,f'{r}{o}:1 r:1 {f}:1 r:1',.9*v,.4,up=k); c.part(cbp,b+i,f'{r}{o}:1 r:1 {f}:1 r:1',1.*v,.45,up=k); c.part(org,b+i,f'r:1 [{CH[i]}]:.5 r:1.5 [{CH[i]}]:.5 r:.5',.5*v,up=k); c.part(tbs,b+i,f'r:1 [{CH[i]}]:.5 r:1.5 [{CH[i]}]:.5 r:.5',.5*v,.3,up=k-12); hit(c,snl,b+i,[1,3] if i%4!=3 else [1,2.5,3,3.5],.8*v,-.1); hit(c,bd,b+i,[0,2],.6*v)
+            if big: hit(c,crashm,b+i,[1] if i%2 else [],.3)
+    stomp(0); c.part(xy,0,T,.95,.4,up=12); c.part(clst,0,T,.8,-.3); c.part(pic,4,'C6:.5 G5:1 C6:.5 Bb5:.5 G5:.5 E5:1 A5:.5 C6:1 A5:.5 F5:2 D5:.5 G5:1 F5:.5 E5:.5 D5:.5 B4:1 C5:1 G5:.5 A5:.5 C6:1 r:1',.45,.3,up=12)
+    stomp(8,1.05,0,True); c.part(tps,8,T,.9,-.2); c.part(vsp,8,T,.9,-.4); c.part(tb,8,'E3:2 F#3:2 G3:2 E3:2 F3:2 G#3:2 G3:2 F3:2 E3:2 Bb3:2 A3:2 Ab3:2 G3:2 F3:2 E3:3 r:1',.7,.3); hit(c,crash,8,[0],.7)
+    # The boat leans over to have a look
+    for b in range(16,24):
+        k=b-16; d=['C','B','Bb','A','Ab','G','F#','F'][k]; c.part(cb,b,f'{d}{3 if d=="C" else 2}:4',1.2,.45); c.part(tu,b,f'{d}{3 if d=="C" else 2}:2 r:2',.8,.4); ch=['C4 Eb4 F#4','B3 D4 F4','C4 E4 F#4','C#4 E4 G4','C4 D4 F#4','B3 D4 F4','C4 E4 Bb4','B3 Eb4 A4'][k]; c.part(vlt,b,f'[{ch}]:4',.7); c.part(org,b,f'[{ch}]:4',.4); c.part(xy,b,'r:.5 C6:.25 B5:.25 Bb5:.25 A5:.25 Ab5:.25 G5:.25 r:2' if k%2 else 'r:2.5 G5:.25 Ab5:.25 A5:.25 Bb5:.25 B5:.25 C6:.25',.8,.5); hit(c,brake,b,[0,2],.6,.5); hit(c,bd,b,[0],.8)
+    c.part(th,16,'C5:4 D5:4 E5:4 G5:4 F#5:4 F5:4 Bb5:4 A5:3 r:1',.95); c.part(fall,22,'r:2 D4:1.5 r:.5',.8,.3); c.part(hn,16,'Eb4>:4 D4:4 E4>:4 C#4:4 D4>:4 F4:4 Bb3>:4 Eb4:4',.8,-.4); swell(c,24,0,.7)
+    stomp(24,1.1,1,True); c.part(tp,24,T,.85,-.2,up=1); c.part(vln,24,T,1.,-.45,up=1); c.part(vln,24,T,.55,-.3,up=13); c.part(xy,24,T,.7,.5,up=13); hit(c,crash,24,[0]); c.part(hn,24,'F4:4 G4:4 F#4:4 G#4:4 B4:4 A#4:4 G#4:4 F4:4',.8,-.4)
+    for i in range(8): ch=['C4 Eb4 F#4 A4','Db4 E4 G4 Bb4','D4 F4 Ab4 B4','Eb4 F#4 A4 C5','E4 G4 Bb4 Db5','F4 Ab4 B4 D5','F#4 A4 C5 Eb5','G4 B4 D5 F5'][i]; b=32+i; v=.7+i*.06; c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(tbs,b,f'[{ch}]>:.5 r:1 [{ch}]>:.5 r:1 [{ch}]>:1',v,.3,up=-12); c.part(tps,b,f'r:1 [{ch}]>:.5 r:1.5 [{ch}]>:.5 r:.5',v*.9,-.2); c.part(vcs,b,'C3>:.5 G3:.5 C3:.5 G3:.5 C3>:.5 G3:.5 C3:.5 G3:.5',1.,.4,up=i%5); c.part(roll,b,'G2:4',.3+i*.07); hit(c,snl,b,[.5,1.5,2.5,3.5],.8,-.1)
+    c.part(pic,38,'G6:.25 F6:.25 E6:.25 D6:.25 C6:.25 B5:.25 A5:.25 G5:.25 G6:.25 F6:.25 E6:.25 D6:.25 C6:.25 B5:.25 A5:.25 G5:.25 B5:1 D6:1 F6:1 r:1',.6,.3); swell(c,40,0,.8)
+    return c
+
+def old_gilbert():                                     # A hornpipe for something with no feet
+    c=Cue(118,32); K=[0]*8+[0]*8+[3]*8+[0]*8; G='D3>:1 A3:.667 A3:.333 D3>:1 A3:1'; H2='D3>:1 Bb3:.667 Bb3:.333 C3>:1 A2:1'
+    T='D4>:1 F4:.667 G4:.333 A4:1 A4:1 | Bb4:.667 A4:.333 G4:.667 F4:.333 A4:2 | D5>:1 C5:.667 A4:.333 Bb4:1 G4:1 | A4:.667 G4:.333 F4:.667 E4:.333 D4:2 | F4>:1 A4:.667 Bb4:.333 C5:1 C5:1 | D5:.667 C5:.333 Bb4:.667 A4:.333 G4:2 | Bb4>:1 G4:.667 E4:.333 C#4:1 E4:1 | D4:3 r:1'
+    CH=['D3 F3 A3','G3 Bb3 D4','D3 G3 Bb3','C#3 E3 A3','F3 A3 C4','G3 Bb3 D4','E3 G3 Bb3','D3 F3 A3']
+    for b in range(32):
+        k=K[b]; t=G if b%2==0 else H2
+        for i,u,v,p in ((vcs,0,1.05,.4),(cbs,-12,1.2,.45),(tu,-12,.95,.4),(bns,0,.8,.2)): c.part(i,b,t,v,p,up=k+u)
+        hit(c,bd,b,[0,2],1.); hit(c,snl,b,[1,1.667,3] if b%4!=3 else [1,1.667,2,2.667,3,3.333,3.667],.8,-.15); c.part(timp,b,'D3>:1 r:1 A2:1 r:1',.8,up=0)
+        if b%2: hit(c,anv,b,[3],.4,.55)
+    hit(c,crash,0,[0]); hit(c,tam,0,[0]); c.part(tbs,0,'[D3 A3 D4]>:2 [Eb3 Bb3 Eb4]>:2 [D3 A3 D4]>:3 r:1',1.1,.3); c.part(org,0,'[D3 A3 D4 F4]:4 [D3 Bb3 D4 G4]:4',.6); c.part(bn,2,T.split('|')[4]+T.split('|')[5]+T.split('|')[6]+T.split('|')[7],1.1,.2,up=-12); c.part(bn,6,T.split('|')[2]+T.split('|')[3],1.1,.2,up=-12); c.part(fl,3,'r:3 D6:.25 Eb6:.25 D6:.25 Eb6:.25',.6,.3); c.part(pic,7,'r:3 D6:.25 Eb6:.25 D6:.25 Eb6:.25',.6,.3)
+    for i,u,v,p in ((hn,0,1.1,-.4),(tb,-12,.85,.3),(vln,0,.9,-.45)): c.part(i,8,T,v,p,up=u)
+    for i,ch in enumerate(CH): c.part(org,8+i,f'[{ch}]:4',.4); c.part(harp,8+i,' '.join(f'{n}:.5' for n in (ch.split()+[ch.split()[1]])*2),.5,.4,up=12)
+    hit(c,crashm,8,[0])
+    for i,u,v,p in ((tp,0,.95,-.2),(vln,12,1.,-.45),(hn,-12,1.,-.4),(pic,24,.3,.3),(xy,12,.6,.5)): c.part(i,16,T,v,p,up=u+3)
+    for i,ch in enumerate(CH): c.part(tb,16+i,f'[{ch}]:4',.6,.35,up=3)
+    c.part(th,16,'A5:4 Bb5:4 A5:4 G5:4 A5:4 Bb5:4 E5:4 D5:4',.55,up=3); hit(c,crash,16,[0]); hit(c,brake,20,[0],.7,.5)
+    for i in range(8): ch=['D4 F4 Ab4 B4','Eb4 F#4 A4 C5','E4 G4 Bb4 C#5','F4 Ab4 B4 D5','F#4 A4 C5 Eb5','G4 Bb4 C#5 E5','Ab4 B4 D5 F5','A4 C#5 E5 G5'][i]; b=24+i; v=.7+i*.07; c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(tps,b,f'[{ch}]>:.667 [{ch}]:.333 [{ch}]>:1 r:1 [{ch}]>:1',v,-.2); c.part(roll,b,'A2:4',.35+i*.07); c.part(hn,b,f'[{ch}]:4',v*.8,-.35,up=-12); c.part(th,b,f'{ch.split()[-1]}:4',.75,up=12)
+    hit(c,crashm,24,[0]); hit(c,tam,28,[0],.6); swell(c,32,0)
+    return c
+
+def the_chase():                                       # Brass up front, strings underneath, brakes nowhere
+    c=Cue(172,44); CH=[('D','D3 F3 A3'),('D','D3 F3 A3'),('Bb','D3 F3 Bb3'),('C','C3 E3 G3'),('D','D3 F3 A3'),('G','D3 G3 Bb3'),('A','C#3 E3 A3'),('D','D3 F3 A3')]
+    GAL='{0}4>:.5 {0}4:.25 {0}4:.25 {1}4>:.5 {1}4:.25 {1}4:.25 {0}4>:.5 {0}4:.25 {0}4:.25 {2}4>:.5 {1}4:.25 {1}4:.25'
+    def drive(b,k=0,v=1.,big=False):
+        for i,(r,ch) in enumerate(CH):
+            n=[x[:-1] for x in ch.split()]; o=3 if r in ('D','C') else 2; c.part(vls,b+i,GAL.format(*n),.85*v,0,up=k); c.part(vsp,b+i,GAL.format(*n),.7*v,-.4,up=k+12); c.part(vcs,b+i,f'{r}{o}>:.5 {r}{o}:.5 {r}{o}:.5 {r}{o}:.5 {r}{o}>:.5 {r}{o}:.5 {r}{o}:.5 {r}{o}:.5',1.*v,.4,up=k); c.part(cbs,b+i,f'{r}{o}:1 {r}{o}:1 {r}{o}:1 {r}{o}:1',1.1*v,.45,up=k-12 if o==3 else k)
+            hit(c,snl,b+i,[0,.5,.75,1,1.5,1.75,2,2.5,2.75,3,3.5,3.75] if i%4!=3 else [0,.25,.5,.75,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5,3.75],.7*v,-.1); hit(c,bd,b+i,[0,2],.7*v); hit(c,wood,b+i,[0,.75,1,1.75,2,2.75,3,3.75],.5,.5)
+            if big: c.part(tbs,b+i,f'r:.5 [{ch}]:.5 r:.5 [{ch}]:.5 r:.5 [{ch}]:.5 r:.5 [{ch}]:.5',.65*v,.3,up=k); c.part(tu,b+i,f'{r}{o}:2 {r}{o}:2',.8*v,.4,up=k); c.part(timp,b+i,'D3>:1 r:1 A2:1 r:1',.8)
+    M='D5>:1.5 A4:.5 D5:1 F5:1 | A5>:3 G5:.5 F5:.5 | F5>:1.5 D5:.5 F5:1 Bb5:1 | G5>:3 E5:1 | F5>:1.5 E5:.5 D5:1 A5:1 | Bb5>:2 A5:1 G5:1 | A5:1 E5:1 C#5:1 E5:1 | D5>:3 r:1'
+    zorvane(c,0,1.,1.5); hit(c,crash,0,[0]); c.part(vls,0,GAL.format('D','F','Ab'),.8); c.part(vls,1,GAL.format('D','F','A'),.9); hit(c,snr,1,[2],.8); c.part(vcs,0,'D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5 D3:.5',1.,.4); swell(c,2,0,.7)
+    drive(2); c.part(hn,2,M,1.1,-.4,up=-12); c.part(xy,5,'r:2 E6:.25 G6:.25 E6:.25 G6:.25 E6:.5 r:.5',.8,.5); c.part(pic,9,'r:2 D6:.25 F6:.25 A6:.25 F6:.25 D6:.5 r:.5',.5,.3)
+    drive(10,0,1.05,True); hit(c,crash,10,[0]); c.part(tp,10,M,.95,-.2); c.part(vln,10,M,1.05,-.45,early=.02); c.part(vln,10,M,.6,-.3,up=12); c.part(hn,10,'A4:4 F4>:2 E4:2 D4:4 C4>:2 E4:2 D4:4 G4:4 E4:2 G4:2 F4:3 r:1',.8,-.4)
+    # Look down. Do not look down
+    for i in range(8):
+        b=18+i; k=i; c.part(vlt,b,'[D4 F4 Ab4 B4]:4',.6+.05*i,up=k); c.part(vtr,b,'[D5 Ab5]:4',.5+.06*i,-.4,up=k); c.part(vcs,b,'D3>:.5 Ab3:.5 D3:.5 Ab3:.5 D3>:.5 Ab3:.5 F3:.5 B3:.5',1.,.4,up=k%6); c.part(tps,b,'r:3 [D4 Ab4 B4]>:.25 [D4 Ab4 B4]:.25 [D4 Ab4 B4]>:.5' if i%2 else 'r:4',1.,-.2,up=k); c.part(tbs,b,'[D3 Ab3]>:.5 r:1 [D3 Ab3]>:.5 r:2',.95,.3,up=k); hit(c,snl,b,[0,.5,1,1.5,2,2.5,3,3.5],.7,-.1); hit(c,bd,b,[0,1.5],.8); hit(c,brake,b,[2],.6,.5); c.part(cb,b,'D3:4',1.1,.45,up=(k%6)-12)
+        c.part(xy,b,' '.join(f'{n}:.25' for n in ['D5','F5','Ab5','B5','D6','B5','Ab5','F5']*2),.45,.5,up=k)
+    c.part(th,18,'D5:4 Eb5:4 E5:4 F5:4 F#5:4 G5:4 Ab5:4 A5:4',.9,up=12); swell(c,26,0)
+    drive(26,3,1.1,True); hit(c,crash,26,[0]); hit(c,tam,26,[0],.6)
+    for i,u,v,p in ((tp,3,1.,-.2),(vln,3,1.1,-.45),(vln,15,.6,-.3),(hn,-9,1.,-.4),(tb,-9,.7,.3)): c.part(i,26,M,v,p,up=u)
+    c.part(pic,26,'A6:4 r:4 F6:4 r:4 A6:4 r:4 E6:4 D6:4',.35,.3,up=3); hit(c,crashm,30,[0],.8)
+    for i in range(8):                                 # The bridge is out, and so is everyone else
+        ch=['D4 F4 Ab4 B4','Eb4 F#4 A4 C5','E4 G4 Bb4 C#5','F4 Ab4 B4 D5','F#4 A4 C5 Eb5','G4 Bb4 C#5 E5','Ab4 B4 D5 F5','A4 C#5 E5 G5'][i]; b=34+i; v=.75+i*.06; n=ch.split(); c.part(vtr,b,f'[{ch}]:4',v,-.4,up=12); c.part(tps,b,f'[{ch}]>:.5 [{ch}]:.25 [{ch}]:.25 [{ch}]>:.5 r:.5 [{ch}]>:.5 [{ch}]:.25 [{ch}]:.25 [{ch}]>:1',v,-.2); c.part(tbs,b,f'[{ch}]>:1 r:1 [{ch}]>:1 r:1',v,.3,up=-12); c.part(hn,b,f'[{ch}]:4',v*.8,-.35,up=-12); c.part(roll,b,'A2:4',.4+i*.07); hit(c,snl,b,[0,.5,.75,1,1.5,1.75,2,2.5,2.75,3,3.5,3.75],.8,-.1); hit(c,bd,b,[0,2],.8); c.part(vcs,b,f'{n[0][:-1]}3>:.5 {n[0][:-1]}3:.5 {n[1][:-1]}3:.5 {n[1][:-1]}3:.5 {n[0][:-1]}3>:.5 {n[0][:-1]}3:.5 {n[2][:-1]}3:.5 {n[2][:-1]}3:.5',1.,.4)
+    zorvane(c,42,.9,3.); c.part(vln,42,'A4:.25 Bb4:.25 B4:.25 C5:.25 C#5:.25 D5:.25 Eb5:.25 E5:.25 F5:.25 F#5:.25 G5:.25 G#5:.25 A5:.25 Bb5:.25 B5:.25 C6:.25 C#6>:3 r:1',1.05,-.4); c.part(roll,42,'A2:8',.9); hit(c,snr,43,[0],1.); swell(c,44,0,.9)
+    return c
+
+def credits():                                         # The melodrama, now a slightly drunk waltz in D major
+    c=Cue(150,32,3); T='A4:2 D5:1 | F#5:3 | E5:1 D5:1 E5:1 | B4:3 | G4:2 B4:1 | E5:3 | D5:1 C#5:1 B4:1 | A4:3 | A4:2 D5:1 | F#5:3 | A5:1 G5:1 F#5:1 | B5:3 | Bb5:2 G5:1 | F#5:2 D5:1 | E5:1 F#5:1 E5:1 | D5:3'
+    B=['D','D','G','G','E','E','A','A','D','D','B','G','G','D','A','D']; CH=['F#4 A4','F#4 A4','B4 D5','B4 D5','G4 B4','G4 B4','G4 C#5','G4 C#5','F#4 A4','F#4 A4','A4 D#5','B4 D5','Bb4 D5','F#4 A4','G4 C#5','F#4 A4']
+    for r in (0,16):
+        c.part(vln if r else cl,r,T,1.05,-.4,early=.03 if r else 0); c.part(vln if r else fl,r,T,.7,-.2,up=12); 
+        if r: c.part(vc,r,T,.7,.4,up=-12); c.part(th,r,T,.4,up=12); c.part(gl,r,T,.7,.5,up=12)
+        for i in range(16): c.part(cbp,r+i,f'{B[i]}{3 if B[i] in "DE" else 2}:3',1.,.4,up=-12 if B[i] in 'DE' else 0); c.part(vpz,r+i,f'r:1 [{CH[i]}]:1 [{CH[i]}]:1',.6,-.3); c.part(vls,r+i,f'r:1 [{CH[i]}]:1 [{CH[i]}]:1',.45,.1,up=-12); 
+        hit(c,tri,r+3,[1,2]); hit(c,tri,r+11,[1,2]); c.part(bns,r+7,'A3:1 G3:1 E3:1',.9,.2); c.part(bns,r+15,'D3:1 r:1 r:1',.9,.2)
+    c.part(hn,16,'[F#3 A3]:6 [G3 B3]:6 [G3 B3]:6 [G3 C#4]:6 [F#3 A3]:6 [A3 D#4]:3 [B3 D4]:3 [Bb3 D4]:3 [A3 D4]:3 [G3 C#4]:3 [F#3 A3]:3',.5,-.35); c.gliss(harp,15,0,'A3','A6',3,{9,11,1,2,4,6,7}); c.part(fall,31,'r:2 A3:1',.6,.3)
+    return c
+
+def sting(kind):
+    c=Cue(96,2,4,3.2)
+    if kind=='zorvane': zorvane(c,0,1.1,2.5); c.part(org,0,'r:2.5 [D3 A3 D4 F4 G#4]:3',.9); hit(c,bd,0,[0,1,2.5]); hit(c,tam,0,[2.5],.8); c.part(vtr,0,'r:2.5 [D6 G#5]:3',.8,-.4); c.part(timp,0,'D3>:.5 D3:.5 A2>:1.5 D3>:2',1.1)
+    if kind=='cut': c.part(vtr,0,' '.join(f'[{a} {b}]:.25' for a,b in (('D6','G#5'),('C#6','G5'),('C6','F#5'),('B5','F5'),('Bb5','E5'),('A5','Eb5'),('G#5','D5'),('G5','C#5'),('F#5','C5'),('F5','B4')))+' r:.5',1.,-.4); c.part(fall,0,'r:1.5 A3>:1',1.2,.3); c.part(tbs,0,'r:3 [D2 G#2 D3]>:1',1.2,.3); hit(c,tam,0,[3]); hit(c,bd,0,[3],1.2); c.part(timp,0,'r:3 D3>:1',1.2); c.part(vct,0,'r:3 [D2 A2]:2',.8)
+    if kind=='clear': c.part(tp,0,'[A4 D5 F#5]>:.5 [A4 D5 F#5]:.25 [A4 D5 F#5]:.25 [B4 D5 G5]>:1 [A4 C#5 E5]:1 [A4 D5 F#5]>:3',1.05,-.2); c.part(hn,0,'[D4 F#4]>:.5 [D4 F#4]:.5 [D4 G4]:1 [C#4 A3]:1 [D4 F#4 A3]:3',.9,-.4); c.part(tb,0,'[D3 A3]>:1 G3:1 A3:1 [D3 A3]:3',1.,.3); c.part(tu,0,'D3:1 G2:1 A2:1 D2:3',1.,.4); c.part(vln,0,'r:2 A5:.25 B5:.25 C#6:.25 D6:.25 F#6:3',1.,-.4); c.gliss(harp,0,1.4,'D3','D7',1.7,{2,4,6,7,9,11,1}); hit(c,crash,0,[3]); hit(c,bd,0,[0,3]); c.part(timp,0,'D3>:1 r:1 A2:.5 A2:.5 D3>:2',1.); swell(c,0,3,.8)
+    if kind.startswith('panel'):
+        i=int(kind[-1]); ch=['D3 F3 G#3 B3','Eb3 F#3 A3 C4','F3 G#3 B3 D4 E4'][i]; v=.95+i*.12
+        for ins,u,p in ((tbs,0,.3),(tps,12,-.2),(hn,0,-.4)): c.part(ins,0,f'[{ch}]>:{.6+i*.5}',v,p,up=u)
+        c.part(vtr,0,f'[{ch}]:{1.2+i}',.8*v,-.4,up=24); c.part(tu,0,f'{["D2","Eb2","F2"][i]}>:{.8+i*.5}',v,.4); c.part(timp,0,'D3>:1',1.2); hit(c,bd,0,[0]); hit(c,crashm if i<2 else crash,0,[0],.9)
+    return c
+CUES=dict(title=main_title,bay=loading_bay,line=assembly_line,foreman=the_foreman,maple=maple_street,rooftops=over_the_rooftops,mothership=the_mothership,doomtown=doom_town,anthill=up_the_anthill,queen=queen_megatherma,lagoon=lagoon_nine,showboat=the_showboat,gilbert=old_gilbert,chase=the_chase,credits=credits); STINGS=['zorvane','cut','clear','panel0','panel1','panel2']
+def save(name,x,kbps): sf.write(f'{name}.wav',x.T,SR); subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f'{name}.wav','-c:a','libmp3lame','-b:a',f'{kbps}k',f'{name}.mp3'],check=True)
+if __name__=='__main__':
+    for n in sys.argv[1:] or [*CUES,*STINGS]:
+        if n in CUES:
+            c=CUES[n](); x=c.mix(); L_=int(round(c.len*SR)); loop=x[:,:L_].copy(); t=x[:,L_:]; loop[:,:t.shape[1]]+=t; loop=np.clip(loop,-.95,.95); p=int(.5*SR); save(n,np.concatenate([loop[:,-p:],loop,loop[:,:p]],1),112); print(n,'loop',round(c.len,4),'s peak %.2f rms %.3f'%(np.abs(loop).max(),np.sqrt((loop**2).mean())),os.path.getsize(n+'.mp3')//1024,'KB',flush=True)
+        else:
+            c=sting(n); x=c.mix(); e=np.abs(x).max(0); q=np.where(e>.006)[0][-1]; x=x[:,:min(x.shape[1],q+2000)]; f=int(.8*SR); x[:,-f:]*=np.linspace(1,0,f); save(n,x,112); print(n,round(x.shape[1]/SR,2),'s',os.path.getsize(n+'.mp3')//1024,'KB',flush=True)

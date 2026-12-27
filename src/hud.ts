@@ -1,0 +1,122 @@
+// Words and pages over the game: hearts, subtitles, comic page, scene cards, pause menu and the newspaper.
+import type { Line, Speaker } from './level';
+import { BIOS, fill, own, starring } from './cast';
+import { HERO_NAMES, type HeroName } from './heroes';
+import type { Panel, Reel, Result } from './reel';
+import { MAX_HEARTS, type Game } from './sim';
+import { isTouch, padConnected } from './input';
+import type { Ridden } from './chase';
+import { serial } from './chase';
+import { SHIP_HP, type Chase } from './chase/rules';
+import { hush, play, setVolume, sting, volume, type Sting } from './sound';
+
+export const $ = (id: string) => { const e = document.getElementById(id); if (!e) throw new Error(`Missing #${id}`); return e; };
+const set = (id: string, text: string) => { const e = $(id); if (e.textContent !== text) e.textContent = text; };
+
+const picture = (name: string, alt = '') => { const i = new Image(); i.src = `page/${name}.webp`; i.alt = alt; i.decoding = 'async'; return i; };
+/** Who player one is. Lines, pictures and the newspaper all follow. */
+let lead: HeroName = 'jet'; export const setLead = (who: HeroName) => { lead = who; $('bHover').textContent = BIOS[who].button; };
+const artOf = (p: Panel) => p.starring ? starring(p.art, lead) : p.art;
+type Poster = Pick<Reel, 'title' | 'tagline' | 'splash' | 'panels'>;
+const splash = (r: Poster): HTMLElement => { const p = document.createElement('picture'), s = document.createElement('source'); s.media = '(orientation: portrait)'; s.srcset = `page/${starring(r.splash.wide, lead)}.webp`; p.append(s, picture(starring(r.splash.tall, lead), fill(r.splash.alt, lead))); return p; };
+const poster = (r: Poster) => `<h2>${r.title[0]} <b>${r.title[1]}</b></h2><p class="tag">${r.tagline}</p>`;
+/** Fetches a reel's printed pages ahead of time so panels slam in without a pause. */
+export function warmPages(r: Poster) { for (const p of r.panels) picture(artOf(p)); for (const n of Object.keys(NAMES)) picture(faceOf(n as Speaker)); splash(r); }
+
+/** The comic page: panels slam in one per tap, then the last tap starts the reel. */
+export function showComic(reel: Poster, label: string, done: () => void) {
+  const page = $('comic'), grid = $('panels'); page.hidden = false; let shown = 0; grid.classList.toggle('duo', reel.panels.length === 2);
+  const art = [splash(reel), ...reel.panels.map(p => picture(artOf(p)))], STINGS: Sting[] = ['panel0', ...reel.panels.map(p => p.sting)];
+  grid.replaceChildren(...art.map((c, i) => {
+    const f = document.createElement('figure'), p = reel.panels[i - 1]; f.className = `p${i}`; f.append(c);
+    if (i === 0) f.insertAdjacentHTML('beforeend', `${poster(reel)}<span class="reel">${label}</span>`);
+    if (p?.caption) { const e = document.createElement('p'); e.className = 'cap'; e.textContent = own(p.caption, lead); f.append(e); } if (p?.speech) { const e = document.createElement('p'); e.className = 'say'; e.textContent = own(p.speech, lead); f.append(e); }
+    return f;
+  }));
+  const turn = () => { if (shown < art.length) { void sting(STINGS[shown]); grid.children[shown++].classList.add('in'); set('turn', shown === art.length ? 'Roll camera!' : 'Next panel'); } else finish(); };
+  const finish = () => { page.hidden = true; done(); };
+  $('turn').onclick = e => { e.stopPropagation(); turn(); }; grid.onclick = turn; $('skip').onclick = finish; turn();
+}
+
+// ---------- Subtitles ----------
+let queue: Line[] = [], until = 0, sung = 0;
+const faceOf = (s: Speaker) => `face-${s === 'hero' ? lead : s}`;
+const NAMES: Record<Speaker, string> = { zorvane: 'Emperor Zorvane', vivian: 'Vivian, in the ducts', hero: '', foreman: 'The Foreman', blorp: 'Admiral Blorp', queen: 'Queen Megatherma', gilbert: 'Old Gilbert' };
+export function talk(lines: Line[]) { queue = [...lines]; until = 0; }
+function drawTalk() {
+  const now = performance.now(); if (now < until) return; const line = queue.shift(); if (!line) { $('talk').hidden = true; return; }
+  const [who, words] = line, text = own(words, lead); until = now + 2200 + text.length * 42; $('talk').hidden = false; $('talk').className = who; $('face').replaceChildren(picture(faceOf(who))); set('who', who === 'hero' ? BIOS[lead].name : NAMES[who]); set('line', text); if (who === 'zorvane' && now > sung) { sung = now + 20000; void sting('zorvane'); }
+}
+
+export function sceneCard(title: string, name: string, take: number) { set('cardScene', title); set('cardName', name); set('cardTake', `Take ${take}`); const c = $('card'); c.className = ''; void c.offsetWidth; c.className = 'clap'; }
+let shout = 0; export function say(text: string) { set('shout', text); const e = $('shout'); e.className = ''; void e.offsetWidth; e.className = 'pop'; clearTimeout(shout); shout = window.setTimeout(() => { e.className = ''; }, 1100); }
+
+const hearts = (n: number) => '♥'.repeat(Math.max(0, n)) + '♡'.repeat(MAX_HEARTS - Math.max(0, n));
+export function drawHud(game: Game, reel: Reel, crewSoFar: number, score: number) {
+  drawTalk(); const h = game.heroes[0], p2 = game.heroes[1];
+  set('hp1', hearts(h.hearts)); $('p2').hidden = !p2; if (p2) set('hp2', hearts(p2.hearts)); set('gun', `Gun ${'▮'.repeat(h.gun)}${'▯'.repeat(3 - h.gun)}`); set('bombs', `Bombs ${h.bombs}`); set('crew', `Crew ${crewSoFar + game.crew.filter(c => c.free).length}/10`); set('score', `${score + game.score}`);
+  const crew = game.nearCrew(h), lever = game.nearLever(h); $('use').hidden = !crew && !lever; $('bBomb').classList.toggle('none', h.bombs === 0); $('bHover').classList.toggle('none', h.rest > 0);
+  $('hint').hidden = !crew && !lever; if (crew || lever) set('hint', `${isTouch ? 'Tap USE' : 'Press E'} to ${crew ? 'free the crew' : lever && game.isValve(lever) ? (game.tide!.up ? 'let the water out' : 'let the water in') : game.boss ? reel.useLever : 'turn it on'}`);
+  $('join').hidden = !!p2 || !padConnected();
+const b = game.boss; $('boss').hidden = !b; if (b) { set('bossName', reel.boss); ($('bossBar') as HTMLElement).style.width = `${b.hp / b.max * 100}%`; $('boss').classList.toggle('open', b.open); set('bossTip', b.tip); }
+}
+
+export function setupMenus(onPause: (p: boolean) => void, onScene: (reel: number, i: number) => void, onRecast: () => void, onRide: () => void, reels: Reel[]) {
+  const toggle = (open: boolean) => { $('menu').hidden = !open; hush(open); onPause(open); };
+  $('pause').onclick = () => { toggle($('menu').hidden === true); $('pause').blur(); }; $('resume').onclick = () => toggle(false); $('recast').onclick = () => { toggle(false); onRecast(); };
+  addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && document.body.classList.contains('playing')) toggle($('menu').hidden === true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && document.body.classList.contains('playing')) toggle(true); });
+  $('scenes').replaceChildren(...reels.flatMap((r, k) => { const t = document.createElement('b'); t.textContent = `Reel ${k + 1}`; return [t, ...r.scenes.map((l, i) => { const b = document.createElement('button'); b.textContent = l.def.name; b.onclick = () => { toggle(false); onScene(k, i); }; return b; })]; }), ...rideButton(() => { toggle(false); onRide(); }));
+  for (const k of ['music', 'fx'] as const) { const i = $(`v-${k}`) as HTMLInputElement; i.value = `${volume[k] * 100}`; i.oninput = () => { volume[k] = Number(i.value) / 100; setVolume(); }; if (k === 'fx') i.onchange = () => play('shoot'); }
+}
+
+const rideButton = (go: () => void) => { const t = document.createElement('b'), b = document.createElement('button'); t.textContent = 'Rocket sled'; b.textContent = serial.title.join(' '); b.onclick = go; return [t, b]; };
+interface Edition { stars: number; head: string; body: string; art: string; alt: string; rows: [string, string][]; note: string; /** The poster on offer, if it has been earned. */ poster: Poster | null; label: string; again: () => void; next: { text: string; go: () => void } | null }
+/** Tomorrow's paper. */
+function print(e: Edition) {
+  set('head', e.head); set('body', e.body); set('stars', '★'.repeat(e.stars) + '☆'.repeat(5 - e.stars));
+  $('rows').replaceChildren(...e.rows.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
+  $('photo').replaceChildren(picture(starring(e.art, lead), fill(e.alt, lead))); $('posterNote').textContent = e.note; $('poster').hidden = !e.poster;
+  $('poster').onclick = () => { const r = e.poster!, f = document.createElement('figure'); f.className = 'p0 in'; f.append(picture(starring(r.splash.tall, lead), `The ${e.label} poster`)); f.insertAdjacentHTML('beforeend', poster(r)); $('posterView').replaceChildren(f); $('posterView').hidden = false; }; $('posterView').onclick = () => { $('posterView').hidden = true; };
+  $('review').hidden = false; const leave = (to: () => void) => () => { $('review').hidden = true; to(); }; $('again').onclick = leave(e.again); $('next').hidden = !e.next; if (e.next) { set('next', e.next.text); $('next').onclick = leave(e.next.go); }
+}
+const clock = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`, money = (n: number) => `$${n.toLocaleString('en-US')}`;
+export function showReview(reel: Reel, number: number, r: Result, again: () => void, next: Edition['next']) {
+  const stars = Math.max(1, Math.min(5, Math.round(r.crew / 10 * 2.5 + Math.max(0, 1.5 - (r.takes - 4) * .3) + (r.time < 480 ? 1 : r.time < 720 ? .5 : 0)))), dead = 10 - r.crew;
+  print({ stars, ...reel.review(stars, r, dead, BIOS[lead]), ...reel.photo, rows: [['Crew alive', `${r.crew} of 10`], ['Takes', `${r.takes}`], ['Running time', clock(r.time)], ['Box office', money(r.score)]], label: `Reel ${number}`, poster: r.crew === 10 ? reel : null, note: r.crew === 10 ? `All ten crew saved. The Reel ${number} poster is yours.` : `Free all ten crew to win the poster. ${dead} to go.`, again, next });
+}
+export function showRidden(r: Ridden, again: () => void, next: Edition['next']) {
+  const stars = Math.max(1, Math.min(5, Math.round(5 - (r.takes - 1) * .8 - r.hits * .25 - (r.beaten ? 0 : 1)))), won = r.beaten;
+  print({ stars, ...serial.review(stars, r), ...serial.photo, rows: [['Tickets', `${r.tickets} of ${r.of}`], ['Things hit', `${r.hits}`], ['Takes', `${r.takes}`], ['Running time', clock(r.time)], ['Box office', money(r.score)]], label: serial.chapter, poster: won ? serial : null, note: won ? 'Flagship defeated. The Chapter 1 poster is yours.' : 'Bring down the flagship to win the poster.', again, next });
+}
+/** The same hearts and bombs, with a strip of film to show how far there is to go. */
+export function drawRide(c: Chase) {
+  drawTalk(); set('hp1', hearts(c.hearts)); $('p2').hidden = true; set('gun', c.rest > 0 ? 'Boost …' : 'Boost ready'); set('bombs', `Bombs ${c.bombs}`); set('crew', `Tickets ${c.tickets}`); set('score', `${c.score}`); $('use').hidden = $('hint').hidden = true; $('join').hidden = c.cast.length === 2 || !padConnected();
+  $('bBomb').classList.toggle('none', c.bombs === 0); $('bHover').classList.toggle('none', c.rest > 0); ($('wayBar') as HTMLElement).style.left = `${c.way * 100}%`;
+  const q = c.ship; $('boss').hidden = !q || q.hp <= 0; if (q && q.hp > 0) { set('bossName', 'Zorvane’s Flagship'); ($('bossBar') as HTMLElement).style.width = `${q.hp / SHIP_HP * 100}%`; $('boss').classList.toggle('open', q.ray.warn > 0); set('bossTip', q.ray.warn > 0 ? 'Get out of the red!' : 'Line up behind it and shoot!'); }
+}
+/** One button per picture on the title page. */
+export function setupTitle(reels: Reel[], start: (reel: number) => void, ride: () => void) {
+  $('reels').replaceChildren(...reels.map((r, i) => { const b = document.createElement('button'); b.disabled = true; b.innerHTML = `<small>Reel ${i + 1}</small>${r.title.join(' ')}`; b.onclick = () => { b.blur(); $('start').hidden = true; start(i); }; return b; })); const b = document.createElement('button'); b.disabled = true; b.className = 'ride'; b.innerHTML = `<small>Rocket sled, ${serial.chapter}</small>${serial.title.join(' ')}`; b.onclick = () => { b.blur(); $('start').hidden = true; ride(); }; $('reels').append(b);
+}
+export function openTitle() { $('loading').hidden = true; for (const b of $('reels').querySelectorAll('button')) b.disabled = false; }
+
+// ---------- Casting ----------
+/** Everyone who can be in the picture. The first is this device's player, the second is on the gamepad. */
+export const casting = { cast: ['jet'] as HeroName[], open: false, done: (_c: HeroName[]) => {} };
+export function openCasting(cast: HeroName[], done: (cast: HeroName[]) => void) {
+  Object.assign(casting, { cast: [...cast], open: true, done }); $('casting').hidden = false; drawCasting(); ($('action') as HTMLButtonElement).focus();
+}
+export function pick(player: 0 | 1, who: HeroName) { const c = casting.cast, other = c[1 - player]; if (other === who) c[1 - player] = c[player]; c[player] = who; drawCasting(); }
+/** Next along, for a gamepad. Player two skips whoever player one has. */
+export function nudge(by: 1 | -1) { const p = casting.cast.length === 2 ? 1 : 0, all = HERO_NAMES.filter(n => p === 0 || n !== casting.cast[0]); pick(p, all[(all.indexOf(casting.cast[p]) + by + all.length) % all.length]); }
+export function castTwo() { if (casting.cast.length === 1) casting.cast.push(HERO_NAMES.find(n => n !== casting.cast[0])!); else casting.cast.pop(); drawCasting(); }
+export function action() { casting.open = false; $('casting').hidden = true; casting.done(casting.cast); }
+function drawCasting() {
+  const [one, two] = casting.cast, b = BIOS[one];
+  if (!$('cards').childElementCount) $('cards').append(...HERO_NAMES.map(n => { const e = document.createElement('button'); e.dataset.who = n; e.append(picture(`cast-${n}`)); e.insertAdjacentHTML('beforeend', `<b>${BIOS[n].name}</b><small>${BIOS[n].role}</small><i></i>`); e.onclick = () => { pick(0, n); play('take'); }; return e; }));
+  for (const e of $('cards').querySelectorAll<HTMLElement>('button')) { const n = e.dataset.who; e.classList.toggle('one', n === one); e.classList.toggle('two', n === two); e.setAttribute('aria-pressed', String(n === one)); e.querySelector('i')!.textContent = n === one ? (two ? 'P1' : 'You') : n === two ? 'P2' : ''; }
+  set('bioName', b.full); set('bioQuote', `“${b.quote}”`); set('bioGun', b.gun); set('bioBomb', b.bomb); set('bioTrick', b.trick);
+}
+/** Kept fresh while the screen is up, in case a gamepad is plugged in. */
+export function drawCastingHint() { const pad = padConnected(); $('padNote').hidden = !pad; if (pad) set('padNote', casting.cast.length === 2 ? 'Player 2: left and right to choose, Start to drop out' : 'Player 2: press Start on the gamepad'); }

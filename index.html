@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>It Came From Reel 13!</title>
+<meta name="claude:search" content="A playable isometric action platform game in the style of a 1950s B-movie poster and comic book. Play as a rocket-pack stunt pilot, a masked luchadora, a rocket scientist or a TV space captain, alone or two on one screen, and fight robot stagehands, spotlight drones, runaway tea trolleys and a giant crane boss across a film-set robot factory, then alien Greeblies disguised as garden gnomes, a possessed lawnmower and a flying saucer Mothership in a 1950s suburb. Then giant ants under an atomic test town, gill-folk in a drowned holiday resort, and a rocket-sled chase down a road made of film. Four reels, each with its own monsters, boss, music and comic page. Opens with a comic page and ends with a newspaper review. Keyboard, gamepad and touch. Also called a retro arcade run-and-gun or isometric shooter.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+</head><body>
+<canvas id="game" aria-label="Game view"></canvas>
+<div id="top" class="ui"><span id="hp1"></span><span id="p2" hidden>P2 <span id="hp2"></span></span><span id="gun"></span><span id="bombs"></span><span id="crew"></span><span id="score"></span></div>
+<div class="ui"><div id="hint" hidden></div><div id="join" hidden>Second player: press Start on the gamepad</div><div id="boss" hidden><span id="bossName"></span><div><i id="bossBar"></i></div><span id="bossTip"></span></div>
+<div class="pads"><div class="zone" id="moveZone"><div class="stick"><i></i></div></div><div class="zone" id="aimZone"><div class="stick"><i></i></div></div>
+<button data-hold="jump" id="bJump">Jump</button><button data-hold="trick" id="bHover">Hover</button><button data-hold="bomb" id="bBomb">Bomb</button><button data-hold="use" id="use" hidden>Use</button></div>
+<div id="talk" role="status" hidden><div id="face"></div><span id="who"></span><span id="line"></span></div><button id="pause">Pause</button></div>
+<div id="way" class="ui" aria-hidden="true"><i id="wayBar"></i></div>
+<div id="shout" aria-hidden="true"></div><div id="card" aria-hidden="true"><b id="cardScene"></b><b id="cardName"></b><b id="cardTake"></b></div>
+<section class="sheet rays" id="start"><div><h1>It came from <b>Reel 13!</b></h1><p class="tagline">He watched all our movies. He thought they were the news.</p><div class="box">
+<dl class="keysonly"><dt>Move</dt><dd>W A S D</dd><dt>Aim, shoot</dt><dd>Mouse, left click</dd><dt>Jump</dt><dd>Space</dd><dt>Special move</dt><dd>Shift</dd><dt>Bomb</dt><dd>Right click or Q</dd><dt>Use</dt><dd>E, for levers and crew</dd></dl>
+<dl class="touchonly"><dt>Move</dt><dd>Left thumb</dd><dt>Aim, shoot</dt><dd>Right thumb, drag and hold</dd><dt>Everything else</dt><dd>Round buttons</dd></dl>
+<div id="loading">Waking the cast…<div class="load"><div id="bar"></div></div></div><div id="reels"></div></div></div></section>
+<section class="sheet rays" id="casting" hidden><div><h2 class="t">Who’s in this picture?</h2><div id="cards"></div><div class="box"><b id="bioName"></b><em id="bioQuote"></em><dl><dt>Gun</dt><dd id="bioGun"></dd><dt>Bomb</dt><dd id="bioBomb"></dd><dt>Move</dt><dd id="bioTrick"></dd></dl><button id="action">Action!</button><span id="padNote" hidden></span></div></div></section>
+<section id="comic" hidden><div id="panels"></div><div class="bar"><button id="turn">Next panel</button><button id="skip" class="quiet">Skip</button></div></section>
+<section class="sheet" id="menu" hidden><div class="box"><h2 class="t">Intermission</h2><label>Music<input type="range" id="v-music" min="0" max="100"></label><label>Effects<input type="range" id="v-fx" min="0" max="100"></label><button id="recast" class="quiet">Change hero (restarts the scene)</button><strong>Jump to a scene (resets your score)</strong><div id="scenes"></div><button id="resume">Back to the picture</button></div></section>
+<section class="sheet" id="review" hidden><div class="paper"><header><b>The Hollywood Howl</b>Late edition, 1957. Two cents.</header><h2 id="head"></h2><div class="cols"><div id="photo"></div><div><div id="stars"></div><p id="body"></p><dl id="rows"></dl><p><b id="posterNote"></b></p></div></div><div class="bar"><button id="next" hidden>Next reel</button><button id="again" class="quiet">Shoot it again</button><button id="poster" class="quiet" hidden>See the poster</button></div></div></section>
+<section class="sheet" id="posterView" hidden></section>
+<div id="waking" role="status" hidden>Waking the monsters…</div>
+<div id="error" hidden></div>
+<script type="module" src="/src/main.ts"></script></body></html>

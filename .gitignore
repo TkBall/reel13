@@ -1,0 +1,10 @@
+node_modules
+dist
+view
+looks
+*.png
+sculpt/hi
+score/*.wav
+score/*.mp3
+score/fx.json
+score/__pycache__

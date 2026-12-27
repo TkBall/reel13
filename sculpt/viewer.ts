@@ -1,0 +1,9 @@
+import * as THREE from 'three'; import { shared } from '../src/ink'; import { Figure, walk, euler, type Move, type Sculpture } from '../src/figure';
+const files = import.meta.glob('./hi/*.json', { eager: true, import: 'default' }) as Record<string, Sculpture>;
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c') as HTMLCanvasElement, antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace;
+interface Shot { name: string; w: number; h: number; eye: number[]; look: number[]; tall: number; turn?: number; move?: Partial<Move>; big?: number; hip?: number; pose?: string }
+(window as never as { shoot: (s: Shot) => string }).shoot = s => {
+  r.setPixelRatio(1); r.setSize(s.w, s.h, false); const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe3ad74); const a = s.w / s.h, cam = new THREE.OrthographicCamera(-s.tall * a / 2, s.tall * a / 2, s.tall / 2, -s.tall / 2, .1, 50); cam.position.set(...(s.look as [number, number, number])).add(new THREE.Vector3(...(s.eye as [number, number, number])).normalize().multiplyScalar(12)); cam.lookAt(...(s.look as [number, number, number])); cam.updateMatrixWorld();
+  const e = cam.matrixWorld.elements; shared.uRight.value.set(e[0], e[1], e[2]); shared.uUp.value.set(e[4], e[5], e[6]); shared.uCam.value.set(e[8], e[9], e[10]); shared.uSun.value.set(.25, .85, .5).normalize(); shared.uDots.value = 9; shared.uLine.value = .0105;
+  const f = new Figure(s.name, files[`./hi/${s.name}.json`]); f.root.rotation.y = s.turn ?? 0; if (s.move) walk(f, { fwd: 0, side: 0, grounded: true, vy: 0, t: 1, stride: 0, arms: 'guns', ...s.move }, s.big); scene.add(f.root); if (f.bone.flame) f.bone.flame.scale.setScalar(s.move?.hover ? 1 : .001); void euler; r.render(scene, cam); return r.domElement.toDataURL('image/png');
+};

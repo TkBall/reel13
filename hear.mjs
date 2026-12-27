@@ -1,0 +1,14 @@
+// Taps the music bus, the effects bus and the final output of the running game.
+import { chromium } from 'playwright-core';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:500,height:320}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.addInitScript(()=>{const C=window.AudioContext,made=[];window.taps=[];const conn=AudioNode.prototype.connect;
+ AudioNode.prototype.connect=function(d,...r){const c=this.context;if(!c.__t){c.__t=1;}const out=conn.call(this,d,...r);if((d instanceof DynamicsCompressorNode||d instanceof AudioDestinationNode)&&!this.__tap){const a=c.createAnalyser();a.fftSize=2048;this.__tap=a;conn.call(this,a);window.taps.push({kind:this.constructor.name,into:d.constructor.name,a,gain:()=>this.gain?.value})}return out}});
+await p.goto('http://localhost:8123/index.html#probe');await p.waitForFunction(()=>document.getElementById('loading').hidden);await p.click('#reels button:nth-child(2)');await p.click('#action');await p.click('#skip');await p.waitForTimeout(9000);
+const listen=(ms)=>p.evaluate(ms=>new Promise(r=>{const m=taps.map(()=>({s:0,n:0,pk:0})),t0=performance.now();const f=()=>{taps.forEach((t,i)=>{const d=new Float32Array(2048);t.a.getFloatTimeDomainData(d);let s=0;for(const v of d){s+=v*v;m[i].pk=Math.max(m[i].pk,Math.abs(v))}m[i].s=Math.max(m[i].s,s/2048);m[i].n++});performance.now()-t0<ms?setTimeout(f,15):r(taps.map((t,i)=>`${t.kind}->${t.into} loudest ${(10*Math.log10(m[i].s+1e-12)).toFixed(0)}dB peak ${m[i].pk.toFixed(3)}`))};f()}),ms);
+
+const show=(n,r)=>console.log(n.padEnd(26),r.map(x=>x.replace('DynamicsCompressorNode','limiter').replace('AudioDestinationNode','speakers')).join(' | '));
+show('music only',await listen(1500));
+await p.evaluate(()=>{probe.game.foes=[]});await p.mouse.move(300,100);await p.mouse.down();show('holding fire',await listen(1500));await p.mouse.up();await p.waitForTimeout(600);
+await p.mouse.click(250,160,{button:'right'});show('bomb',await listen(700));await p.waitForTimeout(2500);
+await p.keyboard.down('Space');await p.keyboard.down('ShiftLeft');show('jump and hover',await listen(900));await p.keyboard.up('Space');await p.keyboard.up('ShiftLeft');
+await p.keyboard.press('Escape');await p.waitForTimeout(900);show('paused',await listen(800));await p.evaluate(()=>document.getElementById('v-fx').dispatchEvent(new Event('change')));show('slider test shot',await listen(500));await b.close();

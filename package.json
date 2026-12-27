@@ -1,0 +1,30 @@
+{
+  "name": "reel13",
+  "version": "0.4.0",
+  "private": true,
+  "description": "It Came From Reel 13! A browser isometric action game spoofing 1940s to 1960s B movies.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "preview": "vite preview --port 8123",
+    "test": "tsc -p . && tsx bot.ts && tsx bot2.ts && tsx bot3.ts && tsx bot4.ts && tsx skills.ts && tsx back.ts && tsx stuck.ts && tsx ride.ts",
+    "sculpt": "tsx sculpt/bake.mts",
+    "press": "node press.mjs"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^6.0.0",
+    "@fontsource/bangers": "^6.0.0",
+    "@fontsource/comic-neue": "^6.0.0",
+    "@fontsource/old-standard-tt": "^6.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "meshoptimizer": "^1.3.0",
+    "playwright-core": "^1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

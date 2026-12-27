@@ -1,0 +1,84 @@
+// The pictures, in order, with their posters, comic pages and reviews.
+import type { Reel } from '../reel';
+import * as one from './factory';
+import * as two from './maple';
+import * as three from './nevada';
+import * as four from './lagoon';
+import { factory } from '../sets/factory';
+import { maple } from '../sets/maple';
+import { nevada } from '../sets/nevada';
+import { lagoon } from '../sets/lagoon';
+import { foremanStage } from '../bosses/foremanStage';
+import { mothershipStage } from '../bosses/mothershipStage';
+import { queenStage } from '../bosses/queenStage';
+import { gilbertStage } from '../bosses/gilbertStage';
+
+const stagehands: Reel = {
+  title: ['Attack of the', 'Stagehands!'], tagline: 'They work for scale. They kill for overtime.', scenes: one.levels(), cast: ['stagehand', 'trolley', 'drone', 'foreman'], cues: ['bay', 'line', 'line', 'foreman'], set: factory, stage: foremanStage,
+  boss: 'The Foreman', useLever: 'reverse the belt', last: [['foreman', 'Tell the missus… I was… load… bearing…']],
+  taunts: { 1: [['vivian', 'He’s back up. Another barrel!']], 2: [['foreman', 'That’s coming out of your deposit! STAGEHANDS!']], 3: [['foreman', 'Forty years without a health and safety form! FORTY!']] },
+  splash: { tall: 'splash-tall', wide: 'splash-wide', alt: 'A giant robot looms over {full}, who is running and firing' },
+  panels: [
+    { art: 'vanish', caption: 'HOLLYWOOD, 1957. Thirteen film sets vanish overnight. So does the catering.', speech: '', sting: 'panel1' },
+    { art: 'wake', starring: true, caption: { jet: 'Captain Jet Baptiste, stunt pilot, wakes on the wrong planet.', rosa: 'Rosa “La Cometa” Delgado, undefeated, wakes on the wrong planet.', arjun: 'Dr Arjun Mehta, technical adviser, wakes on the wrong planet.', chip: 'Chip Sterling, TV space captain, wakes on an actual planet.' }, speech: { jet: 'I was promised a TRAILER.', rosa: 'Whoever carried me here is going to carry themselves OUT.', arjun: 'I SAID the set was a spaceship. I sent a MEMO.', chip: 'Great set! Who do I see about parking?' }, sting: 'panel2' },
+    { art: 'throne', caption: '', speech: 'WELCOME TO MY PICTURE! You will be playing… the VICTIMS!', sting: 'zorvane' },
+    { art: 'ready', caption: '', starring: true, speech: { jet: 'Sorry, sweetie. I don’t do death scenes.', rosa: 'I’ve never lost to a man in a cape. And I OWN a cape.', arjun: 'Statistically, you’re about to have a dreadful afternoon.', chip: 'I’ve done this forty times! Indoors! With a stuntman!' }, sting: 'panel2' },
+  ],
+  photo: { art: 'wreck', alt: '{full} and the rescued crew in front of the wrecked Foreman' },
+  review: (stars, r, dead, lead) => stars === 5 ? { head: `${lead.kind} survives entire picture`, body: 'In a shocking break with tradition, the lead refused to die, the crew went home alive and the crane did not. This paper demands a refund, and a sequel.' }
+    : r.crew === 0 ? { head: 'Star saves self, forgets everyone', body: 'Ten crew members were available for rescue. Ten remain available. The caterer is described as “very available”.' }
+    : stars >= 3 ? { head: 'Crane ruins otherwise lovely massacre', body: `${lead.paper} shoots well and falls off things beautifully. Regrettably ${dead === 0 ? 'nobody died, which hurt the pacing' : `${dead} of the crew did not make the final cut. Or any cut`}.` }
+    : { head: 'Foreman flattened, critic also flat', body: 'It has explosions, a moustache and a tea trolley. It also has far too many takes, and we were made to watch all of them.' },
+};
+const invaders: Reel = {
+  title: ['Invaders over', 'Maple Street!'], tagline: 'They came in peace. They left with the neighbours.', scenes: two.levels(), cast: ['greebly', 'mower', 'scout', 'abductor', 'mothership'], cues: ['maple', 'maple', 'rooftops', 'mothership'], set: maple, stage: mothershipStage,
+  boss: 'Grand Admiral Blorp', useLever: '', last: [['blorp', 'Tell my mothership… I was… a good… oh. I’m IN it.']],
+  taunts: { 2: [['blorp', 'My HAT! Do you know how hard it is to find a hat with room for the brain?']], 3: [['blorp', 'Enough! Release the ones we do not feed!']] },
+  splash: { tall: 'maple-tall', wide: 'maple-wide', alt: 'Flying saucers and a mob of gnome-suited Greeblies close in on {full} outside a pink suburban house' },
+  panels: [
+    { art: 'street', caption: 'MAPLE STREET. Nice lawns. Nice neighbours. Lately, rather more sky than usual.', speech: '', sting: 'panel1' },
+    { art: 'gnomes', caption: 'Nobody remembers buying the gnomes.', speech: 'Hee hee hee.', sting: 'panel2' },
+    { art: 'admiral', caption: '', speech: 'EARTHLING! Take me to your LEADER! Or your FRIDGE!', sting: 'zorvane' },
+    { art: 'lift', caption: '', starring: true, speech: { jet: 'Going up. I’d like it noted that I didn’t press anything.', rosa: 'Put me down. One of us will regret this, and only one of us is in a jar.', arjun: 'Fascinating. Inverted gravity. I’d take notes, but there goes my pen.', chip: 'Nobody panic! In the script I’m back by page nine!' }, sting: 'panel2' },
+  ],
+  photo: { art: 'crashed', alt: '{full} and the rescued crew in front of the crashed Mothership' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'Suburb saved, house prices ruined', body: 'All ten residents are home, the Admiral is in pieces and the lawns have never been shorter. Your critic wept, chiefly at the property tax.' }
+    : r.crew === 0 ? { head: 'Neighbours abducted, nobody notices', body: 'Ten people were taken from their gardens and our star walked past every one. In fairness, that is how neighbours work.' }
+    : stars >= 3 ? { head: 'Gnomes: the menace at the end of your garden', body: `A brisk picture with first-class hedges. ${dead === 0 ? 'Everybody lived, and the mower deserved better' : `${dead} of the cast ${dead === 1 ? 'is' : 'are'} still in orbit and would like a word`}.` }
+    : { head: 'Little green men, long red faces', body: 'The lawnmower gives the performance of the year. Everyone else needed another take, and by our count they got it.' },
+};
+const anthill: Reel = {
+  title: ['The Anthill That', 'Ate Nevada!'], tagline: 'Six legs. No mercy. Somebody else’s sandwich.', scenes: three.levels(), cast: ['ant', 'scorpion', 'weed', 'queen'], cues: ['doomtown', 'doomtown', 'anthill', 'queen'], set: nevada, stage: queenStage,
+  boss: 'Queen Megatherma', useLever: '', last: [['queen', 'Four THOUSAND children… and not ONE of them… wrote…']],
+  taunts: { 2: [['queen', 'My HAIR! That took nine drones and a WEEK!']], 3: [['queen', 'I have eaten husbands bigger than you! CHILDREN! Lay the table!']] },
+  splash: { tall: 'nevada-tall', wide: 'nevada-wide', alt: 'A colossal ant queen with a beehive hairdo rears over a tiny desert town while {full} runs for it' },
+  panels: [
+    { art: 'testtown', caption: 'NEVADA, 5:29 a.m. The Army builds a town, fills it with dummies, and stands well back.', speech: '', sting: 'panel1' },
+    { art: 'picnic', caption: 'Forty feet down, something smells the potato salad.', speech: 'Mother… SANDWICHES.', sting: 'panel2' },
+    { art: 'megatherma', caption: '', speech: 'You may call me Your Majesty. You may also call me at DINNER TIME.', sting: 'zorvane' },
+    { art: 'sinking', caption: '', starring: true, speech: { jet: 'I’ve ditched planes in softer ground. Not by much.', rosa: 'So the FLOOR wants a fight now.', arjun: 'Quicksand is rarely fatal. The ants are the peer-reviewed part.', chip: 'Is this the sand scene? They told me it would be BRAN!' }, sting: 'panel2' },
+  ],
+  photo: { art: 'buriedqueen', alt: '{full} and the rescued crew in front of the Queen, who is stuck in the ground' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'Nevada un-eaten in stunning reversal', body: 'All ten of the crew came up out of the ground alive, which is more than most of us manage. The Queen’s hair deserves its own billing.' }
+    : r.crew === 0 ? { head: 'Star digs self out, leaves rest as fertiliser', body: 'Ten people were calling for help from under the sand. Our star is said to have found it “atmospheric”.' }
+    : stars >= 3 ? { head: 'Ants steal picture, also camera', body: `A crunchy matinee with a sinking feeling. ${dead === 0 ? 'Everybody lived. The mannequins were robbed' : `${dead} of the crew ${dead === 1 ? 'remains' : 'remain'} below ground, where the reviews cannot reach them`}.` }
+    : { head: 'Picture collapses in first reel, then again', body: 'We counted the times the hero fell down a hole. Then we ran out of fingers and borrowed the usher’s.' },
+};
+const horror: Reel = {
+  title: ['Horror of', 'Lagoon Nine!'], tagline: 'Towels provided. Lungs optional.', scenes: four.levels(), cast: ['gill', 'lily', 'leech', 'gilbert'], cues: ['lagoon', 'lagoon', 'showboat', 'gilbert'], set: lagoon, stage: gilbertStage,
+  boss: 'Old Gilbert', useLever: '', last: [['gilbert', 'Tell the wives… all four of ’em… I was THIS big…']],
+  taunts: { 2: [['gilbert', 'That’s my good side! Boys! Get in there and get STUCK ON!']], 3: [['gilbert', 'Right. I’ve not made waves since nineteen-twelve. Hold on to your hats.']] },
+  splash: { tall: 'lagoon-tall', wide: 'lagoon-wide', alt: 'A catfish the size of a bus rears out of a moonlit lagoon over {full}, with fish-people in bathing suits closing in' },
+  panels: [
+    { art: 'brochure', caption: 'LAGOON NINE. Sun, sea and a very long waiting list. Nobody has checked out since March.', speech: '', sting: 'panel1' },
+    { art: 'poolside', caption: 'The other guests keep to themselves. They mostly keep to the deep end.', speech: 'Is anyone… using… this lounger?', sting: 'panel2' },
+    { art: 'oldgilbert', caption: '', speech: 'You’re sat in my chair. You’re sat in my LAKE.', sting: 'zorvane' },
+    { art: 'swanboat', caption: '', starring: true, speech: { jet: 'Four thousand hours in the air, and I’m going to die in a SWAN.', rosa: 'Keep pedalling, bird. I have a fish to put to sleep.', arjun: 'A freshwater shark is a myth. I am less sure about the freshwater GILBERT.', chip: 'I do my own swimming! In the shallow end! With the armbands!' }, sting: 'panel2' },
+  ],
+  photo: { art: 'landed', alt: '{full} and the rescued crew with the biggest fish ever landed' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'Biggest fish in history: picture shown', body: 'All ten guests have checked out alive, a first for the resort. Our critic was moved to tears, and then to higher ground.' }
+    : r.crew === 0 ? { head: 'Resort praises “very low-maintenance” guests', body: 'Ten people were left at the bottom of a lagoon. The management has charged them for the late check-out.' }
+    : stars >= 3 ? { head: 'Fish steals show, returns it damp', body: `Splendid bathing costumes. ${dead === 0 ? 'Everyone got out, though nobody got their deposit back' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still in the deep end and ${dead === 1 ? 'has' : 'have'} stopped waving`}.` }
+    : { head: 'Picture sinks without trace, resurfaces, sinks', body: 'Our reviewer has never seen a leading player spend so long underwater. There was applause from the front row, but they had gills.' },
+};
+export const REELS: Reel[] = [stagehands, invaders, anthill, horror];

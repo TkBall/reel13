@@ -1,0 +1,5 @@
+scene 1 524 events, take 2 score 1050
+scene 2 936 events, take 1 score 1850
+scene 3 514 events, take 3 score 100
+scene 4 744 events, take 1 score 0
+fingerprint 4644afc4c5d546ac6d80f8bf49b175a8450bdffc

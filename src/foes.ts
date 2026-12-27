@@ -1,0 +1,213 @@
+// How every kind of monster behaves, and what it takes to stop it.
+import { LIGHT, STEP, type EventName, type Foe, type Game, type Hero, type Point, type Shot } from './sim';
+import type { FoeKind } from './level';
+import { tuning } from './tuning';
+const ROBOT_SHOT = 5.5;
+/** tall: how high up a shot still hits. flies: it is hit around its middle, not above its feet. dies: the noise it makes. */
+interface Nature { hp: number; tall: number; score: number; flies?: boolean; dies: EventName; armoured?: (f: Foe, s: Shot) => boolean; move: (g: Game, f: Foe, dt: number) => void }
+
+// ---------- Reel 1 ----------
+function robot(g: Game, r: Foe, dt: number) {
+  const t = g.target(r, 8);
+  if (r.warn > 0) {
+    r.warn -= dt;                                   // stands still and glows before firing
+    if (r.warn <= 0) {
+      r.timer = tuning.robotDelay;
+      if (t) {
+        const dy = (t.hero.y - r.y) / t.near;
+        g.shots.push({ x: r.x, y: r.y + 0.55, z: r.z, vx: r.fx * ROBOT_SHOT, vy: dy * ROBOT_SHOT, vz: r.fz * ROBOT_SHOT, life: 2, enemy: true, power: 1, size: 0, kind: 'spit' });
+        g.emit('robotShoot', r);
+      }
+    } else if (t) { r.fx = (t.hero.x - r.x) / t.near; r.fz = (t.hero.z - r.z) / t.near; }
+    g.touch(r, 0.6); return;
+  }
+  let speed = 0.8;
+  if (t) { r.fx = (t.hero.x - r.x) / t.near; r.fz = (t.hero.z - r.z) / t.near; if (r.timer <= 0) { r.warn = .55; g.emit('robotWarn', r); return; } speed = 1.7; }
+  else { r.wander += dt * 0.7; r.fx = Math.cos(r.wander); r.fz = Math.sin(r.wander); }
+  const [cx, cz] = g.carry(r.x, r.z), nx = r.x + (r.fx * speed + cx) * dt, nz = r.z + (r.fz * speed + cz) * dt;
+  if (g.plain(nx, r.z, r.y)) r.x = nx;
+  if (g.plain(r.x, nz, r.y)) r.z = nz;
+  g.touch(r, 0.6);
+}
+
+/** Waits, rattles, then charges in a straight line until something stops it. Or nothing does. */
+function trolley(g: Game, t: Foe, dt: number) {
+  const floor = g.groundAt(t.x, t.z, t.y);
+  if (t.charging && floor < t.y - STEP) { t.vy -= tuning.gravity * dt; t.y += t.vy * dt; t.x += t.fx * 5 * dt; t.z += t.fz * 5 * dt; if (t.y < -5) { t.hp = 0; g.score += 150; g.emit('plunge', { x: t.x, y: 0, z: t.z }); } return; }
+  if (t.charging) {
+    const nx = t.x + t.fx * 8 * dt, nz = t.z + t.fz * 8 * dt;
+    if (g.blocked(nx, nz, t.y)) { t.charging = false; t.timer = 1.4; g.emit('crash', t); } else { t.x = nx; t.z = nz; }
+    for (const f of g.foes) if (f !== t && f.kind === 'robot' && Math.abs(f.y - t.y) < 0.5 && Math.hypot(f.x - t.x, f.z - t.z) < 0.7) g.damage(f, 3);
+  } else if (t.warn > 0) { t.warn -= dt; if (t.warn <= 0) t.charging = true; }
+  else if (t.timer <= 0) {
+    const s = g.target(t, 9);
+    if (s && Math.abs(s.hero.y - t.y) < 0.6) {
+      const dx = s.hero.x - t.x, dz = s.hero.z - t.z;
+      if (Math.min(Math.abs(dx), Math.abs(dz)) < 0.55) { const alongX = Math.abs(dx) > Math.abs(dz); t.fx = alongX ? Math.sign(dx) : 0; t.fz = alongX ? 0 : Math.sign(dz); t.warn = .55; g.emit('rattle', t); }
+    }
+  }
+  g.touch(t, 0.65);
+}
+
+/** Patrols with a pool of light. Stand in the light and it zaps whatever is still there. */
+function drone(g: Game, d: Foe, dt: number) {
+  const p = d.path!, lit = (h: Hero) => Math.hypot(h.x - d.x, h.z - d.z) < LIGHT && h.y > p.floor - 0.4 && h.y < p.floor + 1.8;
+  if (d.warn > 0) {
+    d.warn -= dt;
+    if (d.warn <= 0) { d.timer = 1.4; g.emit('zap', { x: d.x, y: p.floor, z: d.z }); for (const h of g.standing()) if (lit(h)) g.hurt(h, h.x - d.x, h.z - d.z); }
+    return;
+  }
+  if (d.timer <= 0 && g.standing().some(lit)) { d.warn = .75; g.emit('droneWarn', d); return; }
+  const tx = (d.to ? p.bx : p.ax) + 0.5, tz = (d.to ? p.bz : p.az) + 0.5, l = Math.hypot(tx - d.x, tz - d.z);
+  if (l < 0.1) { d.to = d.to ? 0 : 1; return; }
+  d.fx = (tx - d.x) / l; d.fz = (tz - d.z) / l; d.x += d.fx * 1.7 * dt; d.z += d.fz * 1.7 * dt;
+}
+
+// ---------- Reel 2 ----------
+const GRAVITY = 24;
+const face = (f: Foe, h: Point, near: number) => { f.fx = (h.x - f.x) / near; f.fz = (h.z - f.z) / near; };
+/** Sits still as a garden gnome until you come close. Then it giggles, crouches and jumps at your face. */
+function greebly(g: Game, f: Foe, dt: number) {
+  if (f.asleep) { if (g.target(f, 2.7)) { f.asleep = false; f.timer = 0.35; g.emit('gnome', f); } return; }
+  if (f.air) {
+    const nx = f.x + f.fx * f.wander * dt, nz = f.z + f.fz * f.wander * dt; if (!g.blocked(nx, f.z, f.y)) f.x = nx; if (!g.blocked(f.x, nz, f.y)) f.z = nz;
+    const floor = g.groundAt(f.x, f.z, f.y); f.vy -= GRAVITY * dt; f.y += f.vy * dt;
+    if (f.vy < 0 && f.y <= floor) { f.y = floor; f.vy = 0; f.air = false; f.timer = 0.9; } else if (f.y < -5) { f.hp = 0; g.emit('plunge', { x: f.x, y: 0, z: f.z }); }
+    g.touch(f, 0.55); return;
+  }
+  const t = g.target(f, 8.5);
+  if (f.warn > 0) {
+    f.warn -= dt; if (t) face(f, t.hero, t.near);
+    if (f.warn <= 0) { f.air = true; f.vy = 7; f.wander = Math.min(7, (t ? t.near + 0.4 : 2) / (2 * f.vy / GRAVITY)); g.emit('leap', f); }
+    return;
+  }
+  if (t) { face(f, t.hero, t.near); if (t.near < 3.3 && f.timer <= 0) { f.warn = 0.42; g.emit('giggle', f); return; } }
+  else { f.wander += dt; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); }
+  let x = f.fx * (t ? 2.7 : 0.9), z = f.fz * (t ? 2.7 : 0.9); const weave = Math.sin(g.time * 5 + g.foes.indexOf(f) * 2) * 1.4; if (t) { x -= f.fz * weave; z += f.fx * weave; }
+  for (const o of g.foes) if (o !== f && o.kind === 'greebly' && !o.asleep) { const d = Math.hypot(f.x - o.x, f.z - o.z); if (d < 0.7 && d > 0) { x += (f.x - o.x) / d * 2; z += (f.z - o.z) / d * 2; } }
+  if (g.plain(f.x + x * dt, f.z, f.y)) f.x += x * dt; if (g.plain(f.x, f.z + z * dt, f.y)) f.z += z * dt;
+  g.touch(f, 0.55);
+}
+
+/** Mows in tidy rows. When it sees you it revs, then chases, steering like a shopping cart. The blades at the front stop anything. */
+function mower(g: Game, m: Foe, dt: number) {
+  const stopped = () => !g.plain(m.x + m.fx * 0.35, m.z + m.fz * 0.35, m.y), roll = (speed: number) => { m.x += m.fx * speed * dt; m.z += m.fz * speed * dt; };
+  if (m.warn > 0) { m.warn -= dt; const t = g.target(m, 9); if (t) face(m, t.hero, t.near); if (m.warn <= 0) { m.charging = true; m.timer = 2.8; } }
+  else if (m.charging) {
+    const t = g.target(m, 12);
+    if (t) { const turn = Math.atan2(m.fx * (t.hero.z - m.z) - m.fz * (t.hero.x - m.x), m.fx * (t.hero.x - m.x) + m.fz * (t.hero.z - m.z)), a = Math.max(-1.5 * dt, Math.min(1.5 * dt, turn)), c = Math.cos(a), s = Math.sin(a); [m.fx, m.fz] = [m.fx * c - m.fz * s, m.fx * s + m.fz * c]; }
+    if (stopped()) { m.charging = false; m.air = true; m.timer = 2.1; g.emit('stall', m); } else if (m.timer <= 0) { m.charging = false; m.timer = 0.8; } else roll(6.4);
+    for (const f of g.foes) if (f.kind === 'greebly' && Math.abs(f.y - m.y) < 0.5 && Math.hypot(f.x - m.x, f.z - m.z) < 0.7 && f.hp > 0) { g.damage(f, 9); g.emit('mown', f); }
+  } else if (m.air) { if (m.timer <= 0) { m.air = false; m.timer = 0.4; m.fx *= -1; m.fz *= -1; } return; }   // air: stalled, wheels spinning, no danger to anyone
+  else {
+    const t = g.target(m, 7.5); if (t && m.timer <= 0 && Math.abs(t.hero.y - m.y) < 0.6) { m.warn = 0.65; g.emit('rev', m); return; }
+    if (Math.abs(m.fx) > Math.abs(m.fz)) { m.fx = Math.sign(m.fx); m.fz = 0; } else { m.fz = Math.sign(m.fz); m.fx = 0; }
+    if (stopped()) [m.fx, m.fz] = [-m.fz, m.fx]; else roll(1.5);
+  }
+  g.touch(m, 0.65);
+}
+
+/** Hovers at head height, circles you, and spits three rays at a time. Walls stop it. Holes do not. */
+function scout(g: Game, s: Foe, dt: number) {
+  const t = g.target(s, 9);
+  if (s.warn > 0) {
+    s.warn -= dt; if (t) face(s, t.hero, t.near);
+    if (s.warn <= 0) { s.timer = tuning.robotDelay; const a = Math.atan2(s.fz, s.fx), dy = t ? (t.hero.y + 0.55 - s.y) / t.near : 0; for (const k of [-0.24, 0, 0.24]) g.shots.push({ x: s.x, y: s.y, z: s.z, vx: Math.cos(a + k) * ROBOT_SHOT, vy: dy * ROBOT_SHOT, vz: Math.sin(a + k) * ROBOT_SHOT, life: 2, enemy: true, power: 1, size: 0, kind: 'spit' }); g.emit('scoutShoot', s); }
+    return;
+  }
+  let x = Math.cos(s.wander) * 0.8, z = Math.sin(s.wander) * 0.8; s.wander += dt * 0.6;
+  if (t) { face(s, t.hero, t.near); if (s.timer <= 0) { s.warn = 0.55; g.emit('scoutWarn', s); return; } const pull = Math.max(-1.6, Math.min(1.6, (t.near - 3.8) * 1.4)); x = s.fx * pull - s.fz * 1.5; z = s.fz * pull + s.fx * 1.5; s.y += Math.max(-1.6, Math.min(1.6, t.hero.y + 1 - s.y)) * dt; }
+  if (!g.blocked(s.x + x * dt, s.z, s.y - 0.6)) s.x += x * dt; if (!g.blocked(s.x, s.z + z * dt, s.y - 0.6)) s.z += z * dt;
+}
+
+// ---------- Reel 3 ----------
+/** Drops a walker when the sand goes from under it. True while it is falling. */
+function settle(g: Game, f: Foe, dt: number) {
+  const floor = g.surface(f.x, f.z, f.y); if (floor === -Infinity) { f.vy -= GRAVITY * dt; f.y += f.vy * dt; if (f.y < -5) { f.hp = 0; g.emit('plunge', { x: f.x, y: 0, z: f.z }); } return true; }
+  if (f.y > floor + 0.05) { f.vy -= GRAVITY * dt; f.y = Math.max(floor, f.y + f.vy * dt); if (f.y === floor) f.vy = 0; return f.y > floor; } f.vy = 0; return false;
+}
+/** Walls are only floors that stand up. An ant goes straight over anything three tiles high. */
+function crawl(g: Game, f: Foe, x: number, z: number, dt: number) {
+  const go = (nx: number, nz: number) => { const h = g.surface(nx + Math.sign(nx - f.x) * 0.3, nz + Math.sign(nz - f.z) * 0.3, f.y); if (h === -Infinity || h > f.y + 3.2) return false; if (h > f.y + 0.05) { f.y = Math.min(h, f.y + 5.5 * dt); if (f.y < h) return true; } f.x = nx; f.z = nz; return true; };
+  const a = go(f.x + x * dt, f.z), b = go(f.x, f.z + z * dt); return a && b;
+}
+/** Hunts in a pack, comes over walls, and lunges jaws first. asleep: buried, waiting for a footstep. */
+function ant(g: Game, f: Foe, dt: number) {
+  if (f.asleep) { if (g.target(f, 2.6)) { f.asleep = false; f.timer = 0.6; g.emit('burst', f); } return; }
+  if (f.air) { if (!settle(g, f, dt)) f.air = false; return; }
+  if (f.charging) { f.warn -= dt; crawl(g, f, f.fx * 8, f.fz * 8, dt); if (f.warn <= -0.34) { f.charging = false; f.warn = 0; f.timer = 1.3; } g.touch(f, 0.7); return; }
+  const t = g.target(f, 9);
+  if (f.warn > 0) { f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; f.charging = true; g.emit('lunge', f); } return; }
+  let x: number, z: number;
+  if (t) { face(f, t.hero, t.near); if (t.near < 2.7 && f.timer <= 0) { f.warn = 0.4; g.emit('chitter', f); return; } const near = t.near < 1.5 ? -1 : 2.7; x = f.fx * near; z = f.fz * near; }
+  else { f.wander += dt * 0.8; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); x = f.fx * 1.1; z = f.fz * 1.1; }
+  for (const o of g.foes) if (o !== f && o.kind === 'ant') { const d = Math.hypot(f.x - o.x, f.z - o.z); if (d < 1.1 && d > 0) { x += (f.x - o.x) / d * 2; z += (f.z - o.z) / d * 2; } }
+  const before = f.y; if (!crawl(g, f, x, z, dt) && !t) f.wander += 1.5; if (f.y <= before) settle(g, f, dt);
+  g.touch(f, 0.65);
+}
+/** Keeps its distance and throws venom over anything in between. The spot it will land on is marked. */
+function scorpion(g: Game, s: Foe, dt: number) {
+  if (settle(g, s, dt)) return; const t = g.target(s, 10);
+  if (s.warn > 0) {
+    s.warn -= dt; if (t) face(s, t.hero, t.near);
+    if (s.warn <= 0) { s.timer = 2.6; if (t) { const p = t.hero, floor = g.groundAt(p.x, p.z, p.y); g.lob({ x: s.x, y: s.y + 1.4, z: s.z }, { x: p.x, y: floor > -Infinity ? floor : p.y, z: p.z }, 1.05); } }
+    g.touch(s, 0.8); return;
+  }
+  let x = 0, z = 0; if (t) { face(s, t.hero, t.near); if (s.timer <= 0) { s.warn = 0.6; g.emit('stingWarn', s); return; } const pull = Math.max(-1.3, Math.min(1.3, t.near - 5)), side = Math.sin(s.wander + g.time * 0.5) * 0.9; x = s.fx * pull - s.fz * side; z = s.fz * pull + s.fx * side; }
+  if (g.plain(s.x + x * dt, s.z, s.y)) s.x += x * dt; if (g.plain(s.x, s.z + z * dt, s.y)) s.z += z * dt;
+  g.touch(s, 0.8);
+}
+/** Goes where the wind goes, over most things, until it meets something solid. */
+function weed(g: Game, w: Foe, dt: number) {
+  const floor = g.surface(w.x, w.z, w.y + 1), nx = w.x + w.fx * 4.8 * dt, nz = w.z + w.fz * 4.8 * dt, wall = g.surface(nx + w.fx * 0.3, nz + w.fz * 0.3, w.y + 1);
+  w.x = nx; w.z = nz; w.vy -= GRAVITY * 0.6 * dt; w.y += w.vy * dt;
+  if (w.y <= floor) { w.y = floor; w.vy = 5 + Math.sin(w.wander + g.time * 3) * 1.4; }
+  if (wall > w.y + 0.9 && wall > floor + 0.9) { w.hp = 0; g.emit('poof', w); } else if (w.y < -6 || w.timer <= 0) w.hp = 0;
+  g.touch(w, 0.65);
+}
+
+// ---------- Reel 4 ----------
+/** Jumps to land on you, not past you. Direction and speed together. */
+const aimLeap = (f: Foe, near: number, time: number, most: number) => { const v = Math.min(most, near / time); f.fx *= v; f.fz *= v; };
+/** Swims under the surface where nothing can hit it, gurgles, then comes out of the water at you. On a dried-up lagoon bed it can only flop. */
+function gill(g: Game, f: Foe, dt: number) {
+  if (f.air) { f.x += f.fx * dt; f.z += f.fz * dt; f.vy -= GRAVITY * 0.7 * dt; f.y += f.vy * dt; const wet = g.deep(f.x, f.z), floor = wet ? g.tide!.y - 1.1 : g.surface(f.x, f.z, f.y + 0.4); if (floor > f.y + 0.5) { f.x -= f.fx * dt; f.z -= f.fz * dt; } if (f.vy < 0 && f.y <= floor) { f.y = floor; f.air = false; f.vy = 0; f.timer = 1.5; g.emit(wet ? 'splut' : 'flop', f); } if (f.y < -6) f.hp = 0; g.touch(f, 0.7); return; }
+  const wet = g.deep(f.x, f.z), t = g.target(f, wet ? 7 : 8), stranded = !wet && !!g.tide && g.level.kinds[Math.floor(f.z)][Math.floor(f.x)] === 'bed'; f.asleep = wet;   // asleep: only a fin to be seen
+  if (wet) f.y = g.tide!.y - 1.1; else settle(g, f, dt);
+  if (f.warn > 0) { f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; f.air = true; f.asleep = false; f.vy = wet ? 9.4 : 6; aimLeap(f, t?.near ?? 3, wet ? 0.8 : 0.55, 5); g.emit('gillLeap', f); } else if (!wet) g.touch(f, 0.65); return; }
+  if (t) { face(f, t.hero, t.near); if (t.near < (wet ? 3.4 : 2.5) && f.timer <= 0 && !stranded) { f.warn = wet ? 0.55 : 0.45; g.emit('gurgle', { x: f.x, y: wet ? g.tide!.y : f.y, z: f.z }); return; } } else { f.wander += dt * 0.7; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); }
+  const v = (wet ? (t ? 3.1 : 1.4) : stranded ? 0.7 : t ? 1.6 : 0.8) * dt, ok = (x: number, z: number) => wet ? g.deep(x, z) : g.plain(x, z, f.y) || stranded && Math.abs(g.surface(x, z, f.y) - f.y) < 1.1;
+  if (ok(f.x + f.fx * v, f.z)) f.x += f.fx * v; else f.wander += 2; if (ok(f.x, f.z + f.fz * v)) f.z += f.fz * v; else f.wander += 2;
+  if (!wet) g.touch(f, 0.65);
+}
+/** A water lily with opinions. Shut, nothing hurts it. It opens when you come close, bites, and has to chew. charging: chewing. */
+function lily(g: Game, f: Foe, dt: number) {
+  const base = g.surface(f.x, f.z, 9); f.y = g.tide ? Math.max(base, g.tide.y + 0.06) : base;
+  if (f.charging) { f.warn -= dt; if (f.warn <= -1.7) { f.charging = false; f.warn = 0; f.timer = 0.5; } return; }
+  const t = g.target(f, 1.75); if (t) face(f, t.hero, t.near);
+  if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) { f.charging = true; g.emit('snap', f); for (const h of g.standing()) if (Math.hypot(h.x - f.x, h.z - f.z) < 1.4 && h.y < f.y + 1 && h.y > f.y - 1.2) g.hurt(h, h.x - f.x, h.z - f.z); } return; }
+  if (t && f.timer <= 0) { f.warn = 0.5; g.emit('lilyOpen', f); }
+}
+/** Small, wet and many. They cannot stand a dry lagoon: drain it and they pop. */
+function leech(g: Game, f: Foe, dt: number) {
+  if (f.air) { f.x += f.fx * dt; f.z += f.fz * dt; f.vy -= GRAVITY * dt; f.y += f.vy * dt; const wet = g.deep(f.x, f.z), floor = wet ? g.tide!.y - 0.3 : g.surface(f.x, f.z, f.y + 0.4); if (floor > f.y + 0.5) { f.x -= f.fx * dt; f.z -= f.fz * dt; } if (f.vy < 0 && f.y <= floor) { f.y = floor; f.air = false; f.vy = 0; f.timer = 0.9 + Math.abs(Math.sin(f.wander)) * 0.8; } if (f.y < -6) f.hp = 0; g.touch(f, 0.5); return; }
+  const wet = g.deep(f.x, f.z), t = g.target(f, 7); if (!wet && g.tide && g.level.kinds[Math.floor(f.z)]?.[Math.floor(f.x)] === 'bed') { f.warn += dt; if (f.warn > 1.2 + Math.abs(Math.sin(f.wander)) * 0.8) { f.hp = 0; g.score += 50; g.emit('pop', f); } return; }
+  f.warn = 0; if (wet) f.y = g.tide!.y - 0.3; else settle(g, f, dt); f.wander += dt * 2.2; const side = Math.sin(f.wander) * 0.8, v = (wet ? 3.6 : 1.7) * dt;
+  if (t) { face(f, t.hero, t.near); if (t.near < 2.6 && f.timer <= 0) { f.air = true; f.vy = wet ? 7.4 : 5.6; aimLeap(f, t.near, 0.45, 4.6); g.emit('wriggle', f); return; } } else { f.fx = Math.cos(f.wander * 0.3); f.fz = Math.sin(f.wander * 0.3); }
+  const x = f.x + (f.fx - f.fz * side) * v, z = f.z + (f.fz + f.fx * side) * v, ok = (a: number, b: number) => wet ? g.deep(a, b) : g.plain(a, b, f.y); if (ok(x, f.z)) f.x = x; if (ok(f.x, z)) f.z = z; g.touch(f, 0.45);
+}
+
+export const FOES: Record<FoeKind, Nature> = {
+  robot: { hp: 3, tall: 1.4, score: 100, dies: 'boom', move: robot },
+  trolley: { hp: 2, tall: 1.1, score: 150, dies: 'boom', move: trolley },
+  drone: { hp: 2, tall: 0.6, score: 200, flies: true, dies: 'boom', move: drone },
+  greebly: { hp: 1, tall: 1, score: 50, dies: 'splat', move: greebly },
+  mower: { hp: 4, tall: 0.9, score: 200, dies: 'boom', move: mower, armoured: (m, s) => !m.air && s.vx * m.fx + s.vz * m.fz < -0.35 * Math.hypot(s.vx, s.vz) },
+  ant: { hp: 3, tall: 1.1, score: 100, dies: 'squish', move: ant },
+  scorpion: { hp: 5, tall: 1.4, score: 250, dies: 'squish', move: scorpion },
+  weed: { hp: 1, tall: 1.2, score: 25, dies: 'poof', move: weed },
+  gill: { hp: 3, tall: 1.3, score: 150, dies: 'splat', move: gill },
+  lily: { hp: 4, tall: 1.2, score: 200, dies: 'squish', move: lily, armoured: f => !f.charging && f.warn <= 0 },
+  leech: { hp: 1, tall: 0.8, score: 50, dies: 'pop', move: leech },
+  scout: { hp: 2, tall: 0.6, score: 150, flies: true, dies: 'boom', move: scout },
+};

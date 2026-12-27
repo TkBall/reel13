@@ -1,0 +1,4 @@
+Music: original score, written for this game. Performed with samples from Versilian Studios Chamber Orchestra 2: Community Edition (CC0 1.0, public domain). The theremin is synthesised.
+Effects: made for this game from synthesised circuits and recordings in the same CC0 library, reshaped with tape speed, ring modulation and echo.
+Fonts: Bangers, Anton, Comic Neue, Old Standard TT (SIL Open Font License 1.1).
+3D library: Three.js (MIT).
