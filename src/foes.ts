@@ -4,6 +4,7 @@ import type { FoeKind } from './level';
 import { tuning } from './tuning';
 import { herdOf } from './herd';
 import { PULL, Shop } from './shop';
+import { MOUTH, SPIT } from './moon';
 const ROBOT_SHOT = 5.5;
 /** tall: how high up a shot still hits. flies: it is hit around its middle, not above its feet. dies: the noise it makes. */
 interface Nature { hp: number; tall: number; score: number; flies?: boolean; dies: EventName; armoured?: (f: Foe, s: Shot) => boolean; move: (g: Game, f: Foe, dt: number) => void }
@@ -360,7 +361,45 @@ function hat(g: Game, f: Foe, dt: number) {
   if (free && f.timer <= 0 && l < 0.3) { f.on = free; g.emit('hatOn', f); } else if (!free) { if (l < 2.5 && f.leap <= 0) { f.leap = 3; g.emit('hatFlap', f); } f.leap -= dt; g.touch({ ...f, y: f.y - 0.5 }, 0.55); }
 }
 
+// ---------- Reel 10 ----------
+/** One pounce: how long it hangs in the air, and what pulls it down again. */
+const POUNCE = 1.15, DRIFT = 9;
+/** Hisses, then sails at you in a long slow arc and leaves a web where it comes down. Its shadow says where. */
+function spider(g: Game, f: Foe, dt: number) {
+  if (f.air) {
+    const nx = f.x + f.fx * f.leap * dt, nz = f.z + f.fz * f.leap * dt; if (g.surface(nx, nz, f.y) <= f.y + STEP) { f.x = nx; f.z = nz; } f.vy -= DRIFT * dt; f.y += f.vy * dt; const floor = g.surface(f.x, f.z, f.y);
+    if (f.vy < 0 && f.y <= floor && f.y > floor - 0.6) { f.y = floor; f.vy = 0; f.air = false; f.timer = 1.5; g.emit('spiderLand', f); g.moon!.spin(g, f); } else if (f.y < -5) { f.hp = 0; g.emit('plunge', { x: f.x, y: 0, z: f.z }); } g.touch(f, 0.7); return;
+  }
+  if (slide(g, f, dt)) return; const t = g.target(f, 9.5);
+  if (f.warn > 0) { f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; const floor = t ? g.surface(t.hero.x, t.hero.z, t.hero.y) : -Infinity; if (!t || floor === -Infinity) { f.timer = 0.5; return; } f.air = true; f.leap = t.near / POUNCE; f.vy = (floor - f.y + DRIFT * POUNCE * POUNCE / 2) / POUNCE; g.emit('spiderLeap', f); } g.touch(f, 0.65); return; }
+  if (t) { face(f, t.hero, t.near); if (f.timer <= 0 && t.near > 1.6) { f.warn = 0.6; g.emit('spiderHiss', f); return; } } else { f.wander += dt * 0.8; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); }
+  const side = Math.sin(f.wander + g.time * 2) * 0.9, v = (t ? 1.9 : 0.9) * dt, x = (f.fx - f.fz * side) * v, z = (f.fz + f.fx * side) * v; if (g.plain(f.x + x, f.z, f.y)) f.x += x; else f.wander += 1; if (g.plain(f.x, f.z + z, f.y)) f.z += z; g.touch(f, 0.65);
+}
+/** Whatever hit it, or whatever it fired, is still pushing. True once it has left the ground for good. */
+function slide(g: Game, f: Foe, dt: number) {
+  if (Math.hypot(f.sx, f.sz) > 0.2) { const free = (x: number, z: number) => g.surface(x, z, f.y) <= f.y + STEP; if (free(f.x + f.sx * dt, f.z)) f.x += f.sx * dt; else f.sx = 0; if (free(f.x, f.z + f.sz * dt)) f.z += f.sz * dt; else f.sz = 0; const k = 1 - Math.min(1, 3 * dt); f.sx *= k; f.sz *= k; }
+  const floor = g.surface(f.x, f.z, f.y); if (f.y - floor < 0.05) { f.vy = 0; return false; } f.vy -= 12 * dt; f.y = Math.max(floor, f.y + f.vy * dt); if (f.y < -5) { f.hp = 0; g.score += 150; g.emit('plunge', { x: f.x, y: 0, z: f.z }); } return true;
+}
+/** Takes aim, fires, and goes backwards. Has not worked out why the platoon keeps getting smaller. */
+function trooper(g: Game, f: Foe, dt: number) {
+  if (slide(g, f, dt)) { f.warn = 0; return; } const t = g.target(f, 9.5);
+  if (f.warn > 0) { f.warn -= dt; if (t && f.warn > 0.2) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; f.timer = 2.4; const dy = t ? Math.max(-0.5, Math.min(0.5, (t.hero.y - f.y) / t.near)) : 0; g.shots.push({ x: f.x + f.fx * 0.5, y: f.y + 0.6, z: f.z + f.fz * 0.5, vx: f.fx * 6.5, vy: dy * 6.5, vz: f.fz * 6.5, life: 2, enemy: true, power: 1, size: 0, kind: 'spit' }); f.sx -= f.fx * 8.5; f.sz -= f.fz * 8.5; g.emit('trooperShoot', f); } g.touch(f, 0.6); return; }
+  if (t) { face(f, t.hero, t.near); if (f.timer <= 0) { f.warn = 0.65; g.emit('trooperAim', f); return; } } else { f.wander += dt * 0.6; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); }
+  const pull = t ? Math.max(-1.3, Math.min(1.5, t.near - 4.5)) : 0.8, side = t ? Math.sin(f.wander + g.time * 0.7) : 0, x = (f.fx * pull - f.fz * side) * dt, z = (f.fz * pull + f.fx * side) * dt; if (g.plain(f.x + x, f.z, f.y)) f.x += x; if (g.plain(f.x, f.z + z, f.y)) f.z += z; g.touch(f, 0.6);
+}
+/** A hole with a temper. Stand in its mouth and it spits you out, a long way up. From further off it throws rocks. asleep: too grand to throw things. leap: mouth still open. */
+function crater(g: Game, f: Foe, dt: number) {
+  f.leap -= dt; const inside = g.standing().filter(h => Math.hypot(h.x - f.x, h.z - f.z) < MOUTH && h.y < f.y + 0.4 && h.y > f.y - 0.4), t = g.target(f, 9); if (t) face(f, t.hero, t.near);
+  if (f.charging) { f.warn -= dt; if (f.warn > 0) return; f.charging = false; f.warn = 0; f.leap = 0.7; f.timer = Math.max(f.timer, 1); for (const h of inside) { h.vy = SPIT; h.grounded = false; h.flung = true; h.coyote = h.buffer = 0; } g.emit('craterSpit', f); return; }
+  if (inside.some(h => h.grounded) && f.leap <= 0) { f.charging = true; f.warn = 0.45; g.emit('craterPucker', f); return; }
+  if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) { f.warn = 0; f.timer = 3.6; f.leap = 0.5; if (!t) return; const floor = g.groundAt(t.hero.x, t.hero.z, t.hero.y); if (floor > -Infinity) g.lob({ x: f.x, y: f.y + 0.3, z: f.z }, { x: t.hero.x, y: floor, z: t.hero.z }, 1.35); } return; }
+  if (!f.asleep && t && t.near > 2 && f.timer <= 0) { f.warn = 0.7; g.emit('craterRock', f); }
+}
+
 export const FOES: Record<FoeKind, Nature> = {
+  spider: { hp: 2, tall: 1, score: 100, dies: 'squish', move: spider },
+  trooper: { hp: 4, tall: 1.4, score: 150, dies: 'helmetPop', move: trooper },
+  crater: { hp: 99, tall: 0.3, score: 0, dies: 'poof', move: crater },
   robot: { hp: 3, tall: 1.4, score: 100, dies: 'boom', move: robot },
   trolley: { hp: 2, tall: 1.1, score: 150, dies: 'boom', move: trolley },
   drone: { hp: 2, tall: 0.6, score: 200, flies: true, dies: 'boom', move: drone },

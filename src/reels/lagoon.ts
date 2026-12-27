@@ -9,7 +9,7 @@ const legend: Legend = {
   h: { h: 2, kind: 'motel' }, d: { h: 2, kind: 'boards' }, e: { h: 1, kind: 'boards' }, l: { h: 0, kind: 'lawn' }, r: { h: 0.05, kind: 'raft', float: 0.15 }, u: { h: 2, kind: 'bank' }, B: { h: -1, kind: 'boat', float: 1.3 }, k: { h: 1, kind: 'cabin', float: 3.3 }, p: { h: 0, kind: 'boards' }, m: { h: -1, kind: 'bed' },
 };
 const palm = (x: number, z: number, y = 0, turn = 0): Prop => ({ kind: 'palm', x, y, z, turn }), reeds = (x: number, z: number, y = 0): Prop => ({ kind: 'reeds', x, y, z }), torch = (x: number, z: number, y = 0): Prop => ({ kind: 'torch', x, y, z }), chair = (x: number, z: number, y = 0, turn = 0): Prop => ({ kind: 'deckchair', x, y, z, turn });
-const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, storm: null, ooze: null, herd: null, hall: null, shop: null, legend };
+const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, storm: null, ooze: null, herd: null, hall: null, shop: null, moon: null, legend };
 
 const resort: SceneDef = {
   ...bare, name: 'Lagoon Nine', boss: null, water: { low: -2.6, high: -0.3, start: 'high', valves: [1, 2] },

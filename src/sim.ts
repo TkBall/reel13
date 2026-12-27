@@ -8,6 +8,7 @@ import { Ooze } from './ooze';
 import { Herd } from './herd';
 import { Hall } from './hall';
 import { Shop } from './shop';
+import { MOON, Moon } from './moon';
 import { HEROES, type HeroName } from './heroes';
 import { tuning } from './tuning';
 
@@ -22,11 +23,11 @@ export interface Hero extends Point {
   vx: number; vy: number; vz: number; fx: number; fz: number; cx: number; cz: number;   // cx,cz: speed carried from a belt
   grounded: boolean; hearts: number; down: boolean; safe: number; coyote: number; buffer: number; hover: number; hovering: boolean;
   cool: number; prev: Intent; sx: number; sy: number; sz: number; gun: number; bombs: number; lifted: boolean;
-  who: HeroName; /** Seconds left of a charge or roll, and its speed. */ dash: number; dashX: number; dashZ: number; /** Seconds until the trick is ready again. */ rest: number; /** One trick per jump. */ fresh: boolean; jab: number;
+  who: HeroName; /** Seconds left of a charge or roll, and its speed. */ dash: number; dashX: number; dashZ: number; /** Seconds until the trick is ready again. */ rest: number; /** One trick per jump. */ fresh: boolean; jab: number; /** Spat out by a crater: letting go of jump does not cut this one short. */ flung: boolean;
 }
 export interface Foe extends Point {
   kind: FoeKind; fx: number; fz: number; hp: number; timer: number; warn: number; flash: number; wander: number; vy: number; charging: boolean; asleep: boolean; air: boolean; /** Seconds left of seeing stars. */ dazed: number; /** Seconds left of being untouchable, thanks to a brain. */ guard: number; /** Where it lives. */ hx: number; hz: number; /** How fast a hop is carrying it along. */ leap: number; /** Seconds left as a statue. */ ice: number; /** How much of it there is. Only blobs come in sizes. */ size: number; /** Seconds left of having far too much electricity in it. */ charge: number; /** Floating: the height it will be dropped back to. */ drop: number | null;
-  /** What a hat is sitting on. */ on?: Foe;
+  /** Sliding, after being hit where nothing weighs much. */ sx: number; sz: number; /** What a hat is sitting on. */ on?: Foe;
   path?: { ax: number; az: number; bx: number; bz: number; floor: number }; to: 1 | 0;
 }
 export interface Shot extends Point { vx: number; vy: number; vz: number; life: number; enemy: boolean; power: number; size: number; kind: 'bolt' | 'fist' | 'slug' | 'spit' | 'thought' | 'disc' | 'rivet'; /** Walls it may still come back off. */ skips?: number; /** How many mirrors it has met. */ bounced?: number }
@@ -35,7 +36,7 @@ export interface Pickup extends Point { kind: 'gem' | 'snack' | 'bomb'; taken: b
 export interface Lever extends Point { id: number; on: boolean }
 export interface Flat extends Point { c: number; r: number; up: boolean }
 /** Something thrown in a high arc at a spot on the floor. k runs from 0 to 1. */
-export interface Lob { x: number; y: number; z: number; tx: number; ty: number; tz: number; k: number; time: number }
+export interface Lob { x: number; y: number; z: number; tx: number; ty: number; tz: number; k: number; time: number; /** Silk, not venom. */ web?: boolean }
 /** Every reel's boss answers the same questions, so the game never needs to know which one it is. */
 export interface Boss {
   readonly max: number; hp: number; phase: number; flash: number; dead: number;
@@ -61,7 +62,8 @@ export type EventName = 'jump' | 'land' | 'shoot' | 'robotShoot' | 'hit' | 'boom
   | 'barrierCrack' | 'barrierSmash' | 'snort' | 'stampede' | 'tankBonk' | 'raptorCall' | 'raptorPounce' | 'pteroWarn' | 'pteroDive' | 'reginaDown' | 'reginaWind' | 'reginaRoar' | 'reginaMark' | 'reginaLunge' | 'reginaSweep' | 'reginaRise' | 'reginaHit' | 'rock' | 'milkshake' | 'lava'
   | 'ping' | 'lampOn' | 'shutter' | 'mirrorTurn' | 'balloonPuff' | 'balloonBurst' | 'pop2' | 'waxAim' | 'waxGun' | 'waxMelt' | 'waxBack' | 'whinny'
   | 'grinMark' | 'grinSlam' | 'grinJuggle' | 'grinLaugh' | 'grinTurn' | 'grinCrack' | 'grinOpen' | 'grinHit' | 'grinRise' | 'grinHop' | 'rivet' | 'ricochet' | 'teaBreak' | 'crate' | 'returned'
-  | 'display' | 'grille' | 'dummyGo' | 'dummyStop' | 'hatOn' | 'hatFlap' | 'hatPop' | 'mummyWind' | 'mummyLash' | 'unwrap' | 'managerWrap' | 'managerSnag' | 'managerSpun' | 'managerRewrap' | 'managerWarn' | 'managerLash' | 'managerSale' | 'managerTag' | 'managerBell' | 'managerHit';
+  | 'display' | 'grille' | 'dummyGo' | 'dummyStop' | 'hatOn' | 'hatFlap' | 'hatPop' | 'mummyWind' | 'mummyLash' | 'unwrap' | 'managerWrap' | 'managerSnag' | 'managerSpun' | 'managerRewrap' | 'managerWarn' | 'managerLash' | 'managerSale' | 'managerTag' | 'managerBell' | 'managerHit'
+  | 'button' | 'airlock' | 'web' | 'spiderHiss' | 'spiderLeap' | 'spiderLand' | 'trooperAim' | 'trooperShoot' | 'helmetPop' | 'craterPucker' | 'craterSpit' | 'craterGrumble' | 'craterRock' | 'moonRock' | 'seleniaRaise' | 'seleniaJab' | 'seleniaSpin' | 'seleniaRing' | 'seleniaWeave' | 'seleniaCall' | 'seleniaSkirt' | 'seleniaHit' | 'seleniaRise';
 export interface GameEvent extends Point { name: EventName; n: number }
 
 export const STEP = 0.3;
@@ -78,7 +80,7 @@ export class Game {
   door = { open: 0, wanted: false, leaving: 0 };
   /** Lightning, drawn for a moment and then gone. */ arcs: { pts: Point[]; t: number }[] = [];
   /** Chip's stunt double. Everything that can aim aims at this. */ lure: (Point & { life: number; flash: number }) | null = null;
-  sand!: Sand; tide: Tide | null = null; storm: Storm | null = null; ooze: Ooze | null = null; herd: Herd | null = null; hall: Hall | null = null; shop: Shop | null = null; lobs: Lob[] = []; /** Levers whose rocks have gone. */ private blown = new Set<number>(); /** Seconds to the next gust, and to its tumbleweeds. */ wind = { next: 5, weeds: -1 };
+  sand!: Sand; tide: Tide | null = null; storm: Storm | null = null; ooze: Ooze | null = null; herd: Herd | null = null; hall: Hall | null = null; shop: Shop | null = null; moon: Moon | null = null; lobs: Lob[] = []; /** Levers whose rocks have gone. */ private blown = new Set<number>(); /** Seconds to the next gust, and to its tumbleweeds. */ wind = { next: 5, weeds: -1 };
   boss: Boss | null = null; events: GameEvent[] = []; take = 1; time = 0; won = false; score = 0;
 
   constructor(readonly level: Level, readonly cast: HeroName[], private guns: number[] = [1, 1]) { this.reset(); }
@@ -90,7 +92,7 @@ export class Game {
     this.foes = [];
     for (const f of level.foes) { const q = this.addFoe(f.kind, at(f), 1 + f.n * 0.4, f.n * 2); q.asleep = f.asleep; q.size = f.size; if (f.kind === 'blob') q.hp = f.size * 2; }
     for (const [i, p] of level.def.drones.entries()) this.addFoe('drone', { x: p.ax + 0.5, y: p.floor + DRONE_UP, z: p.az + 0.5 }, 1 + i * 0.4, i * 2).path = p;
-    this.tide = level.def.water && new Tide(level.def.water); this.storm = level.def.storm && new Storm(level.def.storm, level.heights); this.ooze = level.def.ooze && new Ooze(level.def.ooze, level); this.herd = level.def.herd && new Herd(level.def.herd); this.hall = level.def.hall && new Hall(level.def.hall); this.shop = level.def.shop && new Shop(level.def.shop); this.sand = new Sand(level, level.def.boss !== null); this.lobs = []; this.blown.clear(); this.wind = { next: 5, weeds: -1 };
+    this.tide = level.def.water && new Tide(level.def.water); this.storm = level.def.storm && new Storm(level.def.storm, level.heights); this.ooze = level.def.ooze && new Ooze(level.def.ooze, level); this.herd = level.def.herd && new Herd(level.def.herd); this.hall = level.def.hall && new Hall(level.def.hall); this.shop = level.def.shop && new Shop(level.def.shop); this.moon = level.def.moon && new Moon(level.def.moon, level.heights); this.sand = new Sand(level, level.def.boss !== null); this.lobs = []; this.blown.clear(); this.wind = { next: 5, weeds: -1 };
     this.crew = level.crew.map(c => ({ ...below(c), free: false }));
     const pick = (kind: Pickup['kind']) => (c: { c: number; r: number }) => ({ ...below(c), kind, taken: false });
     this.pickups = [...level.gems.map(pick('gem')), ...level.snacks.map(pick('snack')), ...level.bombs.map(pick('bomb'))];
@@ -104,13 +106,13 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   }
 
   addFoe(kind: FoeKind, p: Point, timer: number, wander: number): Foe {
-    const f: Foe = { x: p.x, y: p.y, z: p.z, kind, fx: 0, fz: 1, hp: FOES[kind].hp, timer, warn: 0, flash: 0, wander, vy: 0, charging: false, asleep: false, air: false, dazed: 0, guard: 0, charge: 0, ice: 0, size: 1, leap: 0, hx: p.x, hz: p.z, drop: null, to: 1 };
+    const f: Foe = { x: p.x, y: p.y, z: p.z, kind, fx: 0, fz: 1, hp: FOES[kind].hp, timer, warn: 0, flash: 0, wander, vy: 0, charging: false, asleep: false, air: false, dazed: 0, guard: 0, charge: 0, ice: 0, size: 1, leap: 0, sx: 0, sz: 0, hx: p.x, hz: p.z, drop: null, to: 1 };
     this.foes.push(f); return f;
   }
   private makeHero(i: number): Hero {
     const { start, heights } = this.level, x = start.c + 0.5 + i, z = start.r + 0.5, y = heights[start.r][start.c];
     return { x, y, z, vx: 0, vy: 0, vz: 0, cx: 0, cz: 0, fx: -0.7, fz: -0.7, grounded: true, hearts: MAX_HEARTS, down: false, safe: 0, coyote: 0, buffer: 0,
-      hover: tuning.hoverTime, hovering: false, cool: 0, prev: noIntent(), sx: x, sy: y, sz: z, gun: this.guns[i], bombs: 1, lifted: false, who: this.cast[i], dash: 0, dashX: 0, dashZ: 0, rest: 0, fresh: true, jab: 0 };
+      hover: tuning.hoverTime, hovering: false, cool: 0, prev: noIntent(), sx: x, sy: y, sz: z, gun: this.guns[i], bombs: 1, lifted: false, who: this.cast[i], dash: 0, dashX: 0, dashZ: 0, rest: 0, fresh: true, jab: 0, flung: false };
   }
   addPlayer(who: HeroName) {
     if (this.cast.length !== 1) throw new Error('Player 2 has already joined');
@@ -129,7 +131,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     const deck = this.boss?.floor(x, z, y); if (deck !== null && deck !== undefined) return deck;
     const c = Math.floor(x), r = Math.floor(z), ramp = this.rampAt(c, r);
     const d = this.level.door; if (d && this.inDoorway(c, r)) { const y = this.level.heights[d.r][d.c]; return this.door.open > 0.75 || this.door.leaving > 0 ? y : y + 3; }
-    const wired = this.storm?.surface(c, r); if (wired !== undefined) return wired; const goo = this.ooze?.surface(c, r); if (goo !== undefined) return goo; const smashed = this.herd?.surface(c, r); if (smashed !== undefined) return smashed; const shut = this.hall?.surface(c, r); if (shut !== undefined) return shut; const grille = this.shop?.surface(c, r); if (grille !== undefined) return grille;
+    const wired = this.storm?.surface(c, r); if (wired !== undefined) return wired; const goo = this.ooze?.surface(c, r); if (goo !== undefined) return goo; const smashed = this.herd?.surface(c, r); if (smashed !== undefined) return smashed; const shut = this.hall?.surface(c, r); if (shut !== undefined) return shut; const grille = this.shop?.surface(c, r); if (grille !== undefined) return grille; const lock = this.moon?.surface(c, r); if (lock !== undefined) return lock;
     if (ramp) { const d = ramp.def; return d.base + (d.top - d.base) * ramp.rise * (1 - (z - d.r) / d.len); }
     const lift = this.liftAt(c, r); if (lift) return lift.y;
     const flat = this.flats.find(f => f.up && f.c === c && f.r === r); if (flat) return flat.y + FLAT_H;
@@ -184,7 +186,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   step(dt: number, intents: Intent[]) {
     if (this.won) return;
     this.time += dt;
-    this.moveMachines(dt); this.moveDoor(dt); this.sand.step(this, dt); this.blow(dt); if (this.tide) { this.tide.step(dt); this.float(); } this.storm?.step(this, dt); this.ooze?.step(this, dt); this.hall?.step(dt); this.shop?.step(this, dt); this.moveLobs(dt);
+    this.moveMachines(dt); this.moveDoor(dt); this.sand.step(this, dt); this.blow(dt); if (this.tide) { this.tide.step(dt); this.float(); } this.storm?.step(this, dt); this.ooze?.step(this, dt); this.hall?.step(dt); this.shop?.step(this, dt); this.moon?.step(this, dt); this.moveLobs(dt);
     // Once you are through the door you keep walking into the dark
     this.heroes.forEach((h, i) => { if (h.down) return; if (this.through(h)) { h.safe = 1; this.moveHero(h, { ...noIntent(), mz: h.z > this.level.door!.r - 2.2 ? -0.75 : 0 }, dt); } else this.moveHero(h, intents[i], dt); });
     for (const f of this.foes) { f.flash -= dt; f.timer -= dt; f.guard -= dt; f.charge -= dt; f.ice -= dt; if (f.dazed > 0) this.daze(f, dt); else FOES[f.kind].move(this, f, dt); }
@@ -216,9 +218,9 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
       const f = this.addFoe('weed', { x: sx, y: this.surface(sx, sz, 9) + 3 + i, z: sz }, 12, i); f.fx = dx; f.fz = dz; } return; }
     this.wind.next -= dt; if (this.wind.next <= 0) { this.wind = { next: w.every, weeds: 1.3 }; this.emit('gust', this.standing()[0]); }
   }
-  lob(from: Point, to: Point, time: number) { this.lobs.push({ x: from.x, y: from.y, z: from.z, tx: to.x, ty: to.y, tz: to.z, k: 0, time }); this.emit('lob', from); }
+  lob(from: Point, to: Point, time: number, web = false) { this.lobs.push({ x: from.x, y: from.y, z: from.z, tx: to.x, ty: to.y, tz: to.z, k: 0, time, web }); this.emit('lob', from); }
   private moveLobs(dt: number) {
-    for (const l of this.lobs) { l.k += dt / l.time; if (l.k < 1) continue; this.emit(this.ooze ? 'milkshake' : this.herd ? 'rock' : 'acid', { x: l.tx, y: l.ty, z: l.tz }); this.ooze?.spill({ x: l.tx, y: l.ty, z: l.tz }, 0.8, 5); for (const h of this.standing()) if (Math.hypot(h.x - l.tx, h.z - l.tz) < 1.05 && Math.abs(h.y - l.ty) < 1) this.hurt(h, h.x - l.tx + 0.01, h.z - l.tz); }
+    for (const l of this.lobs) { l.k += dt / l.time; if (l.k < 1) continue; if (this.moon && l.web) { this.moon.spin(this, { x: l.tx, y: l.ty, z: l.tz }); continue; } this.emit(this.moon ? 'moonRock' : this.ooze ? 'milkshake' : this.herd ? 'rock' : 'acid', { x: l.tx, y: l.ty, z: l.tz }); this.ooze?.spill({ x: l.tx, y: l.ty, z: l.tz }, 0.8, 5); for (const h of this.standing()) if (Math.hypot(h.x - l.tx, h.z - l.tz) < 1.05 && Math.abs(h.y - l.ty) < 1) this.hurt(h, h.x - l.tx + 0.01, h.z - l.tz); }
     this.lobs = this.lobs.filter(l => l.k < 1);
   }
   private moveMachines(dt: number) {
@@ -246,8 +248,8 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   private moveHero(h: Hero, it: Intent, dt: number) {
     h.rest -= dt; h.dash -= dt; h.safe -= dt; h.cool -= dt; h.coyote -= dt; h.buffer -= dt;
     // Run
-    const icy = h.grounded && !!this.ooze?.icy(Math.floor(h.x), Math.floor(h.z)), k = Math.min(1, (icy ? 5 : h.grounded ? 14 : 8) * dt);
-    h.vx += (it.mx * tuning.runSpeed - h.vx) * k; h.vz += (it.mz * tuning.runSpeed - h.vz) * k;
+    const icy = h.grounded && !!this.ooze?.icy(Math.floor(h.x), Math.floor(h.z)), k = Math.min(1, (icy ? 5 : h.grounded ? 14 : this.moon ? MOON.steer : 8) * dt), webbed = h.grounded && !!this.moon?.stuck(h), run = tuning.runSpeed * (webbed ? 0.4 : 1), gravity = this.moon ? MOON.gravity : tuning.gravity;
+    h.vx += (it.mx * run - h.vx) * k; h.vz += (it.mz * run - h.vz) * k;
     const beam = this.beamAt(h), skill = HEROES[h.who];
     if (h.grounded || beam) h.fresh = true;
     if (skill.trick && it.trick && !h.prev.trick && h.rest <= 0 && h.fresh) { const l = Math.hypot(it.mx, it.mz), go = l > 0.2; h.fresh = false; skill.trick(this, h, go ? it.mx / l : h.fx, go ? it.mz / l : h.fz); }
@@ -268,12 +270,12 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     if (it.jump && !h.prev.jump) h.buffer = 0.12;
     if (h.grounded) h.coyote = 0.1;
     if (h.buffer > 0 && h.coyote > 0) {
-      h.vy = Math.sqrt(2 * tuning.gravity * tuning.jumpHeight); h.grounded = false; h.buffer = h.coyote = 0; this.emit('jump', h);
+      h.vy = Math.sqrt(2 * gravity * (this.moon ? MOON.jump * (webbed ? 0.4 : 1) : tuning.jumpHeight)); h.flung = false; h.grounded = false; h.buffer = h.coyote = 0; this.emit('jump', h);
     }
-    if (!it.jump && h.prev.jump && h.vy > 0) h.vy *= 0.5;   // let go early for a small hop
+    if (!it.jump && h.prev.jump && h.vy > 0 && !h.flung) h.vy *= 0.5;   // let go early for a small hop
     // Rocket pack
     h.hovering = !skill.trick && it.trick && !h.grounded && h.hover > 0;
-    if (h.dash > 0 && !h.grounded) h.vy = Math.max(h.vy - tuning.gravity * dt, 0); else if (h.hovering) { h.hover -= dt; h.vy = Math.max(h.vy - tuning.gravity * dt, 0); } else h.vy -= tuning.gravity * dt;
+    if (h.dash > 0 && !h.grounded) h.vy = Math.max(h.vy - gravity * dt, 0); else if (h.hovering) { h.hover -= dt; h.vy = Math.max(h.vy - gravity * dt, 0); } else h.vy -= gravity * dt;
     // Abducted: float up, bob at the top, and walk out whenever you like
     if (beam && !h.lifted) this.emit('beamUp', h);
     h.lifted = !!beam;
@@ -283,7 +285,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     // Aim, shoot, bomb, use
     const a = it.aim ?? (Math.hypot(it.mx, it.mz) > 0.2 ? { x: it.mx, z: it.mz } : null);
     if (a) { const l = Math.hypot(a.x, a.z); if (l > 0.01) { h.fx = a.x / l; h.fz = a.z / l; } }
-    if (it.fire && h.cool <= 0) { h.cool = 1 / skill.rate; skill.gun(this, h, this.aim(h, skill.help)); }
+    if (it.fire && h.cool <= 0) { h.cool = 1 / skill.rate; const at = this.aim(h, skill.help); skill.gun(this, h, at); if (this.moon) Moon.kick(h, at.dx, at.dz, skill.rate); }
     if (it.bomb && !h.prev.bomb && h.bombs > 0) { h.bombs--; skill.bomb(this, h); }
     if (it.use && !h.prev.use) this.use(h);
     h.prev = it;
@@ -342,7 +344,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   private aim(h: Hero, help: number) {
     let dx = h.fx, dz = h.fz, dy = 0, best = Math.cos(help * Math.PI / 180);
     const y = h.y + 0.55;
-    const marks: Point[] = [...this.foes.filter(f => !(f.kind === 'gill' && f.asleep) && f.kind !== 'dummy').map(f => ({ x: f.x, y: f.y + (FOES[f.kind].flies ? 0 : 0.55), z: f.z })), ...this.mics.filter(m => !m.cut), ...(this.ooze?.cans.filter(q => q.full === 1).map(q => ({ x: q.x, y: q.y + 0.7, z: q.z })) ?? []), ...this.hall?.mirrors.map(m => ({ x: m.x, y: 0.55, z: m.z })) ?? [], ...this.hall?.lamps.filter(l => !l.on).map(l => ({ x: l.x, y: 0.55, z: l.z })) ?? [], ...this.boss?.marks() ?? []];
+    const marks: Point[] = [...this.foes.filter(f => !(f.kind === 'gill' && f.asleep) && f.kind !== 'dummy' && f.kind !== 'crater').map(f => ({ x: f.x, y: f.y + (FOES[f.kind].flies ? 0 : 0.55), z: f.z })), ...this.mics.filter(m => !m.cut), ...(this.ooze?.cans.filter(q => q.full === 1).map(q => ({ x: q.x, y: q.y + 0.7, z: q.z })) ?? []), ...this.hall?.mirrors.map(m => ({ x: m.x, y: 0.55, z: m.z })) ?? [], ...this.hall?.lamps.filter(l => !l.on).map(l => ({ x: l.x, y: 0.55, z: l.z })) ?? [], ...this.boss?.marks() ?? []];
     for (const m of marks) {
       const x = m.x - h.x, z = m.z - h.z, d = Math.hypot(x, z);
       if (d > 9 || d < 0.4 || Math.abs(m.y - y) > 3.2) continue;
@@ -377,7 +379,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   }
   /** Knocks a monster back, along the floor it is standing on. */
   private shove(f: Foe, x: number, z: number, far: number) {
-    if (f.path) return; const l = Math.hypot(x, z), free = (nx: number, nz: number) => FOES[f.kind].flies ? !this.blocked(nx, nz, f.y - 0.6) : this.plain(nx, nz, f.y);
+    if (f.path || f.kind === 'crater') return; const l = Math.hypot(x, z), free = (nx: number, nz: number) => FOES[f.kind].flies ? !this.blocked(nx, nz, f.y - 0.6) : this.plain(nx, nz, f.y);
     for (let d = 0; d < far; d += 0.1) { const nx = f.x + x / l * 0.1, nz = f.z + z / l * 0.1; if (!free(nx, nz)) break; f.x = nx; f.z = nz; }
   }
   /** Seeing stars, or bobbing helplessly in the air until gravity remembers. */
@@ -399,7 +401,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
 
   // ---------- Monsters ----------
   damage(f: Foe, n: number) {
-    if (f.hp <= 0) return; if (f.kind === 'tank') { this.emit('clang', { x: f.x, y: f.y + 0.3, z: f.z }); const h = this.standing().sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0]; if (h && !f.charging && !f.air && f.warn <= 0) provoke(this, f, h); return; } if (f.kind === 'dummy') { const hat = this.foes.find(q => q.on === f && q.hp > 0); if (hat) this.damage(hat, n); else this.emit('clang', { x: f.x, y: f.y + 0.3, z: f.z }); return; } if (f.guard > 0) { this.emit('clang', { x: f.x, y: f.y + 0.3, z: f.z }); return; }
+    if (f.hp <= 0) return; if (f.kind === 'tank') { this.emit('clang', { x: f.x, y: f.y + 0.3, z: f.z }); const h = this.standing().sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0]; if (h && !f.charging && !f.air && f.warn <= 0) provoke(this, f, h); return; } if (f.kind === 'dummy') { const hat = this.foes.find(q => q.on === f && q.hp > 0); if (hat) this.damage(hat, n); else this.emit('clang', { x: f.x, y: f.y + 0.3, z: f.z }); return; } if (f.kind === 'crater') { f.timer = Math.max(f.timer, 5); f.warn = 0; f.charging = false; this.emit('craterGrumble', f); return; } if (f.guard > 0) { this.emit('clang', { x: f.x, y: f.y + 0.3, z: f.z }); return; }
     if (f.ice > 0) n *= 3;   // brittle
     if (f.kind === 'wax' && !f.asleep && f.hp <= n) { f.asleep = true; f.hp = 2; f.warn = 0; f.timer = 3.6; f.flash = 0.12; this.emit('waxMelt', { x: f.x, y: f.y + 0.4, z: f.z }); return; }   // down, but not out
     f.hp -= n; f.flash = 0.12;
@@ -449,7 +451,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
       if (s.bounced) for (const f of this.foes) if (f.hp > 0 && Math.hypot(s.x - f.x, s.z - f.z) < 0.55 && s.y > f.y - 0.6 && s.y < f.y + FOES[f.kind].tall) { this.damage(f, 2); return true; }   // it does not mind whose it was
       for (const h of this.standing()) if (Math.hypot(s.x - h.x, s.z - h.z) < 0.4 && s.y > h.y && s.y < h.y + 1.1) { this.hurt(h, s.vx, s.vz); return true; }
     } else {
-      for (const f of this.foes) if (f.hp > 0 && Math.hypot(s.x - f.x, s.z - f.z) < 0.55 + s.size && s.y > f.y - (FOES[f.kind].flies ? 0.6 : 0.1) && s.y < f.y + FOES[f.kind].tall) { if (FOES[f.kind].armoured?.(f, s)) this.emit('clang', { x: s.x, y: s.y - 0.4, z: s.z }); else { if (s.kind === 'fist') this.shove(f, s.vx, s.vz, 0.9); this.damage(f, s.power); } if (s.kind === 'slug' && s.power > 4) this.blast(s, 1.4, 2, false); return true; }
+      for (const f of this.foes) if (f.hp > 0 && Math.hypot(s.x - f.x, s.z - f.z) < 0.55 + s.size && s.y > f.y - (FOES[f.kind].flies ? 0.6 : 0.1) && s.y < f.y + FOES[f.kind].tall) { if (FOES[f.kind].armoured?.(f, s)) this.emit('clang', { x: s.x, y: s.y - 0.4, z: s.z }); else { if (s.kind === 'fist') this.shove(f, s.vx, s.vz, 0.9); if (this.moon) Moon.push(f, s); this.damage(f, s.power); } if (s.kind === 'slug' && s.power > 4) this.blast(s, 1.4, 2, false); return true; }
       for (const m of this.mics) if (!m.cut && Math.hypot(s.x - m.x, s.z - m.z) < 0.45 && Math.abs(s.y - m.y) < 0.6) { m.cut = true; this.score += 250; this.emit('mic', m); return true; }
       const can = this.ooze?.cans.find(q => Math.hypot(s.x - q.x, s.z - q.z) < 0.76 && s.y > q.y && s.y < q.y + 1.7); if (can) { this.ooze!.burst(this, can); return true; }
       if (this.hall?.light(this, s.x, s.y, s.z)) return true;

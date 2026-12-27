@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -p . && vite build",
     "preview": "vite preview --port 8123",
-    "test": "tsc -p . && tsx bot.ts && tsx bot2.ts && tsx bot3.ts && tsx bot4.ts && tsx bot5.ts && tsx bot6.ts && tsx bot7.ts && tsx bot8.ts && tsx bot9.ts && tsx skills.ts && tsx back.ts && tsx stuck.ts && tsx ride.ts && tsx ride2.ts",
+    "test": "tsc -p . && tsx bot.ts && tsx bot2.ts && tsx bot3.ts && tsx bot4.ts && tsx bot5.ts && tsx bot6.ts && tsx bot7.ts && tsx bot8.ts && tsx bot9.ts && tsx bot10.ts && tsx skills.ts && tsx back.ts && tsx stuck.ts && tsx ride.ts && tsx ride2.ts",
     "sculpt": "tsx sculpt/bake.mts",
     "press": "node press.mjs"
   },

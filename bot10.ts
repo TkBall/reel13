@@ -1,0 +1,54 @@
+// Plays every scene of Reel 10 with scripted moves, to prove it can be finished and the rules hold.
+import type { HeroName } from './src/heroes';
+import { Game, noIntent, type Intent } from './src/sim'; import { levels } from './src/reels/moon'; import { Selenia } from './src/bosses/selenia'; import { MOON } from './src/moon';
+const WHO = (process.env.HERO ?? 'jet') as HeroName; const DT = 1 / 60, L = levels(); let bad = 0; const ok = (c: boolean, m: string) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) bad++; };
+let g: Game; const h = () => g.heroes[0], pos = () => `(${h().x.toFixed(1)},${h().y.toFixed(1)},${h().z.toFixed(1)})`, seen = new Set<string>();
+const step = (o: Partial<Intent> = {}) => { g.step(DT, [{ ...noIntent(), ...o }]); for (const e of g.events) seen.add(e.name); g.events.length = 0; };
+const wait = (n: number, o: Partial<Intent> = {}) => { for (let i = 0; i < n && !g.won; i++) step(o); };
+/** Seconds until these boots touch a floor at this height. */
+const left = (floor: number) => { const a = MOON.gravity / 2, d = h().vy ** 2 + 4 * a * (h().y - floor); return d < 0 ? 0 : (h().vy + Math.sqrt(d)) / (2 * a); };
+/** Goes to a cell in a straight line, jumping whatever is in the way. With kick, shoots backwards in mid-air to get there. No tricks. */
+const go = (c: number, r: number, kick = false, max = 700) => { const x = c + .5, z = r + .5, floor = g.surface(x, z, 9); let t = 0, falls = 0; step();
+  while (!(Math.hypot(h().x - x, h().z - z) < .3 && h().grounded && Math.abs(h().y - floor) < .3) && t++ < max && !g.won) { const me = h(), dx = x - me.x, dz = z - me.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l; me.hearts = 5; if (seen.delete('fall')) falls++;
+    if (me.grounded) { const ahead = g.surface(me.x + ux * .4, me.z + uz * .4, me.y), j = ahead < me.y - .6 || ahead > me.y + .3 && ahead < me.y + 2.8; step({ mx: ux * Math.min(1, l * 3), mz: uz * Math.min(1, l * 3), jump: j && Math.hypot(me.vx, me.vz) > 1.5 || j && ahead > me.y }); }
+    else { const s = left(floor), v = Math.min(1, l / Math.max(.05, s) / (me.flung ? 3 : 5.5)), short = l - .3 > 5.4 * s; step({ mx: ux * v, mz: uz * v, jump: true, fire: kick && short, aim: kick ? { x: -ux, z: -uz } : null }); } } return falls ? false : t < max; };
+const path = (name: string, pts: ([number, number, boolean?] | 'use')[]) => { for (const p of pts) { if (p === 'use') { wait(2); wait(2, { use: true }); wait(1); } else if (!go(...p)) { ok(false, `${name}: stuck at ${pos()} heading ${p}`); return false; } } return true; };
+/** Stands in a crater until it objects, then steers for somewhere high up. */
+const spat = (c: number, r: number, tc: number, tr: number) => { go(c, r); for (let i = 0; i < 90 && h().vy < 5; i++) step(); return go(tc, tr); };
+const leave = () => { const d = g.level.door!; go(d.c, d.r + 1); wait(40); for (let i = 0; i < 200 && !g.won; i++) step({ mz: -1, mx: Math.sign(d.c + 1 - h().x) * Math.min(1, Math.abs(d.c + 1 - h().x)) }); };
+const calm = (i: number) => { g = new Game(L[i], [WHO]); g.foes = g.foes.filter(f => f.kind === 'crater'); for (const f of g.foes) f.asleep = true; seen.clear(); }, crew = () => `${g.crew.filter(c => c.free).length}/${g.crew.length}`, open = (i: number) => g.moon!.gates[i].k === 1, put = (x: number, z: number, y = 0) => { Object.assign(h(), { x, y, z, vx: 0, vy: 0, vz: 0, sx: x, sy: y, sz: z, grounded: true }); };
+// What the Moon does to you
+{ calm(0); put(3.5, 12.5); let top = 0, air = 0; step({ jump: true }); while (!h().grounded) { step({ jump: true }); top = Math.max(top, h().y); air++; } ok(top > 2.4 && top < 2.8 && air > 70, `a jump goes ${top.toFixed(2)} up and lasts ${(air * DT).toFixed(2)} s`); }
+{ calm(0); put(12.5, 11.5); ok(!go(24, 11), 'the wide gap is too wide for a jump'); calm(0); put(12.5, 11.5); ok(go(24, 11, true), `but not for a jump and a few shots backwards ${pos()}`); ok(go(12, 11, true), 'and the same coming home'); }
+{ calm(0); put(3.5, 12.5); h().fx = 1; h().fz = 0; const x = h().x; for (let i = 0; i < 60; i++) step({ fire: true, aim: { x: 1, z: 0 } }); ok(h().x < x - .3 && h().x > x - 2.5, `standing and shooting slides you ${(x - h().x).toFixed(1)} tiles a second`); }
+{ calm(0); put(1.7, 11.5); ok(g.surface(1.7, 3, 0) > 2.9, 'the plateau is higher than a jump'); }
+// Every scene
+calm(0); ok(spat(3, 9, 3, 4), `c1 spat up on to the plateau ${pos()}`); ok(path('c1', [[4, 3], 'use', [2, 2]]) && !open(0), 'c1 one button is not enough'); ok(path('c1', [[5, 2], [12, 2], [13, 3], 'use']), 'c1 second island'); wait(60); ok(open(0), 'c1 airlock'); path('c1', [[12, 4], [12, 10], [12, 11], [24, 11, true], [26, 9], 'use', [24, 7], [24, 3]]); leave(); ok(g.won && crew() === '3/3', `c1 door, crew ${crew()} ${pos()}`);
+calm(1); path('c2', [[3, 9], [2, 8], 'use', [5, 11], [13, 11], [20, 12]]); wait(60); ok(open(0) && !open(1), 'c2 first airlock'); path('c2', [[20, 13], 'use', [14, 11], [5, 11], [3, 8], [3, 5], [1, 4], [1, 3], 'use']); ok(spat(4, 4, 2, 2), `c2 up on to the gantry ${pos()}`); wait(60); ok(open(1), 'c2 second airlock'); path('c2', [[4, 5], [4, 8], [5, 10], [13, 10], [18, 7], [18, 3], [20, 2], 'use']); leave(); ok(g.won && crew() === '4/4', `c2 door, crew ${crew()} ${pos()}`);
+calm(2); path('c3', [[4, 12], [7, 9]]); ok(spat(8, 5, 4, 4), `c3 up on to the plateau ${pos()}`); path('c3', [[4, 2], 'use', [2, 2], [5, 4], [8, 7], [9, 9], [9, 14], [9, 15], [10, 15], 'use', [9, 14], [10, 10], [11, 8], [23, 8, true], [25, 12], 'use', [26, 13]]); wait(60); ok(open(0), 'c3 airlock'); path('c3', [[24, 7], [24, 3]]); leave(); ok(g.won && crew() === '3/3', `c3 door, crew ${crew()} ${pos()}`);
+ok(L.reduce((n, l) => n + l.crew.length, 0) === 10, 'ten crew in the reel');
+// Monsters
+const alone = (kind: 'spider' | 'trooper' | 'crater', x: number, z: number, hx: number, hz: number) => { g = new Game(L[1], [WHO]); g.foes = []; const f = g.addFoe(kind, { x, y: 0, z }, .3, 0); put(hx, hz); seen.clear(); return f; };
+{ alone('spider', 20.5, 12.5, 14.5, 12.5); for (let i = 0; i < 400 && h().hearts === 5; i++) step(); ok(h().hearts === 4 && seen.has('spiderHiss') && seen.has('spiderLeap'), 'a spider that is ignored lands on you'); wait(60); ok(g.moon!.webs.length > 0, 'and leaves a web'); }
+{ const f = alone('spider', 20.5, 12.5, 14.5, 12.5); let t = 0; while (!f.air && t++ < 200) step(); for (let i = 0; i < 75; i++) step({ mz: -1 }); ok(h().hearts === 5, 'unless you walk out from under it'); }
+{ alone('crater', 20.5, 8.5, 14.5, 12.5); g.foes = []; g.moon!.spin(g, { x: 14.5, y: 0, z: 12.5 }); const x = h().x; for (let i = 0; i < 20; i++) step({ mx: 1 }); ok(h().x - x < .85, 'webs slow you down'); put(14.5, 12.5); let top = 0; step({ jump: true }); for (let i = 0; i < 60; i++) { step({ jump: true }); top = Math.max(top, h().y); } ok(top < 1.3, 'and hold on to your boots'); }
+{ const f = alone('trooper', 20.5, 12.5, 14.5, 12.5); const from = f.x; for (let i = 0; i < 400 && !seen.has('trooperShoot'); i++) step(); const at = f.x; wait(50); ok(seen.has('trooperAim') && f.x > at + .8, `a trooper’s gun sends him backwards (${(f.x - at).toFixed(1)} tiles, from ${from})`); }
+{ const f = alone('trooper', 13, 11.5, 17, 11.5); f.timer = 9; for (let i = 0; i < 300 && g.foes.includes(f); i++) { h().hearts = 5; step({ fire: f.y > -.1, aim: { x: f.x - h().x, z: f.z - h().z }, mx: WHO === 'rosa' && h().x - f.x > 1.8 ? -1 : 0 }); } ok(seen.has('plunge') || WHO === 'chip' || WHO === 'arjun', `one by a ledge ${seen.has('plunge') ? 'goes over it' : 'pops'}`); }
+{ alone('crater', 20.5, 10.5, 14.5, 10.5); for (let i = 0; i < 400 && h().hearts === 5; i++) step(); ok(h().hearts === 4 && seen.has('craterRock'), 'a crater throws rocks at people who stand about'); }
+{ const f = alone('crater', 17.5, 10.5, 14.5, 10.5); g.blast({ x: 17.5, y: 0, z: 10.5 }, 1, 4, false); ok(g.foes.includes(f) && f.timer >= 5, 'a bomb only makes it sulk'); }
+// Selenia: stay in the air, stay facing her, and mind the edge
+{ g = new Game(L[3], [WHO]); let t = 0, knocks = 0, falls = 0, last = 5; const moods = new Set<string>(), phases = new Set<number>();
+  while (!g.won && t++ < 60 * 400) { const b = g.boss as Selenia, me = h(); if (me.hearts < last) knocks++; if (seen.delete('fall')) falls++; last = me.hearts = 5; moods.add(b.mode); phases.add(b.phase); const it: Partial<Intent> = {}; const bx = b.x - me.x, bz = b.z - me.z, bd = Math.hypot(bx, bz) || 1, far = WHO === 'rosa' ? 2.5 : 4;
+    const run = (x: number, z: number) => { const l = Math.hypot(x - me.x, z - me.z) || 1, k = Math.min(1, l); it.mx = (x - me.x) / l * k; it.mz = (z - me.z) / l * k; };
+    const jab = b.jabs.find(q => Math.hypot(q.x - me.x, q.z - me.z) < 1.5 && q.t < .8), pest = g.foes.find(f => f.kind === 'spider' && !f.air && Math.hypot(f.x - me.x, f.z - me.z) < 5), dive = g.foes.find(f => f.kind === 'spider' && f.air && Math.hypot(f.x - me.x, f.z - me.z) < 3), ring = b.rings.some(q => { const d = Math.hypot(me.x - q.x, me.z - q.z) - q.r; return d > 0 && d < 2; });
+    let gx = me.x + bx / bd * (bd - far), gz = me.z + bz / bd * (bd - far); if (jab && me.grounded) { gx = me.x + (me.x - jab.x + .01) * 3; gz = me.z + (me.z - jab.z) * 3; } else if (dive && me.grounded) { gx = me.x + (dive.z - me.z > 0 ? -2 : 2); gz = me.z + 2; }
+    if (WHO === 'rosa' && pest && me.grounded) { gx = pest.x; gz = pest.z; }
+    if (me.x < 2 || me.x > 15 || me.z < 2 || me.z > 11) { gx = 8.5; gz = 6.5; } run(Math.max(1.6, Math.min(15.4, gx)), Math.max(1.6, Math.min(11.4, gz)));
+    if (pest && me.grounded) { it.fire = true; it.aim = { x: pest.x - me.x, z: pest.z - me.z }; } else { it.aim = { x: bx, z: bz }; it.fire = me.y > 1.15 && bd < (WHO === 'rosa' ? 3.6 : 8.5); }
+    it.jump = !me.grounded ? me.vy > 0 : !g.moon!.stuck(me) && (ring || bd < 7 && !jab && !pest && t % 4 === 0); if (me.y > 1.6 && me.bombs && bd < 2.5) it.bomb = true;
+    step(it); }
+  ok(g.won, `Selenia beaten in ${(t / 60).toFixed(0)}s, ${knocks} knocks, ${falls} of them falls, phases ${[...phases]}, moods ${[...moods]}, hp ${(g.boss as Selenia).hp}`); }
+{ g = new Game(L[3], [WHO]); let t = 0; while (g.take === 1 && t++ < 60 * 200) step(); ok(g.take === 2, `she beats an idle player in ${(t / 60).toFixed(0)}s`); }
+{ g = new Game(L[3], [WHO]); let low = 0; for (let i = 0; i < 60 * 12; i++) { const b = g.boss as Selenia; h().hearts = 5; g.foes = g.foes.filter(f => f.kind !== 'spider'); step({ fire: true, aim: { x: b.x - h().x, z: b.z - h().z }, mx: (b.x - h().x) * .3, mz: (b.z - h().z) * .3 }); low = b.max - b.hp; } ok(low === 0 && seen.has('seleniaSkirt'), 'nothing fired from the floor gets through her skirts'); }
+{ g = new Game(L[3], [WHO]); step(); go(3, 3); let top = 0; for (let i = 0; i < 150; i++) { h().hearts = 5; step(); top = Math.max(top, h().y); } ok(top > 3.8, `her craters work as well (${top.toFixed(1)} up)`); }
+process.exitCode = bad ? 1 : 0;

@@ -4,7 +4,7 @@ import { Grin, RING } from '../bosses/grin';
 // GROUND: f boards, s sawdust, W canvas at the back, w booth wall, r railings (just as tall, but you can see a bounced shot through them), G a shutter, "." empty: shots cross it, people do not.
 // THINGS: S start, D door, b balloon ghoul, q wax gangster, h carousel beast (the middle of its circle), C crew, G gem, H popcorn, B bomb, K mic. Mirrors and stars are listed with each scene.
 const legend: Legend = { '.': { h: -Infinity, kind: 'nothing' }, f: { h: 0, kind: 'boards' }, s: { h: 0, kind: 'sawdust' }, W: { h: 5, kind: 'canvas' }, w: { h: 2.9, kind: 'booth' }, r: { h: 2.9, kind: 'railing' }, G: { h: 2.9, kind: 'shutter' } };
-const P = (kind: string, x: number, z: number, turn = 0, color?: number): Prop => ({ kind, x, y: 0, z, turn, color }), bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, shop: null, levers: {}, legend, signs: [] };
+const P = (kind: string, x: number, z: number, turn = 0, color?: number): Prop => ({ kind, x, y: 0, z, turn, color }), bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, shop: null, moon: null, levers: {}, legend, signs: [] };
 const midway: SceneDef = {
   ...bare, name: 'The Midway', boss: null, hall: { mirrors: [{ c: 16, r: 12, slant: '/', fixed: true }, { c: 12, r: 4, slant: '/' }], lamps: [{ c: 16, r: 8, id: 1 }, { c: 17, r: 4, id: 2 }], gates: [{ c: 9, r: 6, w: 2, d: 1, id: 1 }, { c: 7, r: 3, w: 1, d: 2, id: 2 }] },
   ground: [
