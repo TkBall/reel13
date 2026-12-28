@@ -43,7 +43,7 @@ export function showComic(reel: Poster, label: string, done: () => void, last = 
     if (p?.caption) { const e = document.createElement('p'); e.className = 'cap'; e.textContent = own(p.caption, lead); f.append(e); } if (p?.speech) { const e = document.createElement('p'); e.className = 'say'; e.textContent = own(p.speech, lead); f.append(e); }
     return f;
   }));
-  const turn = () => { if (shown < art.length) { void sting(STINGS[shown]); grid.children[shown++].classList.add('in'); set('turn', shown === art.length ? last : 'Next panel'); } else finish(); };
+  const turn = () => { if (shown < art.length) { void sting(STINGS[shown]); grid.children[shown++].classList.add('in'); set('turn', shown === art.length ? last : 'Next panel'); } else finish(); }; (page.querySelector('.out') as HTMLElement).hidden = reel.panels.length > 0 && last !== 'Roll camera!';
   const finish = () => { page.hidden = true; done(); };
   $('turn').onclick = e => { e.stopPropagation(); turn(); }; grid.onclick = turn; $('skip').onclick = finish; turn();
 }
@@ -85,6 +85,9 @@ export function drawHud(game: Game, reel: Reel, crewSoFar: number, score: number
 const b = game.boss; $('boss').hidden = !b; if (b) { set('bossName', reel.boss); ($('bossBar') as HTMLElement).style.width = `${b.hp / b.max * 100}%`; $('boss').classList.toggle('open', b.open); set('bossTip', b.tip); }
 }
 
+/** Every screen has a door back to the title. Whatever was going on, stops. */
+export function setupDoors(leave: () => void) { for (const b of document.querySelectorAll<HTMLElement>('.out')) b.onclick = () => { ($('resume') as HTMLButtonElement).click(); leave(); }; }
+export function showTitle() { talk([]); casting.open = false; for (const id of ['talk', 'casting', 'comic', 'review', 'menu', 'waking', 'leader']) $(id).hidden = true; for (const id of ['shout', 'card']) $(id).className = ''; $('start').hidden = false; }
 /** The comfort switches, on top of whichever page asked for them. */
 function setupComfort() {
   $('switches').replaceChildren(...COMFORTS.map(({ key, name, note }) => { const l = document.createElement('label'), i = document.createElement('input'), w = document.createElement('span'); i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.id = `c-${key}`; i.checked = comfort[key]; i.onchange = () => { setComfort(key, i.checked); play('take'); }; w.innerHTML = `<b>${name}</b><small>${note}</small>`; l.append(w, i); return l; }));
