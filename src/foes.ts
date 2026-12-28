@@ -328,7 +328,7 @@ function balloon(g: Game, f: Foe, dt: number) {
 }
 /** A waxwork of somebody who had it coming. Fires in threes. Melts when beaten, and sets again unless you see to the puddle. asleep: a puddle. */
 function wax(g: Game, f: Foe, dt: number) {
-  if (f.asleep) { if (f.timer <= 0) { f.asleep = false; f.hp = 4; f.timer = 1; g.emit('waxBack', f); } return; } if (settle(g, f, dt)) return; const t = g.target(f, 9.5);
+  if (f.asleep) { if (f.timer <= 0) { f.asleep = false; f.hp = FOES.wax.hp; f.timer = 1; g.emit('waxBack', f); } return; } if (settle(g, f, dt)) return; const t = g.target(f, 9.5);
   if (f.warn > 0) { f.warn -= dt; if (t && f.warn > 0.45) face(f, t.hero, t.near); if (f.leap > 0 && f.warn < f.leap * 0.15) { f.leap--; g.shots.push({ x: f.x, y: f.y + 0.55, z: f.z, vx: f.fx * 6.5, vy: 0, vz: f.fz * 6.5, life: 1.6, enemy: true, power: 1, size: 0, kind: 'spit' }); g.emit('waxGun', f); } if (f.warn <= 0) f.timer = 2.4; return; }
   if (!t) return; face(f, t.hero, t.near); if (f.timer <= 0 && Math.abs(t.hero.y - f.y) < 0.8) { f.warn = 0.95; f.leap = 3; g.emit('waxAim', f); return; }
   const pull = Math.max(-1, Math.min(1, t.near - 4.5)) * 1.2 * dt, side = Math.sin(f.wander + g.time * 0.6) * 0.9 * dt; if (g.plain(f.x + f.fx * pull - f.fz * side, f.z, f.y)) f.x += f.fx * pull - f.fz * side; if (g.plain(f.x, f.z + f.fz * pull + f.fx * side, f.y)) f.z += f.fz * pull + f.fx * side; g.touch(f, 0.6);
@@ -469,16 +469,17 @@ function usher(g: Game, f: Foe, dt: number) {
   const pull = t ? Math.max(-2, Math.min(2.6, (t.near - 5) * 1.4)) : 1.2, side = t ? Math.sin(g.time * 0.8 + f.wander) * 1.8 : 0, x = (f.fx * pull - f.fz * side) * dt, z = (f.fz * pull + f.fx * side) * dt; if (!over(f.x + x, f.z)) f.x += x; if (!over(f.x, f.z + z)) f.z += z;
 }
 
+// hp climbs from reel to reel, because the guns do too: what takes three good shots in Reel 1 takes about ten by the end. gauge.ts measures it.
 export const FOES: Record<FoeKind, Nature> = {
-  usher: { hp: 5, tall: 0.9, score: 350, flies: true, dies: 'boom', move: usher },
-  tread: { hp: 2, tall: 0.8, score: 100, dies: 'boom', move: tread },
-  army: { hp: 3, tall: 0.6, score: 150, dies: 'scatter', move: army },
-  plane: { hp: 2, tall: 0.6, score: 200, flies: true, dies: 'planeDown', move: plane },
-  pod: { hp: 3, tall: 1.4, score: 150, dies: 'podBurst', move: pod },
-  hound: { hp: 2, tall: 1, score: 100, dies: 'houndDies', move: hound },
-  drift: { hp: 9, tall: 1.7, score: 250, dies: 'driftDies', move: drift },
-  spider: { hp: 2, tall: 1, score: 100, dies: 'squish', move: spider },
-  trooper: { hp: 4, tall: 1.4, score: 150, dies: 'helmetPop', move: trooper },
+  usher: { hp: 10, tall: 0.9, score: 350, flies: true, dies: 'boom', move: usher },
+  tread: { hp: 6, tall: 0.8, score: 100, dies: 'boom', move: tread },
+  army: { hp: 8, tall: 0.6, score: 150, dies: 'scatter', move: army },
+  plane: { hp: 5, tall: 0.6, score: 200, flies: true, dies: 'planeDown', move: plane },
+  pod: { hp: 5, tall: 1.4, score: 150, dies: 'podBurst', move: pod },
+  hound: { hp: 5, tall: 1, score: 100, dies: 'houndDies', move: hound },
+  drift: { hp: 18, tall: 1.7, score: 250, dies: 'driftDies', move: drift },
+  spider: { hp: 6, tall: 1, score: 100, dies: 'squish', move: spider },
+  trooper: { hp: 9, tall: 1.4, score: 150, dies: 'helmetPop', move: trooper },
   crater: { hp: 99, tall: 0.3, score: 0, dies: 'poof', move: crater },
   robot: { hp: 3, tall: 1.4, score: 100, dies: 'boom', move: robot },
   trolley: { hp: 2, tall: 1.1, score: 150, dies: 'boom', move: trolley },
@@ -488,23 +489,23 @@ export const FOES: Record<FoeKind, Nature> = {
   ant: { hp: 3, tall: 1.1, score: 100, dies: 'squish', move: ant },
   scorpion: { hp: 5, tall: 1.4, score: 250, dies: 'squish', move: scorpion },
   weed: { hp: 1, tall: 1.2, score: 25, dies: 'poof', move: weed },
-  gill: { hp: 3, tall: 1.3, score: 150, dies: 'splat', move: gill },
+  gill: { hp: 5, tall: 1.3, score: 150, dies: 'splat', move: gill },
   lily: { hp: 4, tall: 1.2, score: 200, dies: 'squish', move: lily, armoured: f => !f.charging && f.warn <= 0 },
   leech: { hp: 1, tall: 0.8, score: 50, dies: 'pop', move: leech },
-  stitch: { hp: 6, tall: 1.5, score: 200, dies: 'unstitch', move: stitch },
-  bat: { hp: 1, tall: 0.6, score: 100, flies: true, dies: 'splat', move: bat },
-  brain: { hp: 3, tall: 1.2, score: 250, dies: 'shatter', move: brain },
+  stitch: { hp: 9, tall: 1.5, score: 200, dies: 'unstitch', move: stitch },
+  bat: { hp: 2, tall: 0.6, score: 100, flies: true, dies: 'splat', move: bat },
+  brain: { hp: 5, tall: 1.2, score: 250, dies: 'shatter', move: brain },
   blob: { hp: 6, tall: 1.2, score: 60, dies: 'blobSplit', move: blob },
-  greaser: { hp: 3, tall: 1.4, score: 200, dies: 'splat', move: greaser },
-  jukebox: { hp: 9, tall: 1.6, score: 350, dies: 'jukeDie', move: jukebox },
-  raptor: { hp: 3, tall: 1.2, score: 150, dies: 'splat', move: raptor },
-  ptero: { hp: 2, tall: 0.6, score: 200, flies: true, dies: 'splat', move: ptero },
+  greaser: { hp: 6, tall: 1.4, score: 200, dies: 'splat', move: greaser },
+  jukebox: { hp: 14, tall: 1.6, score: 350, dies: 'jukeDie', move: jukebox },
+  raptor: { hp: 7, tall: 1.2, score: 150, dies: 'splat', move: raptor },
+  ptero: { hp: 4, tall: 0.6, score: 200, flies: true, dies: 'splat', move: ptero },
   tank: { hp: 99, tall: 1.2, score: 0, dies: 'boom', move: tank },
   balloon: { hp: 1, tall: 0.7, score: 100, flies: true, dies: 'pop2', move: balloon },
-  wax: { hp: 4, tall: 1.4, score: 250, dies: 'waxMelt', move: wax },
-  horse: { hp: 4, tall: 1.3, score: 200, dies: 'boom', move: horse },
+  wax: { hp: 8, tall: 1.4, score: 250, dies: 'waxMelt', move: wax },
+  horse: { hp: 8, tall: 1.3, score: 200, dies: 'boom', move: horse },
   dummy: { hp: 99, tall: 1.6, score: 0, dies: 'clang', move: dummy },
-  mummy: { hp: 5, tall: 1.5, score: 250, dies: 'unwrap', move: mummy },
-  hat: { hp: 1, tall: 0.6, score: 150, flies: true, dies: 'hatPop', move: hat },
-  scout: { hp: 2, tall: 0.6, score: 150, flies: true, dies: 'boom', move: scout },
+  mummy: { hp: 10, tall: 1.5, score: 250, dies: 'unwrap', move: mummy },
+  hat: { hp: 3, tall: 0.6, score: 150, flies: true, dies: 'hatPop', move: hat },
+  scout: { hp: 3, tall: 0.6, score: 150, flies: true, dies: 'boom', move: scout },
 };

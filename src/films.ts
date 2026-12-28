@@ -1,14 +1,13 @@
 // The Emperor's projector. Whatever film is in it is what the room is, until somebody changes the reel.
 import { DIRS, type Dir, type FoeKind, type Level } from './level';
 import type { Foe, Game, Hero, Point } from './sim';
-import { FOES } from './foes';
 export type Film = 'factory' | 'ice' | 'moon' | 'city';
 export interface FilmDef { /** The reels on the machine, in the order they come round. The first is showing when you arrive. */ order: Film[]; /** Projectors. Working any of them changes the film. */ stands: { c: number; r: number }[]; /** The machine is broken, and also moves on by itself this often. */ jams: number | null }
 /** One kind of barrier each. shut: how high it stands the rest of the time. open: how high in its own film. */
 const OPENS: Record<string, { film: Film; open: number }> = { fountain: { film: 'ice', open: 0 }, block: { film: 'city', open: 0.9 }, ...Object.fromEntries((['^', 'v', '<', '>'] as Dir[]).map(d => ['shutter' + d, { film: 'factory' as Film, open: 0 }])) };
 /** The same tired extras, in whatever costume the film needs. */
 export const EXTRAS: Record<Film, FoeKind> = { factory: 'robot', ice: 'hound', moon: 'trooper', city: 'tread' };
-const PLAYERS = new Set(Object.values(EXTRAS));
+export const PLAYERS = new Set(Object.values(EXTRAS)), /** Whatever costume they are in, the extras are the same people, and have seen this picture before. */ TROUPER = 9;
 /** Three, two, one. */
 export const COUNT = 1.2, BELT = 2.2;
 export class Films {
@@ -37,7 +36,7 @@ export class Films {
     for (const f of [...g.foes]) { if (g.surface(f.x, f.z, f.y) > f.y + 1) { g.damage(f, 99); continue; } if (PLAYERS.has(f.kind)) this.recast(f); }
     for (const h of g.standing()) if (g.blocked(h.x, h.z, h.y)) this.eject(g, h);
   }
-  private recast(f: Foe) { const kind = EXTRAS[this.film], share = f.hp / FOES[f.kind].hp; if (kind === f.kind) return; Object.assign(f, { kind, hp: Math.max(1, Math.round(share * FOES[kind].hp)), warn: 0, charging: false, timer: 1.2 + Math.abs(Math.sin(f.wander)) * 0.8, dazed: 0, leap: 0, sx: 0, sz: 0, vy: 0, air: false }); }
+  private recast(f: Foe) { const kind = EXTRAS[this.film]; if (kind === f.kind) return; Object.assign(f, { kind, warn: 0, charging: false, timer: 1.2 + Math.abs(Math.sin(f.wander)) * 0.8, dazed: 0, leap: 0, sx: 0, sz: 0, vy: 0, air: false }); }
   /** Somebody was standing where a wall has just been. They are not now. */
   private eject(g: Game, h: Hero) { for (let d = 0.2; d < 4; d += 0.2) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d; if (g.groundAt(x, z, h.y) === -Infinity || g.blocked(x, z, h.y)) continue; Object.assign(h, { x, z, vx: 0, vz: 0 }); g.emit('ejected', h); return; } throw new Error('There is nowhere to put somebody the wall has closed on'); }
 }

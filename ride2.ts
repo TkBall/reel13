@@ -21,7 +21,7 @@ const bare = (put: (c: Chase) => void) => { const c = new Chase(['jet'], { ...ru
 { const c = bare(q => { q.things = [thing('^', 20), thing('~', 37)]; }); const n = run(c, 150); ok(n.includes('ramp') && c.hits === 0 && c.s > 37 + CHASM / 2, 'a ramp clears the chasm'); }
 { const c = bare(q => { q.v = 18; q.things = [thing('^', 20), thing('~', 37)]; }); run(c, 180); ok(c.hits === 0, 'even just after a knock'); }
 { const c = bare(q => { q.things = [thing('~', 37)]; }); run(c, 150, i => ({ jump: i === 43 })); ok(c.hits === 1, 'an ordinary jump does not'); }
-{ const c = bare(q => { q.things = [thing('~', 37)]; }); run(c, 150, i => ({ trick: i === 40 })); ok(c.hits === 0, 'but a well-timed boost does'); }
+{ const c = bare(q => { q.things = [thing('~', 37)]; }); run(c, 150, i => ({ trick: i === 32 })); ok(c.hits === 0, 'but a well-timed boost does'); }
 { const c = bare(q => { q.things = [thing('w', 30)]; }); run(c, 120); ok(c.hits === 0, 'low wires pass over a bike on the ground'); }
 { const c = bare(q => { q.things = [thing('w', 30)]; }); const n = run(c, 120, i => ({ jump: i === 48 })); ok(c.hits === 1 && n.includes('wires'), 'and catch one in the air'); }
 { const c = bare(q => { q.things = [thing('o', 40)]; }); const n = run(c, 90, () => ({ fire: true })); ok(c.hits === 0 && n.includes('pop2'), 'a balloon ghoul pops when shot'); }

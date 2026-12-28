@@ -34,10 +34,13 @@ const BLOCKS: Record<string, string[]> = {
   limbo: ['ccccccc', '.......', '.......', 'wwwwwww', '...t...', '.......'],
   trap: ['.......', 'cc.t.cc', '...t...', 'wwwwwww', '...t...', 'ccccccc'],
   balloons: ['.......', 'o.....o', '...t...', '...o...', '.t.....', '.o....t'],
-  bunch: ['.......', 'oooo.t.', '.....t.', '..t....', '.t.oooo', '.......'],
+  bunch: ['.......', 'ooooot.', '.......', '.tooooo', '.......', 'oo.t.oo'],
   horse: ['H......', '....t..', '.....t.', '...t...', '..t....', '.......'],
   horses: ['H.....H', '...t...', '.......', '.t...t.', '.......', '.......'],
-  narrow: ['F.....F', 'FF...FF', 'FF.T.FF', 'FF...FF', 'F.....F', '.......'],
+  narrow: ['FF..FFF', 'FF.TFFF', 'FFF..FF', 'FFFT.FF', 'FF..FFF', '.......'],
+  mob: ['oo...oo', '...t...', 'o.ooo.o', '.t...t.', 'ooo.o.o', '...t...'],
+  stampede: ['H..H..H', '...t...', 'cc...cc', '...t...', 'o..o..o', '.t.....'],
+  derby: ['H.....H', '..t....', 'r..r...', '....t..', '...r..r', '.......'],
   half: ['...t...', '[...t..', '[....t.', '...t...', '.......', '.......'],
   zigzag: ['.......', '[....t.', '[...t..', '...t...', '..t...]', '.t....]', '.......', '.......'],
   ledge: ['.......', '[...t..', '[..cc..', '[....t.', '...t...', '.......'],
@@ -58,10 +61,10 @@ const FLIGHT: { name: string; look: Act['look']; blocks: string[] }[] = [
   { name: 'The Last Drive-In', look: 'drivein', blocks: ['rest', 'cans', 'hop', 'rest', 'flats!', 'hole', 'rest', 'rest'] },
 ];
 const RUNAWAY: Plan = [
-  { name: 'The Fairground Road', look: 'fair', blocks: ['ease', 'balloons', 'wires', 'horse', 'leap', 'limbo', 'gift'] },
-  { name: 'The Ghost Train', look: 'ghost', blocks: ['narrow', 'trap', 'rest', 'slalom', 'horses', 'wires', 'bunch', 'bang'] },
-  { name: 'The Big Dipper', look: 'dipper', blocks: ['bigleap', 'horse!', 'planks', 'bunch!', 'leap', 'pinch', 'limbo', 'gift!'] },
-  { name: 'The End of the Pier', look: 'pier', blocks: ['rest', 'hop', 'rest', 'wires', 'hole', 'rest', 'leap', 'rest', 'rest'] },
+  { name: 'The Fairground Road', look: 'fair', blocks: ['ease', 'balloons', 'wires', 'horse', 'mob', 'leap', 'limbo', 'gift'] },
+  { name: 'The Ghost Train', look: 'ghost', blocks: ['narrow', 'trap', 'stampede', 'slalom', 'mob!', 'wires', 'derby', 'bunch', 'bang'] },
+  { name: 'The Big Dipper', look: 'dipper', blocks: ['bigleap', 'stampede!', 'planks', 'mob', 'leap', 'derby!', 'pinch', 'limbo', 'gift!'] },
+  { name: 'The End of the Pier', look: 'pier', blocks: ['rest', 'hop', 'balloons', 'wires', 'rest', 'hole', 'balloons!', 'leap', 'rest', 'hop', 'rest', 'rest'] },
 ];
 const CUT: Plan = [
   { name: 'The Launching Lot', look: 'launch', blocks: ['ease', 'half', 'cans', 'guard', 'zigzag', 'flats', 'hop', 'half!', 'gift', 'bigleap'] },
@@ -78,4 +81,4 @@ for (const a of plan) { const from = row * gap; for (const word of a.blocks) { c
   acts.push({ name: a.name, look: a.look, light: a.light, from, to: row * gap }); }
 return { acts, items, length: (row + 2) * gap, cruise, row: gap, boss, bossAt: acts[3].from + gap };
 }
-export const flight = lay(FLIGHT, 27, 'flagship'), runaway = lay(RUNAWAY, 29, 'wheel'), finalCut = lay(CUT, 46, 'shears', 21);
+export const flight = lay(FLIGHT, 30, 'flagship'), runaway = lay(RUNAWAY, 38, 'wheel', 19), finalCut = lay(CUT, 46, 'shears', 21);

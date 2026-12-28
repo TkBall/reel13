@@ -11,8 +11,8 @@ import { Shop } from './shop';
 import { MOON, Moon } from './moon';
 import { ICE, posing, Station } from './station';
 import { City } from './city';
-import { Films } from './films';
-import { HEROES, type HeroName } from './heroes';
+import { Films, PLAYERS, TROUPER } from './films';
+import { HEROES, wallop, type HeroName } from './heroes';
 import { tuning } from './tuning';
 
 export interface Intent {
@@ -112,7 +112,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   }
 
   addFoe(kind: FoeKind, p: Point, timer: number, wander: number): Foe {
-    const f: Foe = { x: p.x, y: p.y, z: p.z, kind, fx: 0, fz: 1, hp: FOES[kind].hp, timer, warn: 0, flash: 0, wander, vy: 0, charging: false, asleep: false, air: false, dazed: 0, guard: 0, charge: 0, ice: 0, size: 1, leap: 0, sx: 0, sz: 0, hx: p.x, hz: p.z, drop: null, to: 1 };
+    const f: Foe = { x: p.x, y: p.y, z: p.z, kind, fx: 0, fz: 1, hp: this.level.def.films && PLAYERS.has(kind) ? TROUPER : FOES[kind].hp, timer, warn: 0, flash: 0, wander, vy: 0, charging: false, asleep: false, air: false, dazed: 0, guard: 0, charge: 0, ice: 0, size: 1, leap: 0, sx: 0, sz: 0, hx: p.x, hz: p.z, drop: null, to: 1 };
     this.foes.push(f); return f;
   }
   private makeHero(i: number): Hero {
@@ -207,7 +207,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     // Once you are through the door you keep walking into the dark
     this.heroes.forEach((h, i) => { if (h.down) return; if (this.through(h)) { h.safe = 1; this.moveHero(h, { ...noIntent(), mz: h.z > this.level.door!.r - 2.2 ? -0.75 : 0 }, dt); } else this.moveHero(h, intents[i], dt); });
     for (const f of this.foes) { f.flash -= dt; f.timer -= dt; f.guard -= dt; f.charge -= dt; f.ice -= dt; if (f.dazed > 0) this.daze(f, dt); else FOES[f.kind].move(this, f, dt); }
-    if (this.lure) { this.lure.flash -= dt; this.lure.life -= dt; if (this.lure.life <= 0) { const p = this.lure; this.lure = null; this.emit('blast', { x: p.x, y: p.y + 0.4, z: p.z }); this.blast(p, 2.4, 4, false); } }
+    if (this.lure) { this.lure.flash -= dt; this.lure.life -= dt; if (this.lure.life <= 0) { const p = this.lure; this.lure = null; this.emit('blast', { x: p.x, y: p.y + 0.4, z: p.z }); wallop(this, p, 2.4, 6); this.blast(p, 2.4, 4, false); } }
     this.arcs = this.arcs.filter(a => (a.t -= dt) > 0);
     if (this.standing().length) this.boss?.step(this, dt);   // somebody else may have landed the last blow
     this.moveShots(dt);
@@ -406,7 +406,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     f.dazed -= dt; f.warn = 0; f.charging = false;
     if (f.drop === null) return;
     if (f.dazed > 0) { f.y += (f.drop + 1.5 + Math.sin(this.time * 3 + f.wander) * 0.15 - f.y) * Math.min(1, dt * 5); return; }
-    f.y = f.drop; f.drop = null; this.emit('plop', f); this.damage(f, 3);
+    f.y = f.drop; f.drop = null; this.emit('plop', f); this.damage(f, 8);
   }
 
   hurt(h: Hero, px: number, pz: number) {
@@ -469,7 +469,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     if (this.hall?.reflect(this, s)) return s.life <= 0;
     if (s.enemy) {
       const l = this.lure; if (l && Math.hypot(s.x - l.x, s.z - l.z) < 0.5 && s.y > l.y && s.y < l.y + 1.4) { l.flash = 0.12; this.emit('hit', s); return true; }
-      if (s.bounced) for (const f of this.foes) if (f.hp > 0 && Math.hypot(s.x - f.x, s.z - f.z) < 0.55 && s.y > f.y - 0.6 && s.y < f.y + FOES[f.kind].tall) { this.damage(f, 2); return true; }   // it does not mind whose it was
+      if (s.bounced) for (const f of this.foes) if (f.hp > 0 && Math.hypot(s.x - f.x, s.z - f.z) < 0.55 && s.y > f.y - 0.6 && s.y < f.y + FOES[f.kind].tall) { this.damage(f, 5); return true; }   // it does not mind whose it was
       for (const h of this.standing()) if (Math.hypot(s.x - h.x, s.z - h.z) < 0.4 && s.y > h.y && s.y < h.y + 1.1) { this.hurt(h, s.vx, s.vz); return true; }
     } else {
       for (const f of this.foes) if (f.hp > 0 && Math.hypot(s.x - f.x, s.z - f.z) < 0.55 + s.size && s.y > f.y - (FOES[f.kind].flies ? 0.6 : 0.1) && s.y < f.y + FOES[f.kind].tall) { if (FOES[f.kind].armoured?.(f, s)) this.emit('clang', { x: s.x, y: s.y - 0.4, z: s.z }); else { if (s.kind === 'fist') this.shove(f, s.vx, s.vz, 0.9); if (this.moon) Moon.push(f, s); this.damage(f, s.power); } if (s.kind === 'slug' && s.power > 4) this.blast(s, 1.4, 2, false); return true; }
