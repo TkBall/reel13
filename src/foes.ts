@@ -396,7 +396,40 @@ function crater(g: Game, f: Foe, dt: number) {
   if (!f.asleep && t && t.near > 2 && f.timer <= 0) { f.warn = 0.7; g.emit('craterRock', f); }
 }
 
+// ---------- Reel 11 ----------
+/** Out of its pod and out of patience. Shambles after you, and throws seeds over anything in between. asleep: still pretending. */
+function pod(g: Game, f: Foe, dt: number) {
+  if (f.asleep) { const t = g.target(f, 9); if (t) face(f, t.hero, t.near); return; } if (settle(g, f, dt)) return; const t = g.target(f, 10);
+  if (f.warn > 0) { f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; f.timer = 3; if (t) { const floor = g.groundAt(t.hero.x, t.hero.z, t.hero.y); if (floor > -Infinity) { g.lob({ x: f.x, y: f.y + 1.3, z: f.z }, { x: t.hero.x, y: floor, z: t.hero.z }, 1.05); g.emit('podThrow', f); } } } g.touch(f, 0.6); return; }
+  if (t) { face(f, t.hero, t.near); if (f.timer <= 0 && t.near > 2.6) { f.warn = 0.55; g.emit('podWarn', f); return; } } else { f.wander += dt * 0.6; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); }
+  const sway = Math.sin(g.time * 3 + f.wander) * 0.5, v = (t ? 2.05 : 0.7) * dt, x = (f.fx - f.fz * sway) * v, z = (f.fz + f.fx * sway) * v; if (g.plain(f.x + x, f.z, f.y)) f.x += x; if (g.plain(f.x, f.z + z, f.y)) f.z += z; g.touch(f, 0.6);
+}
+/** Howls, then runs at you flat out. On ice it cannot stop, and has never learned. */
+function hound(g: Game, f: Foe, dt: number) {
+  const ice = () => g.level.kinds[Math.floor(f.z)]?.[Math.floor(f.x)] === 'ice'; if (settle(g, f, dt)) { f.charging = false; f.x += f.fx * 3 * dt; f.z += f.fz * 3 * dt; return; } const t = g.target(f, 10);
+  if (f.charging) {
+    f.leap -= dt; const fast = f.leap > 0 ? 8.6 : Math.max(0, 8.6 + f.leap * 5.5), nx = f.x + f.fx * fast * dt, nz = f.z + f.fz * fast * dt; if (g.surface(nx + f.fx * 0.35, nz + f.fz * 0.35, f.y) > f.y + STEP) { f.charging = false; f.timer = 1.5; f.dazed = 0.9; g.emit('houndSkid', f); return; } f.x = nx; f.z = nz; g.touch(f, 0.7);
+    if (f.leap <= 0 && (!ice() || fast < 0.4)) { f.charging = false; f.timer = 1.1 + Math.abs(Math.sin(f.wander)) * 0.8; } return;
+  }
+  if (f.warn > 0) { f.warn -= dt; if (t && f.warn > 0.15) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; f.charging = true; f.leap = 0.5; g.emit('houndDash', f); } g.touch(f, 0.6); return; }
+  if (t) { face(f, t.hero, t.near); if (f.timer <= 0 && t.near < 6.5 && Math.abs(t.hero.y - f.y) < 1.2) { f.warn = 0.6; g.emit('howl', f); return; } } else { f.wander += dt; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); }
+  const way = Math.sin(f.wander * 3) > 0 ? 1 : -1, pull = t ? Math.max(-2, Math.min(2.2, (t.near - 4.4) * 1.5)) : 1, side = t ? 2 * way : 0; let x = (f.fx * pull - f.fz * side) * dt, z = (f.fz * pull + f.fx * side) * dt; for (const o of g.foes) if (o !== f && o.kind === 'hound') { const d = Math.hypot(f.x - o.x, f.z - o.z); if (d < 1.2 && d > 0) { x += (f.x - o.x) / d * 2 * dt; z += (f.z - o.z) / d * 2 * dt; } }
+  if (g.plain(f.x + x, f.z, f.y)) f.x += x; else f.wander += 1; if (g.plain(f.x, f.z + z, f.y)) f.z += z; g.touch(f, 0.6);
+}
+export const FLOP = 1.9;
+/** A snowdrift, until you walk past it. Then it gets up. air: flat on its face, and easy to hurt. */
+function drift(g: Game, f: Foe, dt: number) {
+  if (f.asleep) { if (g.target(f, 2.7)) { f.asleep = false; f.timer = 0.9; g.emit('driftUp', f); } return; }
+  if (f.air) { if (f.timer <= 0) { f.air = false; f.timer = 0.9; } return; } const t = g.target(f, 11);
+  if (f.warn > 0) { f.warn -= dt; if (t && f.warn > 0.35) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; f.air = true; f.timer = 1.7; const p = { x: f.x + f.fx * 1.3, y: f.y, z: f.z + f.fz * 1.3 }; g.emit('driftFlop', p); for (const h of g.standing()) if (Math.hypot(h.x - p.x, h.z - p.z) < FLOP && Math.abs(h.y - f.y) < 0.7) g.hurt(h, h.x - p.x + 0.01, h.z - p.z); } return; }
+  if (t) { face(f, t.hero, t.near); if (t.near < 2.5 && f.timer <= 0) { f.warn = 0.85; g.emit('driftWarn', f); return; } } else { f.wander += dt * 0.4; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); }
+  const v = (t ? 1.35 : 0.5) * dt; if (g.plain(f.x + f.fx * v, f.z, f.y)) f.x += f.fx * v; if (g.plain(f.x, f.z + f.fz * v, f.y)) f.z += f.fz * v; g.touch(f, 0.85);
+}
+
 export const FOES: Record<FoeKind, Nature> = {
+  pod: { hp: 3, tall: 1.4, score: 150, dies: 'podBurst', move: pod },
+  hound: { hp: 2, tall: 1, score: 100, dies: 'houndDies', move: hound },
+  drift: { hp: 9, tall: 1.7, score: 250, dies: 'driftDies', move: drift },
   spider: { hp: 2, tall: 1, score: 100, dies: 'squish', move: spider },
   trooper: { hp: 4, tall: 1.4, score: 150, dies: 'helmetPop', move: trooper },
   crater: { hp: 99, tall: 0.3, score: 0, dies: 'poof', move: crater },

@@ -5,7 +5,7 @@ import { FLOOR, Manager } from '../bosses/manager';
 // GROUND: c carpet, p parquet, W wall at the back, r brass trellis (tall, but you can see through it), G a grille, k a counter you can jump on.
 // THINGS: S start, D door, d shop dummy, m bandaged shopper, f haunted hat, C crew, G gem, H popcorn, B bomb, K mic. Display stands are listed with each scene.
 const legend: Legend = { c: { h: 0, kind: 'carpet' }, p: { h: 0, kind: 'parquet' }, W: { h: 5, kind: 'wall' }, r: { h: 2.9, kind: 'trellis' }, G: { h: 2.9, kind: 'grille' }, k: { h: 0.9, kind: 'counter' }, '.': { h: -Infinity, kind: 'nothing' } };
-const P = (kind: string, x: number, z: number, turn = 0, color?: number): Prop => ({ kind, x, y: 0, z, turn, color }), bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, moon: null, levers: {}, legend, signs: [] };
+const P = (kind: string, x: number, z: number, turn = 0, color?: number): Prop => ({ kind, x, y: 0, z, turn, color }), bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, moon: null, station: null, levers: {}, legend, signs: [] };
 const hats: SceneDef = {
   ...bare, name: 'Ladies’ Hats', boss: null, shop: { stands: [{ c: 9, r: 10, id: 1 }, { c: 12, r: 2, id: 2 }], gates: [{ c: 11, r: 5, w: 2, d: 1, id: 1 }, { c: 7, r: 2, w: 1, d: 2, id: 2 }] },
   ground: [

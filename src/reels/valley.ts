@@ -6,7 +6,7 @@ import { NEST, Regina } from '../bosses/regina';
 const legend: Legend = {
   '.': { h: -Infinity, kind: 'nothing' }, '~': { h: -Infinity, kind: 'pool' }, g: { h: 0, kind: 'grass' }, d: { h: 0, kind: 'dirt' }, W: { h: 5, kind: 'cliff' }, w: { h: 2.9, kind: 'rock' }, x: { h: 2.9, kind: 'barrier' }, e: { h: 1, kind: 'ledge' }, h: { h: 2, kind: 'high' },
 };
-const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, hall: null, shop: null, moon: null, levers: {}, legend, signs: [] };
+const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, hall: null, shop: null, moon: null, station: null, levers: {}, legend, signs: [] };
 const P = (kind: string, x: number, z: number, turn = 0, y = 0): Prop => ({ kind, x, y, z, turn });
 const path: SceneDef = {
   ...bare, name: 'The Jungle Path', boss: null, herd: { barriers: [{ c: 8, r: 5, w: 2, d: 1, to: 0, hits: 1 }, { c: 14, r: 8, w: 1, d: 2, to: 0, hits: 1 }] },

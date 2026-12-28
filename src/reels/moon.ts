@@ -5,7 +5,7 @@ import { FLOOR, Selenia } from '../bosses/selenia';
 // GROUND: m moon dust, p base plating, h a plateau you cannot jump on to, k a low rock, W painted mountains, H the hull of the base, f electric fence (nobody gets over it), G airlock in the fence.
 // THINGS: S start, D door, s moon spider, u bubble-helmet trooper, c angry crater, C crew, G gem, H popcorn, B bomb, K mic. Buttons are listed with each scene.
 const legend: Legend = { m: { h: 0, kind: 'dust' }, p: { h: 0, kind: 'plate' }, h: { h: 3.4, kind: 'plateau' }, k: { h: 1, kind: 'rock' }, W: { h: 9, kind: 'range' }, H: { h: 9, kind: 'hull' }, f: { h: 9, kind: 'fence' }, G: { h: 9, kind: 'airlock' }, '.': { h: -Infinity, kind: 'nothing' } };
-const P = (kind: string, x: number, z: number, turn = 0, color?: number): Prop => ({ kind, x, y: 0, z, turn, color }), bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, shop: null, levers: {}, legend, signs: [] };
+const P = (kind: string, x: number, z: number, turn = 0, color?: number): Prop => ({ kind, x, y: 0, z, turn, color }), bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, shop: null, station: null, levers: {}, legend, signs: [] };
 const sea: SceneDef = {
   ...bare, name: 'The Sea of Cardboard', boss: null, props: [P('flag', 1.7, 9.5), P('rocket', 26.9, 6.7), P('light', 13.4, 14.2, 2.6), { kind: 'dish', x: 6.3, y: 3.4, z: 5.2, turn: .6 }, P('strut', 14.3, 1.6)], moon: { buttons: [{ c: 2, r: 2, id: 1 }, { c: 12, r: 2, id: 1 }], gates: [{ c: 24, r: 5, w: 2, d: 1, id: 1 }], leaps: [{ c: 14, r: 11, w: 9 }] },
   ground: [

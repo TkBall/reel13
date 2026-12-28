@@ -8,7 +8,7 @@ const legend: Legend = {
   '.': { h: -Infinity, kind: 'nothing' }, f: { h: 0, kind: 'flags' }, c: { h: 0, kind: 'carpet' }, W: { h: 5, kind: 'great' }, w: { h: 2.4, kind: 'wall' }, o: { h: 2.4, kind: 'slit' }, G: { h: 2.4, kind: 'gate' }, k: { h: 2.1, kind: 'cage' },
   e: { h: 1, kind: 'step' }, b: { h: 2, kind: 'gallery' }, t: { h: 0, kind: 'tiles' }, r: { h: 0, kind: 'roof' },
 };
-const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, ooze: null, herd: null, hall: null, shop: null, moon: null, levers: {}, legend };
+const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, ooze: null, herd: null, hall: null, shop: null, moon: null, station: null, levers: {}, legend };
 const candle = (x: number, z: number, y = 0): Prop => ({ kind: 'candle', x, y, z }), bench = (x: number, z: number, turn = 0): Prop => ({ kind: 'bench', x, y: 0, z, turn }), gargoyle = (x: number, z: number, turn = 0, y = 0): Prop => ({ kind: 'gargoyle', x, y, z, turn });
 
 const hall: SceneDef = {
