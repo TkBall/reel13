@@ -1,6 +1,6 @@
 // How the player likes the picture shown. Remembered on this device.
-import { shared } from './ink';
-const KEY = 'reel13-comfort', memory = (() => { try { return localStorage; } catch { return null; } })(), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+import { shared } from './ink'; import { memory } from './memory';
+const KEY = 'reel13-comfort', still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export type Comfort = 'shake' | 'flashes' | 'aim' | 'slow' | 'words';
 /** What each switch says about itself, in the order they appear. */
 export const COMFORTS: { key: Comfort; name: string; note: string }[] = [

@@ -50,7 +50,7 @@ Opening `index.html` by double-clicking won't work, because the game loads its c
 | `npm run sculpt` | Remakes the characters from their sculpting code |
 | `npm run press` | Reprints the comic pages. Needs Google Chrome at `/usr/bin/google-chrome`, and `npm run sculpt` first |
 
-`node press.mjs share && node badge.mjs` remakes the picture shown when the link is shared, and the icons. `gauge.ts` sends the same ordinary player through every room and counts the knocks, and `human.ts` does it for the chases: run both before and after changing how hard anything is. `comfort.mjs` checks that each comfort setting does what it says. `fresh.mjs` opens every reel and chase as a first-time visitor, to catch anything a reel forgets to download. `flow.mjs`, `shot.mjs`, `hear.mjs`, `look.mjs` and the `act*.mjs` files drive a real Chrome to check screens and take pictures. Most of them need `npm run build`, then `npm run preview` running in another window.
+`node press.mjs share && node badge.mjs` remakes the picture shown when the link is shared, and the icons. `gauge.ts` sends the same ordinary player through every room and counts the knocks, and `human.ts` does it for the chases: run both before and after changing how hard anything is. `comfort.mjs` checks that each comfort setting does what it says. `wall.mjs` wins a poster and checks it stays on the wall. `fresh.mjs` opens every reel and chase as a first-time visitor, to catch anything a reel forgets to download. `flow.mjs`, `shot.mjs`, `hear.mjs`, `look.mjs` and the `act*.mjs` files drive a real Chrome to check screens and take pictures. Most of them need `npm run build`, then `npm run preview` running in another window.
 
 ## Where things are
 

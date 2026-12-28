@@ -9,6 +9,8 @@ import { isTouch, padConnected } from './input';
 import type { Ridden } from './chase';
 import { serials, type Serial } from './chase';
 import type { Chase } from './chase/rules';
+import { memory } from './memory';
+import { award, starOf } from './wall';
 import { COMFORTS, comfort, setComfort } from './comfort';
 import { hush, play, setVolume, sting, volume, type Sting } from './sound';
 
@@ -100,12 +102,25 @@ export function setupMenus(onPause: (p: boolean) => void, onScene: (reel: number
 
 const rideButton = (serial: Serial, go: () => void) => { const t = document.createElement('b'), b = document.createElement('button'); t.textContent = 'Rocket bike'; b.textContent = serial.title.join(' '); b.onclick = go; return [t, b]; };
 interface Edition { stars: number; head: string; body: string; art: string; alt: string; rows: [string, string][]; note: string; /** The poster on offer, if it has been earned. */ poster: Poster | null; label: string; again: () => void; next: { text: string; go: () => void } | null }
+/** One poster, printed with its star and its title. */
+function printPoster(r: Poster, star: HeroName) { const f = document.createElement('figure'), i = picture(starring(r.splash.tall, star), fill(r.splash.alt, star)); i.loading = 'lazy'; f.className = 'p0 in'; f.append(i); f.insertAdjacentHTML('beforeend', poster(r)); return f; }
+/** Right up close. A click anywhere puts it back. */
+function admire(r: Poster, star: HeroName) { const v = $('posterView'), from = document.activeElement as HTMLElement; v.replaceChildren(printPoster(r, star)); v.hidden = false; v.focus(); v.onclick = () => { v.hidden = true; from.focus(); }; }
+/** The front of the cinema: every poster in the order of the picture, won or not. */
+function drawWall(reels: Reel[]) {
+  const all = reels.flatMap((r, i) => [{ r: r as Poster, label: `Reel ${i + 1}`, how: 'Free all ten crew' }, ...serials.filter(q => q.after === i).map(q => ({ r: q as Poster, label: `Rocket bike, ${q.chapter}`, how: q.note.lost.replace(' to win the poster.', '') }))]), got = all.filter(q => starOf(q.r.splash.tall)).length, last = reels[reels.length - 1].ending!, full = got === all.length;
+  set('wallCount', full ? 'All sixteen. Nobody has ever done that. Nobody was asked to.' : `${got} of ${all.length} won`);
+  $('frames').replaceChildren(...all.map(({ r, label, how }) => { const b = document.createElement('button'), star = starOf(r.splash.tall); b.className = star ? 'won' : 'bare'; if (star) { b.append(printPoster(r, star)); b.setAttribute('aria-label', `${label}: ${r.title.join(' ')} Starring ${BIOS[star].name}. Look closer`); b.onclick = () => admire(r, star); } else { b.disabled = true; b.innerHTML = `<small>${label}</small><b>${r.title.join(' ')}</b><span>${how}</span>`; } return b; }));
+  const prize = $('prize'); prize.className = full ? 'won' : 'bare'; prize.replaceChildren(); if (full) { const i = picture(starring(last.splash.wide, lead), fill(last.splash.alt, lead)); prize.append(i); } else prize.textContent = 'Win all sixteen and something very large goes here.';
+}
+/** How many are up, on the button that leads to them. */
+export function setupWall(reels: Reel[]) { $('toWall').onclick = () => { drawWall(reels); $('wall').hidden = false; $('wall').scrollTop = 0; $('wallDone').focus(); }; $('wallDone').onclick = () => { $('wall').hidden = true; $('toWall').focus(); }; }
 /** Tomorrow's paper. */
 function print(e: Edition) {
   set('head', e.head); set('body', e.body); set('stars', '★'.repeat(e.stars) + '☆'.repeat(5 - e.stars));
   $('rows').replaceChildren(...e.rows.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
   $('photo').replaceChildren(picture(starring(e.art, lead), fill(e.alt, lead))); $('posterNote').textContent = e.note; $('poster').hidden = !e.poster;
-  $('poster').onclick = () => { const r = e.poster!, f = document.createElement('figure'); f.className = 'p0 in'; f.append(picture(starring(r.splash.tall, lead), `The ${e.label} poster`)); f.insertAdjacentHTML('beforeend', poster(r)); $('posterView').replaceChildren(f); $('posterView').hidden = false; }; $('posterView').onclick = () => { $('posterView').hidden = true; };
+  if (e.poster) { award(e.poster.splash.tall, lead); $('poster').onclick = () => admire(e.poster!, lead); }
   $('review').hidden = false; const leave = (to: () => void) => () => { $('review').hidden = true; to(); }; $('again').onclick = leave(e.again); $('next').hidden = !e.next; if (e.next) { set('next', e.next.text); $('next').onclick = leave(e.next.go); }
 }
 const clock = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`, money = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -134,7 +149,7 @@ export function openTitle() { $('loading').hidden = true; for (const b of $('ree
 /** Everyone who can be in the picture. The first is this device's player, the second is on the gamepad. */
 /** 88 hands in their notice once Mr. Grin has been beaten, on this device. */
 const NOTICE = 'reel13-88'; /** A browser that will not let us remember anything does not get a locked door either. */
-const memory = (() => { try { return localStorage; } catch { return null; } })(); const hired = () => !memory || memory.getItem(NOTICE) !== null; export const hire = () => memory?.setItem(NOTICE, 'yes');
+const hired = () => !memory || memory.getItem(NOTICE) !== null; export const hire = () => memory?.setItem(NOTICE, 'yes');
 const company = () => HERO_NAMES.filter(n => n !== 'eight' || hired());
 export const casting = { cast: ['jet'] as HeroName[], open: false, done: (_c: HeroName[]) => {} };
 export function openCasting(cast: HeroName[], done: (cast: HeroName[]) => void) {

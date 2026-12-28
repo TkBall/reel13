@@ -1,6 +1,6 @@
 import '@fontsource/bangers/latin-400.css'; import '@fontsource/anton/latin-400.css'; import '@fontsource/comic-neue/latin-700.css'; import '@fontsource/old-standard-tt/latin-400.css'; import '@fontsource/old-standard-tt/latin-700.css';
 import './style.css';
-import { $, action, hire, casting, castTwo, clueUp, drawCastingHint, drawHud, nudge, openCasting, openTitle, readClue, say, sceneCard, setLead, setupMenus, setupTitle, showComic, drawRide, showReview, showRidden, talk, warmPages } from './hud';
+import { $, action, hire, casting, castTwo, clueUp, drawCastingHint, drawHud, nudge, openCasting, openTitle, readClue, say, sceneCard, setLead, setupMenus, setupTitle, setupWall, showComic, drawRide, showReview, showRidden, talk, warmPages } from './hud';
 import { serials, type Serial } from './chase';
 import { Chase, type RideEvent } from './chase/rules';
 import { ChaseStage } from './chase/stage';
@@ -88,7 +88,7 @@ function hums(live: boolean) {
 
 apply(); const view = new View(canvas); setupInput(canvas);
 setupMenus(p => { paused = p; }, (n, i) => startReel(n, i), () => recast(() => ride ? startRide(ride.n) : openScene(scene)), n => startRide(n), REELS);
-$('action').onclick = action; setupTitle(REELS, n => { startSound(); present(n); }, n => { startSound(); presentRide(n); });
+setupWall(REELS); $('action').onclick = action; setupTitle(REELS, n => { startSound(); present(n); }, n => { startSound(); presentRide(n); });
 warmPages(REELS[0]); void Promise.all([loadCast(COMPANY, p => { $('bar').style.width = `${p * 100}%`; }), document.fonts.load('40px Bangers')]).then(openTitle);
 
 const DT = 1 / 60; let last = performance.now(), owed = 0;
