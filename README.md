@@ -50,7 +50,7 @@ Opening `index.html` by double-clicking won't work, because the game loads its c
 | `npm run sculpt` | Remakes the characters from their sculpting code |
 | `npm run press` | Reprints the comic pages. Needs Google Chrome at `/usr/bin/google-chrome`, and `npm run sculpt` first |
 
-`flow.mjs`, `shot.mjs`, `hear.mjs`, `look.mjs` and the `act*.mjs` files drive a real Chrome to check screens and take pictures. Most of them need `npm run build`, then `npm run preview` running in another window.
+`fresh.mjs` opens every reel and chase as a first-time visitor, to catch anything a reel forgets to download. `flow.mjs`, `shot.mjs`, `hear.mjs`, `look.mjs` and the `act*.mjs` files drive a real Chrome to check screens and take pictures. Most of them need `npm run build`, then `npm run preview` running in another window.
 
 ## Where things are
 

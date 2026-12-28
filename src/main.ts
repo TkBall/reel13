@@ -88,7 +88,7 @@ function hums(live: boolean) {
 const view = new View(canvas); setupInput(canvas);
 setupMenus(p => { paused = p; }, (n, i) => startReel(n, i), () => recast(() => ride ? startRide(ride.n) : openScene(scene)), n => startRide(n), REELS);
 $('action').onclick = action; setupTitle(REELS, n => { startSound(); present(n); }, n => { startSound(); presentRide(n); });
-warmPages(REELS[0]); void Promise.all([loadCast(location.hash === '#probe' ? [...COMPANY, ...REELS.flatMap(r => r.cast), ...serials.flatMap(q => q.cast)] : COMPANY, p => { $('bar').style.width = `${p * 100}%`; }), document.fonts.load('40px Bangers')]).then(openTitle);
+warmPages(REELS[0]); void Promise.all([loadCast(COMPANY, p => { $('bar').style.width = `${p * 100}%`; }), document.fonts.load('40px Bangers')]).then(openTitle);
 
 const DT = 1 / 60; let last = performance.now(), owed = 0;
 function frame(now: number) {
@@ -109,4 +109,4 @@ function frame(now: number) {
   if (!paused) { view.draw(dt); drawHud(game, reel, running ? total.crew : total.crew - game.crew.filter(c => c.free).length, running ? total.score : total.score - game.score); }
 }
 requestAnimationFrame(frame);
-if (location.hash === '#probe') Object.assign(window, { probe: { get game() { return game; }, open: startReel, wrap: wrapScene, view, cast: setCast, ride: (n = 0) => startRide(n), get bike() { return ride; }, read: () => readClue(true) } });
+if (location.hash === '#probe') Object.assign(window, { probe: { get game() { return game; }, open: startReel, scenes: (n: number) => REELS[n].scenes.length, wrap: wrapScene, view, cast: setCast, ride: (n = 0) => startRide(n), get bike() { return ride; }, read: () => readClue(true) } });

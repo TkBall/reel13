@@ -245,7 +245,7 @@ const leadingLady: Reel = {
     : { head: 'Insurers walk out', body: 'They stayed for the first reel, holding hands. By the second they had stopped counting houses and started counting exits.' },
 };
 const finalReel: Reel = {
-  title: ['Emperor of the', 'Final Reel!'], tagline: 'Nine galaxies! One seat left! It’s YOURS!', scenes: thirteen.levels(), cast: ['usher', 'hound', 'trooper', 'tread', 'zorvane'], cues: ['palace', 'palace', 'jammed', 'emperor'], set: palace, stage: zorvaneStage,
+  title: ['Emperor of the', 'Final Reel!'], tagline: 'Nine galaxies! One seat left! It’s YOURS!', scenes: thirteen.levels(), cast: ['usher', 'stagehand', 'hound', 'trooper', 'tread', 'zorvane'], cues: ['palace', 'palace', 'jammed', 'emperor'], set: palace, stage: zorvaneStage,
   boss: 'Emperor Zorvane', useLever: '', last: [['zorvane', 'My CAPE! Who put a FLOOR there? CUT! CUT! Stop FILMING!'], ['vivian', 'Oh, we’re not going to stop filming.']],
   taunts: { 2: [['zorvane', 'You dare touch my CHAIR? Then I shall be the BIGGEST star there has EVER been! LITERALLY!']], 3: [['zorvane', 'Very well! A DUEL! I do my own stunts! I have NEVER ONCE fallen over!']] },
   splash: { tall: 'final-tall', wide: 'final-wide', alt: 'Emperor Zorvane towers over his Art Deco palace with a strip of film in each fist, while {full} charges up the steps through rocket ushers' },
