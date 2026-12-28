@@ -1,5 +1,6 @@
 // The rocket-bike chase. Knows nothing about drawing, sound or buttons. s is how far along the road, x is across it.
 import type { HeroName } from '../heroes';
+import type { FoeKind } from '../level';
 import type { Intent } from '../sim';
 import { type Course, type Item, type Mark } from './course';
 export const EDGE = 3.9, GRAVITY = 24, HOP = 1.95, HOLE = 8.5, /** Too far to jump. */ CHASM = 30, HEARTS = 5, SHIP_HP = 170, WHEEL_HP = 240, SHEARS_HP = 230, /** Gravity off the edge of the world. */ LIGHT = 17, /** Half the road gone, for this far. */ HALF = 21.6, /** A meteor lands when you are this near. */ LANDS = 24, /** And starts to fall this much sooner. */ FALLS = 30, /** Gondolas on the wheel. One comes off for every slice of its health. */ CARS = 8, /** How far ahead the wheel rolls. */ LEAD = 32;
@@ -13,7 +14,10 @@ export const missing = (k: Mark, x: number) => k === '=' || k === '~' || k === '
 const /** How fast the scissors throw things. */ CLIP = 40, DIVE = 62, FIXED = 0.12;
 const STEER = 12, GUN = 1 / 7, GUNNER = 1 / 5;
 export type RideEvent = 'bikeJump' | 'bikeLand' | 'bikeHit' | 'bikeFall' | 'boost' | 'ticket' | 'near' | 'smash' | 'clap' | 'mine' | 'bikeRam' | 'shipIn' | 'shipReels' | 'shipHit' | 'shipFlee' | 'shoot' | 'boom' | 'hit' | 'bomb' | 'snack' | 'bombUp' | 'scoutWarn' | 'scoutShoot' | 'rayWarn' | 'ray' | 'down' | 'take' | 'act' | 'win' | 'ramp' | 'wires' | 'pop2' | 'balloonBurst' | 'whinny' | 'wheelIn' | 'wheelHit' | 'wheelCar' | 'wheelWarn' | 'wheelBack' | 'wheelSpill' | 'wheelDown' | 'cornDrop' | 'cornLand' | 'guardWarn' | 'guardDive' | 'shearsIn' | 'shearsHit' | 'snipWarn' | 'snip' | 'crossWarn' | 'gape' | 'snapWarn' | 'shearsSnap' | 'shearsDown';
-export interface Note { name: RideEvent; x: number; y: number; s: number; n: number }
+/** foe: whose voice this is, by the name they go by indoors. dead: and that was the end of them. */
+export interface Note { name: RideEvent; x: number; y: number; s: number; n: number; foe?: FoeKind; dead?: boolean }
+/** Everybody on the road has worked in another picture. */
+const SELF: Record<Foe['kind'], FoeKind> = { scout: 'scout', chaser: 'robot', horse: 'horse', guard: 'usher' };
 export interface Bolt { x: number; y: number; s: number; vx: number; vs: number; enemy: boolean; life: number }
 export interface Foe { kind: 'scout' | 'chaser' | 'horse' | 'guard'; x: number; /** Horses go up and down. */ y: number; s: number; hp: number; t: number; age: number; warn: number; flash: number; side: number; /** Guards only. */ diving?: boolean }
 /** Something on the road. gone: used up, smashed or behind us. */
@@ -36,7 +40,7 @@ export class Chase {
   get villain() { return this.ship ?? this.wheel ?? this.shears; }
   /** How much of the villain is left, 0 to 1. */
   get stamina() { return (this.villain?.hp ?? 0) / (this.ship ? SHIP_HP : this.wheel ? WHEEL_HP : SHEARS_HP); }
-  emit(name: RideEvent, x = this.x, s = this.s, y = this.y, n = 0) { this.notes.push({ name, x, y, s, n }); }
+  emit(name: RideEvent, x = this.x, s = this.s, y = this.y, n = 0, who: Pick<Note, 'foe' | 'dead'> = {}) { this.notes.push({ name, x, y, s, n, ...who }); }
   get way() { return Math.min(1, this.s / this.course.length); }
 
   step(dt: number, its: Intent[]) {
@@ -110,7 +114,7 @@ export class Chase {
     }
     this.foes = this.foes.filter(f => f.hp > 0);
   }
-  damage(f: Foe, n: number) { if (f.hp <= 0) return; f.hp -= n; f.flash = 0.1; if (f.hp <= 0) { this.score += f.kind === 'scout' ? 400 : 600; this.emit('boom', f.x, f.s, 1.2); } else this.emit('hit', f.x, f.s, 1.2); }
+  damage(f: Foe, n: number) { if (f.hp <= 0) return; f.hp -= n; f.flash = 0.1; if (f.hp <= 0) { this.score += f.kind === 'scout' ? 400 : 600; this.emit('boom', f.x, f.s, 1.2, 0, { foe: SELF[f.kind], dead: true }); } else this.emit('hit', f.x, f.s, 1.2, 0, { foe: SELF[f.kind] }); }
   private moveShip(dt: number) {
     const q = this.ship; if (!q) return; q.flash -= dt; q.t -= dt; q.x += (Math.sin(this.time * 0.7) * 2.6 - q.x) * Math.min(1, dt * 1.5); const r = q.ray, last = this.s > this.course.length - this.course.row * 5;
     if (r.warn > 0) { r.warn -= dt; if (r.warn <= 0) { r.on = 0.55; this.emit('ray', r.x, this.s + 8); } } else if (r.on > 0) { r.on -= dt; if (Math.abs(this.x - r.x) < 1.05 + 0.3) this.hurt(); }
