@@ -57,9 +57,9 @@ const three: Serial = {
   ],
   photo: { art: 'ticketed', alt: '{full} parks a rocket bike on the palace steps and is given a parking ticket' },
   lines: [
-    [['vivian', 'He’s cutting the road to pieces! When half of it’s missing, be on the other half. The middle’s always safe.']],
+    [['vivian', 'He’s cutting the road to pieces! When half of it’s missing, be on the other half. The middle goes too, so don’t dawdle.']],
     [['vivian', 'No air up here, so you’ll hang when you jump. And that’s popcorn coming down. It’s the size of a piano. Watch for the red rings.']],
-    [['zorvane', 'Ushers! Somebody is ENJOYING themselves! SEE to it!'], ['vivian', 'When an usher lights up your lane, leave it.']],
+    [['zorvane', 'Ushers! Somebody is ENJOYING themselves! SEE to it!'], ['vivian', 'Ushers follow you about, then DIVE. Dodge late, or boost clean through them.']],
     [['vivian', 'That’s the palace. Don’t slow down, darling, they never answer the bell.']],
   ],
   enter: [['zorvane', 'You are too LONG, too LOUD, and you SAG in the middle! I am TRIMMING you!'], ['vivian', 'When it opens up wide, shoot it. Then jump, before it shuts!']], beaten: [['zorvane', 'My good SCISSORS! Who has been using them on PAPER?']], again: [['vivian', 'We’ll splice you back in from the last marker. Hold still.']],
