@@ -2,6 +2,7 @@ node_modules
 view
 looks
 *.png
+!icon-*.png
 sculpt/hi
 score/*.wav
 score/*.mp3
