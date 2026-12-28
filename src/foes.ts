@@ -5,6 +5,7 @@ import { tuning } from './tuning';
 import { herdOf } from './herd';
 import { PULL, Shop } from './shop';
 import { MOUTH, SPIT } from './moon';
+import { TIED } from './city';
 const ROBOT_SHOT = 5.5;
 /** tall: how high up a shot still hits. flies: it is hit around its middle, not above its feet. dies: the noise it makes. */
 interface Nature { hp: number; tall: number; score: number; flies?: boolean; dies: EventName; armoured?: (f: Foe, s: Shot) => boolean; move: (g: Game, f: Foe, dt: number) => void }
@@ -426,7 +427,38 @@ function drift(g: Game, f: Foe, dt: number) {
   const v = (t ? 1.35 : 0.5) * dt; if (g.plain(f.x + f.fx * v, f.z, f.y)) f.x += f.fx * v; if (g.plain(f.x, f.z + f.fz * v, f.y)) f.z += f.fz * v; g.touch(f, 0.85);
 }
 
+// ---------- Reel 12 ----------
+/** Floor that something on small wheels or small feet would cross on purpose. */
+const street = (g: Game, x: number, z: number) => g.plain(x, z, 0) && !g.city?.touching(x, z, 0, 0.45);
+/** A tank, about knee high. Trundles, swings its turret round, and fires low enough to jump. */
+function tread(g: Game, f: Foe, dt: number) {
+  const t = g.target(f, 9), bump = () => { if (g.standing().every(h => h.vy > -1)) g.touch(f, 0.55); };   // somebody coming down on it from above has the better of the argument
+  if (f.warn > 0) { f.warn -= dt; if (t && f.warn > 0.2) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; f.timer = 2.6; g.shots.push({ x: f.x + f.fx * 0.6, y: f.y + 0.34, z: f.z + f.fz * 0.6, vx: f.fx * 6.4, vy: 0, vz: f.fz * 6.4, life: 1.8, enemy: true, power: 1, size: 0, kind: 'spit' }); g.emit('treadShoot', f); } bump(); return; }
+  if (t) { face(f, t.hero, t.near); if (f.timer <= 0) { f.warn = 0.7; g.emit('treadAim', f); return; } }
+  f.leap -= dt; const go = (a: number) => [Math.cos(a), Math.sin(a)] as const, clear = (a: number) => { const [x, z] = go(a); return street(g, f.x + x * 0.7, f.z + z * 0.7); };
+  if (f.leap <= 0 || !clear(f.sx)) { const all = [0, 1, 2, 3].map(i => i * Math.PI / 2).filter(clear), want = t ? Math.atan2(f.fz, f.fx) + (t.near < 3 ? Math.PI : 0) : f.wander++ * 1.7; all.sort((a, b) => Math.cos(b - want) - Math.cos(a - want)); if (all.length) f.sx = all[Math.abs(Math.sin(f.wander + g.time)) > 0.75 && all[1] !== undefined ? 1 : 0]; f.leap = 1.1; }
+  const [x, z] = go(f.sx), v = 1.5 * dt; if (street(g, f.x + x * v, f.z)) f.x += x * v; if (street(g, f.x, f.z + z * v)) f.z += z * v; bump();
+}
+export const ROPE = 2.7;
+/** Two dozen very brave men, one inch tall. They cannot hurt you. They can tie your bootlaces to the town hall. */
+function army(g: Game, f: Foe, dt: number) {
+  const t = g.target(f, 9); if (f.warn > 0) { f.warn -= dt; if (t) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; f.timer = 4; g.emit('rope', f); for (const h of g.standing()) if (Math.hypot(h.x - f.x, h.z - f.z) < ROPE && h.y < 0.5 && h.grounded && h.safe <= 0 && h.dash <= 0) { h.tied = TIED; g.emit('tied', h); } } return; }
+  if (!t) { f.wander += dt * 0.6; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); } else { face(f, t.hero, t.near); if (f.timer <= 0 && t.near < ROPE - 0.4 && t.hero.y < 0.8) { f.warn = 0.75; g.emit('ropeWarn', f); return; } }
+  const busy = g.standing().some(h => h.tied > 0), v = (t ? t.near < 1.6 || busy ? 0 : 1.9 : 0.7) * dt; if (street(g, f.x + f.fx * v, f.z)) f.x += f.fx * v; if (street(g, f.x, f.z + f.fz * v)) f.z += f.fz * v;
+}
+export const CEILING = 2.5;
+/** A biplane. Circles, engine note climbs, then one long straight run with bombs. Does not always look where it is going. */
+function plane(g: Game, f: Foe, dt: number) {
+  const t = g.target({ ...f, y: f.y - 2 }, 12), over = (x: number, z: number) => { const top = g.surface(x, z, f.y); return top > f.y - 0.2 && top < 9; };   // it can thread the pylons. It cannot thread a tower
+  if (f.charging) { f.leap -= dt; f.x += f.fx * 6.2 * dt; f.z += f.fz * 6.2 * dt; if (over(f.x, f.z)) { g.city?.hit(g, Math.floor(f.x), Math.floor(f.z), 6, f); g.damage(f, 9); return; } if (f.leap < f.sx) { f.sx -= 0.32; const floor = g.groundAt(f.x, f.z, f.y); if (floor > -Infinity) g.lob(f, { x: f.x + f.fx * 1.3, y: 0, z: f.z + f.fz * 1.3 }, 0.8); } if (f.leap <= 0) { f.charging = false; f.timer = 2.6; } return; }
+  if (f.warn > 0) { f.warn -= dt; if (t && f.warn > 0.25) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; f.charging = true; f.leap = 1.7; f.sx = 1.35; g.emit('planeDive', f); } return; }
+  f.wander += dt; const cx = t ? t.hero.x : f.hx, cz = t ? t.hero.z : f.hz, dx = f.x - cx, dz = f.z - cz, l = Math.hypot(dx, dz) || 1, pull = Math.max(-1, Math.min(1, 4.8 - l)); f.fx = (dx * pull - dz) / l; f.fz = (dz * pull + dx) / l; const n = Math.hypot(f.fx, f.fz) || 1; f.fx /= n; f.fz /= n;
+  const x = f.x + f.fx * 3.2 * dt, z = f.z + f.fz * 3.2 * dt; if (!over(x, z)) { f.x = x; f.z = z; f.y += (CEILING + Math.sin(f.wander * 2) * 0.15 - f.y) * Math.min(1, dt * 2); } else f.y = Math.min(4.2, f.y + dt * 4); if (t && f.timer <= 0 && l < 7) { f.warn = 0.8; g.emit('planeWarn', f); }
+}
 export const FOES: Record<FoeKind, Nature> = {
+  tread: { hp: 2, tall: 0.8, score: 100, dies: 'boom', move: tread },
+  army: { hp: 3, tall: 0.6, score: 150, dies: 'scatter', move: army },
+  plane: { hp: 2, tall: 0.6, score: 200, flies: true, dies: 'planeDown', move: plane },
   pod: { hp: 3, tall: 1.4, score: 150, dies: 'podBurst', move: pod },
   hound: { hp: 2, tall: 1, score: 100, dies: 'houndDies', move: hound },
   drift: { hp: 9, tall: 1.7, score: 250, dies: 'driftDies', move: drift },

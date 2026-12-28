@@ -4,6 +4,7 @@ import type { HallDef } from './hall';
 import type { ShopDef } from './shop';
 import type { MoonDef } from './moon';
 import type { StationDef } from './station';
+import type { CityDef } from './city';
 import type { HerdDef } from './herd';
 import type { OozeDef } from './ooze';
 import type { StormDef } from './storm';
@@ -20,8 +21,8 @@ export interface Lift { c: number; r: number; base: number; top: number; lever: 
 export interface Saucer { ax: number; az: number; bx: number; bz: number; low: number; top: number; lever: number }
 export interface DronePath { ax: number; az: number; bx: number; bz: number; floor: number }
 export interface Sign { text: string; x: number; y: number; z: number; w: number; side: 'front' | 'right' }
-export type FoeKind = 'robot' | 'trolley' | 'drone' | 'greebly' | 'mower' | 'scout' | 'ant' | 'scorpion' | 'weed' | 'gill' | 'lily' | 'leech' | 'stitch' | 'bat' | 'brain' | 'blob' | 'greaser' | 'jukebox' | 'raptor' | 'ptero' | 'tank' | 'balloon' | 'wax' | 'horse' | 'dummy' | 'mummy' | 'hat' | 'spider' | 'trooper' | 'crater' | 'pod' | 'hound' | 'drift';
-export type Speaker = 'zorvane' | 'vivian' | 'hero' | 'foreman' | 'blorp' | 'queen' | 'gilbert' | 'brayne' | 'splice' | 'dessert' | 'regina' | 'grin' | 'manager' | 'selenia' | 'understudy';
+export type FoeKind = 'tread' | 'army' | 'plane' | 'robot' | 'trolley' | 'drone' | 'greebly' | 'mower' | 'scout' | 'ant' | 'scorpion' | 'weed' | 'gill' | 'lily' | 'leech' | 'stitch' | 'bat' | 'brain' | 'blob' | 'greaser' | 'jukebox' | 'raptor' | 'ptero' | 'tank' | 'balloon' | 'wax' | 'horse' | 'dummy' | 'mummy' | 'hat' | 'spider' | 'trooper' | 'crater' | 'pod' | 'hound' | 'drift';
+export type Speaker = 'dolores' | 'zorvane' | 'vivian' | 'hero' | 'foreman' | 'blorp' | 'queen' | 'gilbert' | 'brayne' | 'splice' | 'dessert' | 'regina' | 'grin' | 'manager' | 'selenia' | 'understudy';
 /** What each letter or number on a ground plan means: how high it stands and what it is made of. */
 export type Legend = Record<string, { h: number; kind: string; /** There is a tunnel floor below this: thin sand ('crust') or a rock arch. */ under?: number; /** It floats, this far above the water, and sits at h when the water has gone. */ float?: number }>;
 /** Rocks in the way until a plunger blows them down to height "to". */
@@ -33,7 +34,7 @@ export interface Prop { kind: string; x: number; y: number; z: number; turn?: nu
 export type Line = [Speaker, string | Own];
 export interface SceneDef {
   name: string; legend: Legend; ground: string[]; things: string[]; props: Prop[];
-  belts: Belt[]; escalators: Escalator[]; lifts: Lift[]; drones: DronePath[]; saucers: Saucer[]; plugs: Plug[]; gusts: Gusts | null; water: Water | null; storm: StormDef | null; ooze: OozeDef | null; herd: HerdDef | null; hall: HallDef | null; shop: ShopDef | null; moon: MoonDef | null; station: StationDef | null; signs: Sign[];
+  belts: Belt[]; escalators: Escalator[]; lifts: Lift[]; drones: DronePath[]; saucers: Saucer[]; plugs: Plug[]; gusts: Gusts | null; water: Water | null; storm: StormDef | null; ooze: OozeDef | null; herd: HerdDef | null; hall: HallDef | null; shop: ShopDef | null; moon: MoonDef | null; station: StationDef | null; city: CityDef | null; signs: Sign[];
   opening: Line[]; levers: Record<number, Line[]>; boss: (() => Boss) | null;
 }
 export interface Level {
@@ -53,7 +54,7 @@ export function parseLevel(def: SceneDef): Level {
   });
   const under = ground.map(line => [...line].map(ch => def.legend[ch].under ?? null));
   const float = ground.map(line => [...line].map(ch => def.legend[ch].float ?? null)); if (!def.water && float.some(r => r.some(f => f !== null))) bad('something floats but there is no water');
-  const found: Record<string, Cell[]> = Object.fromEntries([...'SDRTYNMUCGHBKFAaPgLlZVJOoQjrptbqhdmfsucxXyw'].map(k => [k, []]));
+  const found: Record<string, Cell[]> = Object.fromEntries([...'SDRTYNMUCGHBKFAaPgLlZVJOoQjrptbqhdmfsucxXywEei'].map(k => [k, []]));
   const levers: Level['levers'] = [];
   things.forEach((line, r) => {
     if (line.length !== cols) bad(`things row ${r} is ${line.length} wide, expected ${cols}`);
@@ -78,6 +79,6 @@ export function parseLevel(def: SceneDef): Level {
   for (const m of [...def.escalators, ...def.lifts, ...def.saucers.filter(s => s.lever), ...def.plugs, ...(def.water?.valves ?? []).map(lever => ({ lever }))]) if (!wired(m.lever)) bad(`nothing pulls lever ${m.lever}`);
   const gang = (letter: string, kind: FoeKind, asleep = false, from = 0, size = 1) => found[letter].map((c, i) => ({ ...c, kind, n: i + from, asleep, size }));
   return { def, cols, rows, heights, kinds, under, float, levers, start: found.S[0], door: found.D[0] ?? null, 
-    foes: [...gang('R', 'robot'), ...gang('T', 'trolley'), ...gang('Y', 'greebly'), ...gang('N', 'greebly', true, found.Y.length), ...gang('M', 'mower'), ...gang('U', 'scout'), ...gang('A', 'ant'), ...gang('a', 'ant', true, found.A.length), ...gang('P', 'scorpion'), ...gang('g', 'gill'), ...gang('L', 'lily'), ...[0, 1, 2].flatMap(i => gang('l', 'leech', false, i * 20)), ...gang('Z', 'stitch'), ...[0, 1].flatMap(i => gang('V', 'bat', true, i * 20)), ...gang('J', 'brain'), ...gang('O', 'blob', false, 0, 3), ...gang('o', 'blob', false, 10, 2), ...gang('Q', 'greaser'), ...gang('j', 'jukebox'), ...gang('r', 'raptor'), ...gang('p', 'ptero'), ...gang('t', 'tank'), ...gang('b', 'balloon'), ...gang('q', 'wax'), ...gang('h', 'horse'), ...gang('d', 'dummy'), ...gang('m', 'mummy'), ...gang('f', 'hat'), ...gang('s', 'spider'), ...gang('u', 'trooper'), ...gang('c', 'crater'), ...gang('x', 'pod', true), ...gang('X', 'pod', false, 20), ...gang('y', 'hound'), ...gang('w', 'drift', true)], crew: found.C,
+    foes: [...gang('R', 'robot'), ...gang('T', 'trolley'), ...gang('Y', 'greebly'), ...gang('N', 'greebly', true, found.Y.length), ...gang('M', 'mower'), ...gang('U', 'scout'), ...gang('A', 'ant'), ...gang('a', 'ant', true, found.A.length), ...gang('P', 'scorpion'), ...gang('g', 'gill'), ...gang('L', 'lily'), ...[0, 1, 2].flatMap(i => gang('l', 'leech', false, i * 20)), ...gang('Z', 'stitch'), ...[0, 1].flatMap(i => gang('V', 'bat', true, i * 20)), ...gang('J', 'brain'), ...gang('O', 'blob', false, 0, 3), ...gang('o', 'blob', false, 10, 2), ...gang('Q', 'greaser'), ...gang('j', 'jukebox'), ...gang('r', 'raptor'), ...gang('p', 'ptero'), ...gang('t', 'tank'), ...gang('b', 'balloon'), ...gang('q', 'wax'), ...gang('h', 'horse'), ...gang('d', 'dummy'), ...gang('m', 'mummy'), ...gang('f', 'hat'), ...gang('s', 'spider'), ...gang('u', 'trooper'), ...gang('c', 'crater'), ...gang('x', 'pod', true), ...gang('X', 'pod', false, 20), ...gang('y', 'hound'), ...gang('w', 'drift', true), ...gang('E', 'tread'), ...gang('e', 'plane', false, 10), ...gang('i', 'army')], crew: found.C,
     gems: found.G, snacks: found.H, bombs: found.B, mics: found.K, flats: found.F };
 }

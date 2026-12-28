@@ -6,7 +6,7 @@ import { FLOOR, MID, Understudy } from '../bosses/understudy';
 // THINGS: S start, D door, C crew, x a pod pretending to be crew, X a pod that has stopped pretending, y frost hound, w snowdrift, G gem, H popcorn, B bomb, K mic.
 const legend: Legend = { s: { h: 0, kind: 'snow' }, i: { h: 0, kind: 'ice' }, b: { h: 0, kind: 'boards' }, W: { h: 5, kind: 'hut' }, m: { h: 3.4, kind: 'mesh' }, H: { h: 3.4, kind: 'hatch' }, k: { h: 1, kind: 'bank' }, t: { h: 0.9, kind: 'planter' }, '.': { h: -Infinity, kind: 'nothing' } };
 const P = (kind: string, x: number, z: number, turn = 0, color?: number, h?: number): Prop => ({ kind, x, y: 0, z, turn, color, h });
-const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, shop: null, moon: null, levers: {}, legend, signs: [] };
+const bare = { belts: [], escalators: [], lifts: [], drones: [], saucers: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, shop: null, moon: null, city: null, levers: {}, legend, signs: [] };
 const camp: SceneDef = {
   ...bare, name: 'Station Thirteen', boss: null, station: { hatches: [{ c: 19, r: 8, w: 2, d: 1, keys: 2 }] },
   props: [P('pole', 2.2, 11.4), P('sled', 6.4, 21.6, .5), P('heater', 1.9, 17.6), P('lamp', 17.6, 9.6), P('mast', 26.2, 1.9), P('barrel', 1.7, 1.8), P('barrel', 2.6, 1.6), P('snowman', 25.6, 17.6, -.5), P('penguin', 16.7, 2.3, .6, 0xd8403a), P('lamp', 7.4, 1.7), P('penguin', 14.4, 16.4, .9, 0x3f6fc0), P('heater', 26.2, 13.2), P('penguin', 17.4, 21.5, .2), P('barrel', 26.3, 20.8), P('lamp', 18.6, 20.6)],
