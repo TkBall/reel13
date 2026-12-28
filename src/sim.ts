@@ -9,7 +9,7 @@ import { Herd } from './herd';
 import { Hall } from './hall';
 import { Shop } from './shop';
 import { MOON, Moon } from './moon';
-import { posing, Station } from './station';
+import { ICE, posing, Station } from './station';
 import { HEROES, type HeroName } from './heroes';
 import { tuning } from './tuning';
 
@@ -24,7 +24,7 @@ export interface Hero extends Point {
   vx: number; vy: number; vz: number; fx: number; fz: number; cx: number; cz: number;   // cx,cz: speed carried from a belt
   grounded: boolean; hearts: number; down: boolean; safe: number; coyote: number; buffer: number; hover: number; hovering: boolean;
   cool: number; prev: Intent; sx: number; sy: number; sz: number; gun: number; bombs: number; lifted: boolean;
-  who: HeroName; /** Seconds left of a charge or roll, and its speed. */ dash: number; dashX: number; dashZ: number; /** Seconds until the trick is ready again. */ rest: number; /** One trick per jump. */ fresh: boolean; jab: number; /** Spat out by a crater: letting go of jump does not cut this one short. */ flung: boolean;
+  who: HeroName; /** Seconds left of a charge or roll, and its speed. */ dash: number; dashX: number; dashZ: number; /** Seconds until the trick is ready again. */ rest: number; /** One trick per jump. */ fresh: boolean; jab: number; /** Spat out by a crater: letting go of jump does not cut this one short. */ flung: boolean; /** The last thing underfoot was ice, and a jump off it keeps the slide. */ slick: boolean;
 }
 export interface Foe extends Point {
   kind: FoeKind; fx: number; fz: number; hp: number; timer: number; warn: number; flash: number; wander: number; vy: number; charging: boolean; asleep: boolean; air: boolean; /** Seconds left of seeing stars. */ dazed: number; /** Seconds left of being untouchable, thanks to a brain. */ guard: number; /** Where it lives. */ hx: number; hz: number; /** How fast a hop is carrying it along. */ leap: number; /** Seconds left as a statue. */ ice: number; /** How much of it there is. Only blobs come in sizes. */ size: number; /** Seconds left of having far too much electricity in it. */ charge: number; /** Floating: the height it will be dropped back to. */ drop: number | null;
@@ -65,7 +65,7 @@ export type EventName = 'jump' | 'land' | 'shoot' | 'robotShoot' | 'hit' | 'boom
   | 'grinMark' | 'grinSlam' | 'grinJuggle' | 'grinLaugh' | 'grinTurn' | 'grinCrack' | 'grinOpen' | 'grinHit' | 'grinRise' | 'grinHop' | 'rivet' | 'ricochet' | 'teaBreak' | 'crate' | 'returned'
   | 'display' | 'grille' | 'dummyGo' | 'dummyStop' | 'hatOn' | 'hatFlap' | 'hatPop' | 'mummyWind' | 'mummyLash' | 'unwrap' | 'managerWrap' | 'managerSnag' | 'managerSpun' | 'managerRewrap' | 'managerWarn' | 'managerLash' | 'managerSale' | 'managerTag' | 'managerBell' | 'managerHit'
   | 'button' | 'airlock' | 'web' | 'spiderHiss' | 'spiderLeap' | 'spiderLand' | 'trooperAim' | 'trooperShoot' | 'helmetPop' | 'craterPucker' | 'craterSpit' | 'craterGrumble' | 'craterRock' | 'moonRock' | 'seleniaRaise' | 'seleniaJab' | 'seleniaSpin' | 'seleniaRing' | 'seleniaWeave' | 'seleniaCall' | 'seleniaSkirt' | 'seleniaHit' | 'seleniaRise'
-  | 'podOut' | 'podWarn' | 'podThrow' | 'seed' | 'podBurst' | 'faint' | 'hatch' | 'howl' | 'houndDash' | 'houndSkid' | 'houndDies' | 'driftUp' | 'driftWarn' | 'driftFlop' | 'driftDies' | 'studyAim' | 'studyShoot' | 'studyLeap' | 'studyLand' | 'studySow' | 'studySplit' | 'studyWrong' | 'studyWilt' | 'studyRise' | 'studyHit' | 'studyBlock';
+  | 'slide' | 'podOut' | 'podWarn' | 'podThrow' | 'seed' | 'podBurst' | 'faint' | 'hatch' | 'howl' | 'houndDash' | 'houndSkid' | 'houndDies' | 'driftUp' | 'driftWarn' | 'driftFlop' | 'driftDies' | 'studyAim' | 'studyShoot' | 'studyLeap' | 'studyLand' | 'studySow' | 'studySplit' | 'studyWrong' | 'studyWilt' | 'studyRise' | 'studyHit' | 'studyBlock';
 export interface GameEvent extends Point { name: EventName; n: number }
 
 export const STEP = 0.3;
@@ -114,7 +114,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   private makeHero(i: number): Hero {
     const { start, heights } = this.level, x = start.c + 0.5 + i, z = start.r + 0.5, y = heights[start.r][start.c];
     return { x, y, z, vx: 0, vy: 0, vz: 0, cx: 0, cz: 0, fx: -0.7, fz: -0.7, grounded: true, hearts: MAX_HEARTS, down: false, safe: 0, coyote: 0, buffer: 0,
-      hover: tuning.hoverTime, hovering: false, cool: 0, prev: noIntent(), sx: x, sy: y, sz: z, gun: this.guns[i], bombs: 1, lifted: false, who: this.cast[i], dash: 0, dashX: 0, dashZ: 0, rest: 0, fresh: true, jab: 0, flung: false };
+      hover: tuning.hoverTime, hovering: false, cool: 0, prev: noIntent(), sx: x, sy: y, sz: z, gun: this.guns[i], bombs: 1, lifted: false, who: this.cast[i], dash: 0, dashX: 0, dashZ: 0, rest: 0, fresh: true, jab: 0, flung: false, slick: false };
   }
   addPlayer(who: HeroName) {
     if (this.cast.length !== 1) throw new Error('Player 2 has already joined');
@@ -254,7 +254,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   private moveHero(h: Hero, it: Intent, dt: number) {
     h.rest -= dt; h.dash -= dt; h.safe -= dt; h.cool -= dt; h.coyote -= dt; h.buffer -= dt;
     // Run
-    const icy = h.grounded && (!!this.ooze?.icy(Math.floor(h.x), Math.floor(h.z)) || this.level.kinds[Math.floor(h.z)]?.[Math.floor(h.x)] === 'ice'), k = Math.min(1, (icy ? 4.5 : h.grounded ? 14 : this.moon ? MOON.steer : 8) * dt), webbed = h.grounded && !!this.moon?.stuck(h), run = tuning.runSpeed * (webbed ? 0.4 : 1), gravity = this.moon ? MOON.gravity : tuning.gravity;
+    if (h.grounded) h.slick = this.level.kinds[Math.floor(h.z)]?.[Math.floor(h.x)] === 'ice'; const icy = h.grounded && !!this.ooze?.icy(Math.floor(h.x), Math.floor(h.z)), k = Math.min(1, (h.slick ? h.grounded ? ICE.grip : ICE.air : icy ? 4.5 : h.grounded ? 14 : this.moon ? MOON.steer : 8) * dt), webbed = h.grounded && !!this.moon?.stuck(h), run = tuning.runSpeed * (webbed ? 0.4 : 1), gravity = this.moon ? MOON.gravity : tuning.gravity;
     h.vx += (it.mx * run - h.vx) * k; h.vz += (it.mz * run - h.vz) * k;
     const beam = this.beamAt(h), skill = HEROES[h.who];
     if (h.grounded || beam) h.fresh = true;

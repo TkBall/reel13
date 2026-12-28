@@ -41,6 +41,7 @@ export class Polar {
       case 'hatch': view.word('KLUNK-SSSSH!', '#f26b1d', e.x, 3.7, e.z, 3); view.chunks(12, [powder, cream], { ...e, y: .6 }, .5, 1); view.jolt(.3); return true;
       case 'howl': view.word('AWOOOO!', '#2f8fd0', e.x, e.y + 2.3, e.z, 1.9); return true;
       case 'houndDash': view.chunks(6, [powder, ice], { ...e, y: e.y + .2 }, .4, .7); return true;
+      case 'slide': { const p = { ...e, y: e.y + .08 }; view.chunks(3, [powder, ice], p, .22, .4); return true; }
       case 'houndSkid': view.word(pick('BONK!', 'YIPE!', 'CLONG!'), '#2f8fd0', e.x, e.y + 1.7, e.z, 1.9); view.chunks(8, [powder, cream], { ...e, y: e.y + .5 }, .4); view.jolt(.15); return true;
       case 'houndDies': view.word(pick('BAD DOG!', 'TINKLE!', 'YIP!'), '#2f8fd0', e.x, e.y + 1.2, e.z, 2.1); view.chunks(18, [ice, powder, ice], e, .5, 1.2); return true;
       case 'plunge': view.word(pick('YIPE-IPE-IPE!', 'SPLOOSH!'), '#2f8fd0', e.x, .5, e.z, 2.3); return true;

@@ -16,7 +16,7 @@ import { Carnival } from './carnival';
 import { Store } from './store';
 import { Lunar } from './lunar';
 import { Polar } from './polar';
-import { posing } from './station';
+import { posing, slipping } from './station';
 import type { Figure } from './figure';
 
 const CAM = new THREE.Vector3(1, 1, 1).normalize(), RIGHT = new THREE.Vector3(1, 0, -1).normalize(), UP = new THREE.Vector3(-1, 2, -1).normalize();
@@ -203,9 +203,9 @@ export class View {
     shared.uRight.value.copy(RIGHT); shared.uUp.value.copy(UP); shared.uCam.value.copy(CAM); shared.uSun.value.set(.25, .85, .5).normalize(); shared.uDots.value = 7; shared.uLine.value = .0145; shared.uSeen.value = 0;
     game.heroes.forEach((h, i) => {
       const a = this.heroes[i] ??= this.player(h.who, .33), sp = Math.hypot(h.vx, h.vz), s = Math.sin(a.yaw || 0), c = Math.cos(a.yaw || 0);
-      this.step(a, h.x, h.y, h.z, h.fx, h.fz, game.groundAt(h.x, h.z, h.y), dt); if (h.grounded) a.stride += sp * dt / PACE;
+      this.step(a, h.x, h.y, h.z, h.fx, h.fz, game.groundAt(h.x, h.z, h.y), dt); const slip = slipping(h); if (h.grounded && !slip) a.stride += sp * dt / PACE;
       const tumble = h.who === 'chip' && h.dash > 0, ram = h.who === 'rosa' && h.dash > 0;
-      ACT[h.who](a.fig, { fwd: h.vx * s + h.vz * c, side: h.vx * c - h.vz * s, grounded: h.grounded && !tumble, vy: tumble ? 3 : h.vy, t: t + i * 2, stride: a.stride, hover: h.hovering, kick: Math.max(0, Math.min(1, h.who === 'jet' ? h.cool * 9 : h.who === 'chip' ? h.cool * 4 : h.cool * 6)), jab: ram ? 1 : h.jab, lean: ram ? .75 : tumble ? .9 : h.safe > .95 ? -.3 : 0 });
+      ACT[h.who](a.fig, { fwd: h.vx * s + h.vz * c, side: h.vx * c - h.vz * s, grounded: h.grounded && !tumble, vy: tumble ? 3 : h.vy, t: t + i * 2, stride: a.stride, hover: h.hovering, kick: Math.max(0, Math.min(1, h.who === 'jet' ? h.cool * 9 : h.who === 'chip' ? h.cool * 4 : h.cool * 6)), jab: ram ? 1 : h.jab, lean: ram ? .75 : tumble ? .9 : h.safe > .95 ? -.3 : slip ? Math.sin(t * 13) * .16 - .28 : 0 });
       const spin = tumble ? (1 - h.dash / .44) * 6.2832 : 0, mid = .78 * SIZE.chip; a.root.rotation.order = 'YXZ'; a.root.rotation.x = spin; if (tumble) { a.root.rotation.y = Math.atan2(h.dashX, h.dashZ); a.root.position.y += mid - Math.cos(spin) * mid; const back = Math.sin(spin) * mid; a.root.position.x -= Math.sin(a.root.rotation.y) * back; a.root.position.z -= Math.cos(a.root.rotation.y) * back; }
       const boxed = h.who === 'eight' && h.dash > 0 && !h.down; if (boxed && !this.crate) this.room.add(this.crate = build(packing(), toon(), .025)); if (h.who === 'eight' && this.crate) { this.crate.visible = boxed; this.crate.position.set(h.x, h.y + Math.abs(Math.sin(t * 26)) * .05, h.z); this.crate.rotation.set(0, Math.atan2(h.dashX, h.dashZ), Math.sin(t * 31) * .05); }
       if (ram) this.chunks(1, [this.mats.orange, this.mats.yellow], { x: h.x - h.fx * .5, y: h.y + .8, z: h.z - h.fz * .5 }, .5, .4);
@@ -318,9 +318,9 @@ export class View {
   private moveCamera(dt: number) {
     const up = this.game.heroes.filter(h => !h.down), n = up.length, spread = n === 2 ? Math.hypot(up[0].x - up[1].x, up[0].z - up[1].z) : 0, to = new THREE.Vector3();
     for (const h of up) to.add(new THREE.Vector3(h.x + h.fx * .8, h.grounded || h.lifted ? h.y : h.flung ? (h.y + h.sy) / 2 : h.sy, h.z + h.fz * .8)); if (n) to.divideScalar(n); else to.copy(this.focus);
-    if (this.stage) to.lerp(this.stage.look, .55);
+    const whole = this.stage?.whole?.() ?? null; if (this.stage) to.lerp(whole ?? this.stage.look, whole ? .8 : .55);
     const leap = up.map(h => this.game.moon?.leap(h)).find(l => l), narrow = innerWidth < innerHeight; if (leap && !leap.over) { to.x += leap.way * (narrow ? 3 : 2); to.z += narrow ? -1 : 0; }   // look at what is about to be jumped, and at whoever is showing how
-    const k = this.first ? 1 : 1 - Math.exp(-dt * 6); this.first = false; this.focus.lerp(to, k); this.zoom += ((this.stage?.zoom ?? 1) * (leap && narrow ? 1.3 : 1) + Math.max(0, spread - 5) * .08 - this.zoom) * k;
+    const k = this.first ? 1 : 1 - Math.exp(-dt * 6); this.first = false; this.focus.lerp(to, k); this.zoom += ((this.stage?.zoom ?? 1) * ((leap || whole) && narrow ? 1.3 : 1) + Math.max(0, spread - 5) * .08 - this.zoom) * k;
     const aspect = innerWidth / innerHeight, tall = Math.max(9.4, 8.2 / aspect) * this.zoom, wide = tall * aspect;
     Object.assign(this.cam, { left: -wide / 2, right: wide / 2, top: tall / 2, bottom: -tall / 2, near: .1, far: 90 }); this.cam.updateProjectionMatrix();
     this.shake = Math.max(0, this.shake - dt); const j = () => (Math.random() - .5) * this.shake * .8;

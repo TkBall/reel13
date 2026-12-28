@@ -14,10 +14,10 @@ export const green = (f: Figure, k = .34) => f.material.uniforms.uFlash.value.se
 /** Head down, knees going, arms anywhere. */
 export const droop = (f: Figure, who: HeroName, t: number) => ACT[who](f, { t, fwd: 0, stride: 0, arms: 'rest', lean: .45 + Math.sin(t * 2.4) * .1, nod: .5, look: Math.sin(t * 1.9) * .5 });
 export function understudyStage(view: View, game: Game): BossStage {
-  const b = game.boss as Understudy, leafy = flat(0x7fe04a), dark = flat(0x2f7f2f); let who: HeroName | null = null, troupe: ReturnType<View['player']>[] = [], stride = 0, lx = b.x, lz = b.z; const leaf = sprout(), mark = new THREE.Mesh(new THREE.RingGeometry(LAND - .16, LAND, 40).rotateX(-Math.PI / 2), flat(C.red, .95)), shade = new THREE.Mesh(new THREE.CircleGeometry(LAND, 36).rotateX(-Math.PI / 2), flat(C.ink, .35)); view.room.add(leaf, mark, shade);
+  const b = game.boss as Understudy, leafy = flat(0x7fe04a), dark = flat(0x2f7f2f); let who: HeroName | null = null, troupe: ReturnType<View['player']>[] = [], stride = 0, lx = b.x, lz = b.z; const all = new THREE.Vector3(FLOOR.w / 2 - 2.6, .6, FLOOR.d / 2 - 2.6), leaf = sprout(), mark = new THREE.Mesh(new THREE.RingGeometry(LAND - .16, LAND, 40).rotateX(-Math.PI / 2), flat(C.red, .95)), shade = new THREE.Mesh(new THREE.CircleGeometry(LAND, 36).rotateX(-Math.PI / 2), flat(C.ink, .35)); view.room.add(leaf, mark, shade);
   const recast = (n: HeroName) => { for (const a of troupe) { view.room.remove(a.root, a.shadow); a.fig.dispose(); } who = n; troupe = Array.from({ length: 5 }, () => view.player(n, .33)); };
   return {
-    look: new THREE.Vector3(FLOOR.w / 2 - .7, .6, FLOOR.d / 2 - .7), zoom: 1.24, dispose: () => { for (const a of troupe) a.fig.dispose(); },
+    look: new THREE.Vector3(FLOOR.w / 2 - .7, .6, FLOOR.d / 2 - .7), zoom: 1.24, whole: () => b.mode === 'cast' ? all : null, dispose: () => { for (const a of troupe) a.fig.dispose(); },
     event(e: GameEvent) {
       const { cream, yellow, red, pink, orange, ink } = view.mats, over = (w: string, c: string, s: number) => view.word(w, c, e.x, e.y + 3.5, e.z, s), pick = (...w: string[]) => w[Math.floor(Math.random() * w.length)];
       switch (e.name) {

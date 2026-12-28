@@ -472,6 +472,7 @@ make('faint',-8,[mixd((voice(.5,240+40*k,420,1550+k),1,0),(thud(.25,95),1,.42),(
 make('hatch',-7,[plate(mixd((raw(M+'metal_hit*',5,.55,s=.8),1,0),(thud(.4,60),1.1,0),(sweep(hiss(1.),curve(1.,(0,5200),(.4,2600),(1,600)),1.6)*env(1.,.02,.45),.9,.12),(raw(M+'metal_hit*',1,.45,s=.8),.9,.8)),.25)],duck=.7)
 make('howl',-9,[plate(mixd((osc(curve(.85,(0,300+30*k),(.35,560+40*k),(.7,520+40*k),(1,260))*(1+.02*np.sin(tau*6*T(.85))),fm=.9,ratio=1.01)*env(.85,.08,.6),1,0),(band(hiss(.85),400,1600)*env(.85,.1,.4),.2,0)),.3) for k in range(3)])
 make('houndDash',-11,[mixd((beast(.32,140+15*k,230,1560+k),1,0),(crunch(.35,k,12),.8,.02)) for k in range(3)])
+make('slide',-19,[(band(hiss(.3),1800+300*k,6500)*env(.3,.03,.16)*(1+.35*np.sin(tau*(34+5*k)*T(.3)))) for k in range(4)])
 make('houndSkid',-9.5,[mixd((klok(k,.6),1,0),(thud(.2,150),.9,0),(whinny(.3,520+60*k,1570+k),.45,.05)) for k in range(3)])
 make('houndDies',-8.5,[mixd((glass(.5,18,1580+k,1500,4200),1,0),(whinny(.28,640,1583+k),.55,0),(crunch(.3,k+30),.7,.02)) for k in range(3)])
 make('driftUp',-7,[plate(mixd((low(hiss(1.),900)*env(1.,.12,.5),1.2,0),(beast(.9,48,80,1590),1,.1),(crunch(.8,41,24),.8,0)),.15)],duck=.7)

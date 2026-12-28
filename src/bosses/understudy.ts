@@ -3,12 +3,12 @@ import type { HeroName } from '../heroes';
 import type { Boss, Game, Hero, Point, Shot } from '../sim';
 import { PEEP } from '../station';
 const CHUNK = 24, WIDE = 0.6;
-export const FLOOR = { w: 15, d: 13 }, LEAP = 0.95, LAND = 1.35, PICK = 6;
+export const FLOOR = { w: 19, d: 16 }, MID = { x: FLOOR.w / 2, z: FLOOR.d / 2 }, LEAP = 0.95, LAND = 1.35, PICK = 6;
 /** One of several people who all look like you. */
 export interface Copy extends Point { fx: number; fz: number; real: boolean; gone: boolean }
 export class Understudy implements Boss {
   readonly max = 72; hp = 72; phase = 1; flash = 0; dead = 0; readonly burning = false; private chunk = CHUNK; private moves = 1; private burst = 0; private rounds = 0;
-  /** Whose part it has learned. */ who: HeroName = 'jet'; x = 7.5; y = 0; z = 2.8; fx = 0; fz = 1; t = 2; stride = 0;
+  /** Whose part it has learned. */ who: HeroName = 'jet'; x = MID.x; y = 0; z = 3.4; fx = 0; fz = 1; t = 2; stride = 0;
   mode: 'duel' | 'aim' | 'fire' | 'crouch' | 'leap' | 'sow' | 'cast' | 'wilt' = 'duel'; copies: Copy[] = []; /** Where it is coming down. */ spot = { x: 0, z: 0 }; private from = { x: 0, z: 0 };
   get open() { return this.mode === 'wilt'; }
   get tip() { return this.open ? 'It’s wilting! Shoot it!' : this.mode === 'cast' ? 'Which one has the leaf?' : 'Dodge! It’ll split up soon'; }
@@ -45,13 +45,13 @@ export class Understudy implements Boss {
   private rest(t: number) { this.mode = 'duel'; this.t = t + 0.5 - this.phase * 0.12; }
   private gather() { const c = this.copies.find(q => q.real)!; this.x = c.x; this.z = c.z; this.copies = []; }
   /** Everybody take your places. */
-  private deal(g: Game) { const n = 2 + this.phase, turn = g.time * 1.3, lucky = Math.floor(Math.abs(Math.sin(g.time * 12.9898 + this.moves)) * n); this.mode = 'cast'; this.t = PICK; this.copies = Array.from({ length: n }, (_, i) => { const a = turn + i / n * Math.PI * 2; return { x: 7.5 + Math.cos(a) * 4.9, y: 0, z: 6.5 + Math.sin(a) * 4.1, fx: 0, fz: 1, real: i === lucky, gone: false }; }); g.emit('studySplit', { x: 7.5, y: 0, z: 6.5 }); }
+  private deal(g: Game) { const n = 2 + this.phase, turn = g.time * 1.3, lucky = Math.floor(Math.abs(Math.sin(g.time * 12.9898 + this.moves)) * n); this.mode = 'cast'; this.t = PICK; this.copies = Array.from({ length: n }, (_, i) => { const a = turn + i / n * Math.PI * 2; const wide = Math.cos(a) * 2.9, deep = Math.sin(a) * 3.7; return { x: MID.x + deep + wide, y: 0, z: MID.z + deep - wide, fx: 0, fz: 1, real: i === lucky, gone: false }; }); g.emit('studySplit', { x: MID.x, y: 0, z: MID.z }); }
   private think(g: Game) {
     this.moves++; const m = this.moves % 4;
     if (m === 0) { this.rounds = 0; this.deal(g); }
     else if (m === 1 || m === 3 && this.phase > 1 && this.moves % 8 === 7) { this.mode = 'aim'; this.t = 0.7; g.emit('studyAim', this); }
     else if (m === 2) { this.mode = 'crouch'; this.t = 0.55; g.emit('studyAim', this); }
-    else { this.mode = 'sow'; this.t = 0.9; g.emit('studySow', this); for (let i = g.foes.filter(f => f.kind === 'pod').length; i < this.phase; i++) g.addFoe('pod', { x: i % 2 ? 1.2 : FLOOR.w - 1.2, y: 0, z: i > 1 ? 11.6 : 3 }, 1.4 + i * 0.5, i * 2); }
+    else { this.mode = 'sow'; this.t = 0.9; g.emit('studySow', this); for (let i = g.foes.filter(f => f.kind === 'pod').length; i < this.phase; i++) g.addFoe('pod', { x: i % 2 ? 1.2 : FLOOR.w - 1.2, y: 0, z: i > 1 ? FLOOR.d - 1.4 : 3 }, 1.4 + i * 0.5, i * 2); }
   }
   private bump(g: Game, h: Hero, p: Point) { if (h.safe > 0) return; g.hurt(h, h.x - p.x + 0.01, h.z - p.z); h.safe = 2; }
   private hit(g: Game, p: Point, n: number) {
