@@ -15,6 +15,9 @@ import { station } from '../sets/station';
 import { understudyStage } from '../bosses/understudyStage';
 import * as twelve from './starlet';
 import { starlet } from '../sets/starlet';
+import * as thirteen from './palace';
+import { palace } from '../sets/palace';
+import { zorvaneStage } from '../bosses/zorvaneStage';
 import { doloresStage } from '../bosses/doloresStage';
 import { moon } from '../sets/moon';
 import { seleniaStage } from '../bosses/seleniaStage';
@@ -241,4 +244,31 @@ const leadingLady: Reel = {
     : stars >= 3 ? { head: 'A smash! And a crunch! And a splinter!', body: `Nine hundred sheets of balsa gave their lives for this picture. ${dead === 0 ? 'Nobody else did' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still under one of them`}.` }
     : { head: 'Insurers walk out', body: 'They stayed for the first reel, holding hands. By the second they had stopped counting houses and started counting exits.' },
 };
-export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair, shopping, lunacy, impostors, leadingLady];
+const finalReel: Reel = {
+  title: ['Emperor of the', 'Final Reel!'], tagline: 'Nine galaxies! One seat left! It’s YOURS!', scenes: thirteen.levels(), cast: ['usher', 'hound', 'trooper', 'tread', 'zorvane'], cues: ['palace', 'palace', 'jammed', 'emperor'], set: palace, stage: zorvaneStage,
+  boss: 'Emperor Zorvane', useLever: '', last: [['zorvane', 'My CAPE! Who put a FLOOR there? CUT! CUT! Stop FILMING!'], ['vivian', 'Oh, we’re not going to stop filming.']],
+  taunts: { 2: [['zorvane', 'You dare touch my CHAIR? Then I shall be the BIGGEST star there has EVER been! LITERALLY!']], 3: [['zorvane', 'Very well! A DUEL! I do my own stunts! I have NEVER ONCE fallen over!']] },
+  splash: { tall: 'final-tall', wide: 'final-wide', alt: 'Emperor Zorvane towers over his Art Deco palace with a strip of film in each fist, while {full} charges up the steps through rocket ushers' },
+  panels: [
+    { art: 'premiere', caption: 'TONIGHT! Live from Neptune! Nine galaxies have tuned in to watch the Earth surrender.', speech: '', sting: 'panel1' },
+    { art: 'frontrow', caption: 'By the end of the picture, they have been told, there will be no Earth left to refund.', speech: '', sting: 'panel2' },
+    { art: 'topbilling', caption: '', speech: 'Written by ME! Directed by ME! Starring ME! Catering by MY MOTHER!', sting: 'zorvane' },
+    { art: 'splice', caption: '', starring: true, speech: { jet: 'Thirteen pictures, one paycheck. Let’s finish this and go get a hamburger.', rosa: 'For twelve reels I have been polite. That was the warm-up.', arjun: 'If we swap the last reel, he can’t end the world. He can only end the film.', chip: 'I finally learned my line! …Line?', eight: 'I began this picture as scenery. I intend to finish it as a problem.' }, sting: 'panel2' },
+  ],
+  ending: {
+    title: ['The', 'End!'], tagline: 'No Earths were harmed.', splash: { tall: 'end-tall', wide: 'end-wide', alt: '{full} and the whole crew ride home on a rocket bike and a borrowed scissors, waving, as the palace fizzles behind them' },
+    panels: [
+      { art: 'trip', frames: 8, caption: 'That night nine galaxies sat down to watch the world end. Somebody had changed the last reel.', speech: '', sting: 'panel1' },
+      { art: 'housefull', caption: 'It ran for eleven years.', speech: 'AGAIN! Show it AGAIN!', sting: 'panel2' },
+      { art: 'beloved', caption: '', speech: 'It is a TRAGEDY! Why are they LAUGHING? Why do they LOVE me? STOP IT!', sting: 'zorvane' },
+      { art: 'lastcall', caption: '', starring: true, speech: { jet: 'So, Vivian. What’s shooting Monday?', rosa: 'I would like it noted that I never once took off the mask.', arjun: 'Correct about everything. And this time somebody said thank you!', chip: 'They want me for the sequel! I’m playing ME!', eight: 'I have joined the union. I AM the union.' }, sting: 'panel2' },
+    ],
+  },
+  photo: { art: 'standingovation', alt: '{full} takes a bow with the whole crew in front of the palace, while Emperor Zorvane lies face down in his own cape' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'The Emperor has no close', body: 'Nine galaxies tuned in for the end of the world and got the funniest fall in motion picture history. Ten crew home, one tyrant flat, and not a dry eye stalk in the house.' }
+    : r.crew === 10 ? { head: 'All ten home in time for the credits', body: `It took ${r.takes} takes, and one of them was mostly shouting, but our star has emptied the palace and filled every seat in the galaxy.` }
+    : r.crew === 0 ? { head: 'Tyrant toppled, crew still upstairs', body: 'A magnificent victory, marred only by ten people on various balconies asking whether anybody was coming back.' }
+    : stars >= 3 ? { head: 'Galaxy laughs itself hoarse', body: `The villain fell over his cape and ${dead === 1 ? 'one member of the crew has' : `${dead} of the crew have`} been left behind to sweep up. We laughed until the third thing.` }
+    : { head: 'Final reel just about reaches the end', body: 'Our star was trodden on, set alight and shown to the wrong seat. Then the Emperor fell over. We are calling it a triumph.' },
+};
+export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair, shopping, lunacy, impostors, leadingLady, finalReel];

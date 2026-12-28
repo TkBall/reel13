@@ -30,7 +30,7 @@ export class Polar {
     this.snow = new THREE.InstancedMesh(new THREE.SphereGeometry(.055, 6, 5), flat(0xffffff), 130); this.snow.frustumCulled = false; view.room.add(this.snow); this.flakes = Array.from({ length: 130 }, () => [Math.random() * (game.level.cols + 12) - 6, Math.random() * 11 - 2, Math.random() * (game.level.rows + 12) - 6, .5 + Math.random()]);
   }
   event(e: GameEvent) {
-    const { view, green, powder, ice } = this, { cream, yellow, orange, pink, red } = view.mats, pick = (...w: string[]) => w[Math.floor(Math.random() * w.length)]; if (!this.game.station) return false;
+    const { view, green, powder, ice } = this, { cream, yellow, orange, pink, red } = view.mats, pick = (...w: string[]) => w[Math.floor(Math.random() * w.length)]; if (!this.game.station && !this.game.films) return false;
     switch (e.name) {
       case 'podOut': view.word(e.n ? pick('AHA!', 'CAUGHT!', 'VEGETABLE!') : pick('SURPRISE!', 'THANK YOU!', 'NOT GARY!'), e.n ? '#4fae3a' : '#e4251b', e.x, e.y + 3, e.z, 2.9); view.chunks(20, [green, green, yellow, cream], { ...e, y: e.y + 1 }, .55, 1.3); view.jolt(.2); return true;
       case 'podWarn': view.word(pick('HNNNGH!', 'PTT…'), '#4fae3a', e.x, e.y + 2.8, e.z, 1.3); return true;

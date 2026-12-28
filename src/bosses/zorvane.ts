@@ -2,7 +2,7 @@
 import type { Boss, Game, Hero, Point, Shot } from '../sim';
 import type { Film } from '../films';
 const CHUNK = 44;
-export const FLOOR = { w: 22, d: 18 }, /** How high the throne flies. */ HIGH = 3, /** How big he makes himself. */ BIG = 3, SHOCK = 6.5, RING = 7.5, LANE = 0.8, TRIPPED = 4.6, SETTLE = 7;
+export const FLOOR = { w: 22, d: 18 }, /** How high the throne flies. */ HIGH = 3, /** How big he makes himself. */ BIG = 2.5, SHOCK = 6.5, RING = 7.5, LANE = 0.8, TRIPPED = 4.6, SETTLE = 7;
 /** The film that ruins each act for him. */
 export const RUIN: Record<number, Film> = { 1: 'moon', 2: 'city', 3: 'ice' };
 /** How long he puts up with it before he cuts back to a film he likes. */

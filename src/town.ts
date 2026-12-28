@@ -68,7 +68,7 @@ export class Town {
     return { w, hot, cold: dead, pulses, strip, zig, from, to };
   }
   event(e: GameEvent) {
-    const { view, dust, balsa, spark } = this, { cream, yellow, red, orange, ink, tin } = view.mats, pick = (...w: string[]) => w[Math.floor(Math.random() * w.length)]; if (!this.game.city) return false;
+    const { view, dust, balsa, spark } = this, { cream, yellow, red, orange, ink, tin } = view.mats, pick = (...w: string[]) => w[Math.floor(Math.random() * w.length)]; if (!this.game.city && !this.game.films) return false;
     switch (e.name) {
       case 'chip': view.chunks(3, [balsa, cream], { ...e, y: Math.max(.5, e.y + .6) }, .4, .7); return true;
       case 'crunch': view.word(pick('CRUNCH!', 'SQUASH!', 'KRUNKLE!', 'OOPS!', 'BALSA!'), '#f26b1d', e.x, 2.1, e.z, 2.6); view.wave(e.x, .08, e.z, 1.6, C.cream); view.chunks(18, [balsa, dust, red, cream], { ...e, y: .4 }, .55, 1.2); view.jolt(.3); return true;

@@ -4,6 +4,7 @@ import { BIOS, fill, own, starring } from './cast';
 import { HERO_NAMES, type HeroName } from './heroes';
 import type { Panel, Reel, Result } from './reel';
 import { MAX_HEARTS, type Game } from './sim';
+import { COUNT } from './films';
 import { isTouch, padConnected } from './input';
 import type { Ridden } from './chase';
 import { serials, type Serial } from './chase';
@@ -21,19 +22,21 @@ type Poster = Pick<Reel, 'title' | 'tagline' | 'splash' | 'panels'>;
 const splash = (r: Poster): HTMLElement => { const p = document.createElement('picture'), s = document.createElement('source'); s.media = '(orientation: portrait)'; s.srcset = `page/${starring(r.splash.wide, lead)}.webp`; p.append(s, picture(starring(r.splash.tall, lead), fill(r.splash.alt, lead))); return p; };
 const poster = (r: Poster) => `<h2${r.title[1].length > 14 ? ' class="long"' : ''}>${r.title[0]} <b>${r.title[1]}</b></h2><p class="tag">${r.tagline}</p>`;
 /** Fetches a reel's printed pages ahead of time so panels slam in without a pause. */
-export function warmPages(r: Poster) { for (const p of r.panels) picture(artOf(p)); for (const n of Object.keys(NAMES)) picture(faceOf(n as Speaker)); splash(r); }
+export function warmPages(r: Poster) { for (const p of r.panels) if (!p.frames) picture(artOf(p)); for (const n of Object.keys(NAMES)) picture(faceOf(n as Speaker)); splash(r); }
 
+/** A few pictures shown one after another for ever, like the end of the film. */
+function loop(name: string, n: number) { const i = picture(`${name}0`), all = Array.from({ length: n }, (_, k) => picture(`${name}${k}`)); let k = 0; const timer = setInterval(() => { if (!i.isConnected) { clearInterval(timer); return; } if (matchMedia('(prefers-reduced-motion:reduce)').matches) k = n - 2; k = (k + 1) % n; if (all[k].complete) i.src = all[k].src; }, 125); return i; }
 /** The comic page: panels slam in one per tap, then the last tap starts the reel. */
-export function showComic(reel: Poster, label: string, done: () => void) {
+export function showComic(reel: Poster, label: string, done: () => void, last = 'Roll camera!') {
   const page = $('comic'), grid = $('panels'); page.hidden = false; let shown = 0; grid.classList.toggle('duo', reel.panels.length === 2);
-  const art = [splash(reel), ...reel.panels.map(p => picture(artOf(p)))], STINGS: Sting[] = ['panel0', ...reel.panels.map(p => p.sting)];
+  const art = [splash(reel), ...reel.panels.map(p => p.frames ? loop(p.art, p.frames) : picture(artOf(p)))], STINGS: Sting[] = ['panel0', ...reel.panels.map(p => p.sting)];
   grid.replaceChildren(...art.map((c, i) => {
-    const f = document.createElement('figure'), p = reel.panels[i - 1]; f.className = `p${i}`; f.append(c);
+    const f = document.createElement('figure'), p = reel.panels[i - 1]; f.className = `p${i}${p?.frames ? ' loop' : ''}`; f.append(c);
     if (i === 0) f.insertAdjacentHTML('beforeend', `${poster(reel)}<span class="reel">${label}</span>`);
     if (p?.caption) { const e = document.createElement('p'); e.className = 'cap'; e.textContent = own(p.caption, lead); f.append(e); } if (p?.speech) { const e = document.createElement('p'); e.className = 'say'; e.textContent = own(p.speech, lead); f.append(e); }
     return f;
   }));
-  const turn = () => { if (shown < art.length) { void sting(STINGS[shown]); grid.children[shown++].classList.add('in'); set('turn', shown === art.length ? 'Roll camera!' : 'Next panel'); } else finish(); };
+  const turn = () => { if (shown < art.length) { void sting(STINGS[shown]); grid.children[shown++].classList.add('in'); set('turn', shown === art.length ? last : 'Next panel'); } else finish(); };
   const finish = () => { page.hidden = true; done(); };
   $('turn').onclick = e => { e.stopPropagation(); turn(); }; grid.onclick = turn; $('skip').onclick = finish; turn();
 }
@@ -63,11 +66,14 @@ export function sceneCard(title: string, name: string, take: number) { set('card
 let shout = 0; export function say(text: string) { set('shout', text); const e = $('shout'); e.className = ''; void e.offsetWidth; e.className = 'pop'; clearTimeout(shout); shout = window.setTimeout(() => { e.className = ''; }, 1100); }
 
 const hearts = (n: number) => '♥'.repeat(Math.max(0, n)) + '♡'.repeat(MAX_HEARTS - Math.max(0, n));
+const FILM = { factory: 'FACTORY', ice: 'ICE', moon: 'MOON', city: 'CITY' };
+/** Three, two, one: the front of a reel of film, right across the picture. */
+function drawLeader(game: Game) { const f = game.films, on = !!f && f.count > 0 && !game.won; $('leader').hidden = !on; if (!on) return; const k = f.count / COUNT * 3, n = Math.ceil(k); set('leaderNo', String(n)); $('leader').style.setProperty('--turn', `${(n - k) * 360}deg`); set('leaderFilm', `${FILM[f.next!]} FILM`); }
 export function drawHud(game: Game, reel: Reel, crewSoFar: number, score: number) {
   drawTalk(); const h = game.heroes[0], p2 = game.heroes[1];
   set('hp1', hearts(h.hearts)); $('p2').hidden = !p2; if (p2) set('hp2', hearts(p2.hearts)); set('gun', `Gun ${'▮'.repeat(h.gun)}${'▯'.repeat(3 - h.gun)}`); set('bombs', `Bombs ${h.bombs}`); set('crew', `Crew ${crewSoFar + game.crew.filter(c => c.free).length}/10`); set('score', `${score + game.score}`);
-  const crew = game.nearCrew(h) ?? game.nearPod(h), lever = game.nearLever(h), coil = game.nearCoil(h), mirror = game.nearMirror(h); $('use').hidden = !crew && !lever && !coil && !mirror; $('bBomb').classList.toggle('none', h.bombs === 0); $('bHover').classList.toggle('none', h.rest > 0);
-  const leap = game.moon ? game.heroes.map(h => game.moon!.leap(h)).find(l => l) : undefined; $('hint').hidden = !crew && !lever && !coil && !mirror && !leap; if (crew || lever || coil || mirror) set('hint', `${isTouch ? 'Tap USE' : 'Press E'} to ${crew ? 'free the crew' : lever && game.isValve(lever) ? (game.tide!.up ? 'let the water out' : 'let the water in') : lever ? (game.boss ? reel.useLever : 'turn it on') : coil ? 'turn the coil' : 'turn the mirror'}`); else if (leap) set('hint', leap.over ? 'Now shoot BACK the way you came!' : 'Too far! JUMP, then shoot BACKWARDS');
+  const crew = game.nearCrew(h) ?? game.nearPod(h), lever = game.nearLever(h), coil = game.nearCoil(h), mirror = game.nearMirror(h), stand = crew || lever || coil || mirror ? undefined : game.nearStand(h); drawLeader(game); $('use').hidden = !crew && !lever && !coil && !mirror && !stand; $('bBomb').classList.toggle('none', h.bombs === 0); $('bHover').classList.toggle('none', h.rest > 0);
+  const leap = game.moon ? game.heroes.map(h => game.moon!.leap(h)).find(l => l) : undefined; $('hint').hidden = !crew && !lever && !coil && !mirror && !stand && !leap; if (crew || lever || coil || mirror || stand) set('hint', `${isTouch ? 'Tap USE' : 'Press E'} to ${crew ? 'free the crew' : lever && game.isValve(lever) ? (game.tide!.up ? 'let the water out' : 'let the water in') : lever ? (game.boss ? reel.useLever : 'turn it on') : coil ? 'turn the coil' : stand ? `show the ${FILM[game.films!.coming]} film` : 'turn the mirror'}`); else if (leap) set('hint', leap.over ? 'Now shoot BACK the way you came!' : 'Too far! JUMP, then shoot BACKWARDS');
   $('join').hidden = !!p2 || !padConnected();
 const b = game.boss; $('boss').hidden = !b; if (b) { set('bossName', reel.boss); ($('bossBar') as HTMLElement).style.width = `${b.hp / b.max * 100}%`; $('boss').classList.toggle('open', b.open); set('bossTip', b.tip); }
 }

@@ -58,8 +58,10 @@ function wrapScene() {
   total.crew += game.crew.filter(c => c.free).length; total.takes += game.take; total.time += game.time; total.score += game.score; guns = [game.heroes[0].gun, game.heroes[1]?.gun ?? 1]; running = false;
   void sting('clear');
   if (scene < reel.scenes.length - 1) { say('CUT! PRINT IT!'); setTimeout(() => openScene(scene + 1), 1100); return; }
-  const n = REELS.indexOf(reel); say('THAT’S A WRAP!'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showReview(reel, n + 1, total, () => startReel(n, 0), serials.some(q => q.after === n) ? { text: 'To the rocket bike!', go: () => presentRide(serials.findIndex(q => q.after === n)) } : n + 1 < REELS.length ? { text: 'Next reel', go: () => present(n + 1, false) } : null); }, 3200);
+  const n = REELS.indexOf(reel); say('THAT’S A WRAP!'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showReview(reel, n + 1, total, () => startReel(n, 0), serials.some(q => q.after === n) ? { text: 'To the rocket bike!', go: () => presentRide(serials.findIndex(q => q.after === n)) } : n + 1 < REELS.length ? { text: 'Next reel', go: () => present(n + 1, false) } : reel.ending ? { text: 'See how it ends', go: theEnd } : null); }, 3200);
 }
+/** The last page of all, and then the front door. */
+function theEnd() { document.body.classList.remove('playing'); showComic(reel.ending!, 'The last page', () => { stopMusic(); $('start').hidden = false; }, 'Back to the title'); }
 function handleEvents() {
   for (const e of game.events) {
     play(e.name, ...view.hear(e), e.n); view.onEvent(e);
