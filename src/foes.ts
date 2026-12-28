@@ -407,7 +407,7 @@ function pod(g: Game, f: Foe, dt: number) {
 }
 /** Howls, then runs at you flat out. On ice it cannot stop, and has never learned. */
 function hound(g: Game, f: Foe, dt: number) {
-  const ice = () => g.level.kinds[Math.floor(f.z)]?.[Math.floor(f.x)] === 'ice'; if (settle(g, f, dt)) { f.charging = false; f.x += f.fx * 3 * dt; f.z += f.fz * 3 * dt; return; } const t = g.target(f, 10);
+  const ice = () => g.icy(f.x, f.z); if (settle(g, f, dt)) { f.charging = false; f.x += f.fx * 3 * dt; f.z += f.fz * 3 * dt; return; } const t = g.target(f, 10);
   if (f.charging) {
     f.leap -= dt; const fast = f.leap > 0 ? 8.6 : Math.max(0, 8.6 + f.leap * 5.5), nx = f.x + f.fx * fast * dt, nz = f.z + f.fz * fast * dt; if (g.surface(nx + f.fx * 0.35, nz + f.fz * 0.35, f.y) > f.y + STEP) { f.charging = false; f.timer = 1.5; f.dazed = 0.9; g.emit('houndSkid', f); return; } f.x = nx; f.z = nz; g.touch(f, 0.7);
     if (f.leap <= 0 && (!ice() || fast < 0.4)) { f.charging = false; f.timer = 1.1 + Math.abs(Math.sin(f.wander)) * 0.8; } return;
@@ -455,7 +455,22 @@ function plane(g: Game, f: Foe, dt: number) {
   f.wander += dt; const cx = t ? t.hero.x : f.hx, cz = t ? t.hero.z : f.hz, dx = f.x - cx, dz = f.z - cz, l = Math.hypot(dx, dz) || 1, pull = Math.max(-1, Math.min(1, 4.8 - l)); f.fx = (dx * pull - dz) / l; f.fz = (dz * pull + dx) / l; const n = Math.hypot(f.fx, f.fz) || 1; f.fx /= n; f.fz /= n;
   const x = f.x + f.fx * 3.2 * dt, z = f.z + f.fz * 3.2 * dt; if (!over(x, z)) { f.x = x; f.z = z; f.y += (CEILING + Math.sin(f.wander * 2) * 0.15 - f.y) * Math.min(1, dt * 2); } else f.y = Math.min(4.2, f.y + dt * 4); if (t && f.timer <= 0 && l < 7) { f.warn = 0.8; g.emit('planeWarn', f); }
 }
+// ---------- Reel 13 ----------
+/** How high an usher hangs about, how fast one comes down the aisle, and how long it takes to get its breath back. */
+export const HANG = 1.7, AISLE = 13, PUFFED = 1.5;
+/** Hangs about, shines its torch on you, follows you with it, and then shows you to your seat. asleep: getting its breath back on the carpet. */
+function usher(g: Game, f: Foe, dt: number) {
+  const floor = Math.max(0, g.surface(f.x, f.z, f.y)), t = g.target({ ...f, y: floor + 0.4 }, 11), over = (x: number, z: number) => g.surface(x, z, 9) > floor + 1.3;
+  if (f.asleep) { f.y = floor + 0.55; f.leap -= dt; if (f.leap <= 0) { f.asleep = false; f.timer = 1.1; } return; }
+  if (f.charging) { f.leap -= dt; f.y += (floor + 0.7 - f.y) * Math.min(1, dt * 9); const x = f.x + f.fx * AISLE * dt, z = f.z + f.fz * AISLE * dt; if (over(x, z) || f.leap <= 0) { f.charging = false; f.asleep = true; f.leap = PUFFED; g.emit('usherLand', f); return; } f.x = x; f.z = z; g.touch(f, 0.75); return; }
+  f.y += (floor + HANG + Math.sin(g.time * 2.4 + f.wander) * 0.15 - f.y) * Math.min(1, dt * 4);
+  if (f.warn > 0) { f.warn -= dt; if (t && f.warn > 0.16) face(f, t.hero, t.near); if (f.warn <= 0) { f.warn = 0; f.charging = true; f.leap = 0.72; g.emit('usherDive', f); } return; }
+  if (!t) { f.wander += dt * 0.7; f.fx = Math.cos(f.wander); f.fz = Math.sin(f.wander); } else { face(f, t.hero, t.near); if (f.timer <= 0 && t.near < 7.5) { f.warn = 0.8; g.emit('usherWarn', f); return; } }
+  const pull = t ? Math.max(-2, Math.min(2.6, (t.near - 5) * 1.4)) : 1.2, side = t ? Math.sin(g.time * 0.8 + f.wander) * 1.8 : 0, x = (f.fx * pull - f.fz * side) * dt, z = (f.fz * pull + f.fx * side) * dt; if (!over(f.x + x, f.z)) f.x += x; if (!over(f.x, f.z + z)) f.z += z;
+}
+
 export const FOES: Record<FoeKind, Nature> = {
+  usher: { hp: 5, tall: 0.9, score: 350, flies: true, dies: 'boom', move: usher },
   tread: { hp: 2, tall: 0.8, score: 100, dies: 'boom', move: tread },
   army: { hp: 3, tall: 0.6, score: 150, dies: 'scatter', move: army },
   plane: { hp: 2, tall: 0.6, score: 200, flies: true, dies: 'planeDown', move: plane },

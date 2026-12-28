@@ -11,6 +11,7 @@ import { Shop } from './shop';
 import { MOON, Moon } from './moon';
 import { ICE, posing, Station } from './station';
 import { City } from './city';
+import { Films } from './films';
 import { HEROES, type HeroName } from './heroes';
 import { tuning } from './tuning';
 
@@ -67,7 +68,8 @@ export type EventName = 'jump' | 'land' | 'shoot' | 'robotShoot' | 'hit' | 'boom
   | 'display' | 'grille' | 'dummyGo' | 'dummyStop' | 'hatOn' | 'hatFlap' | 'hatPop' | 'mummyWind' | 'mummyLash' | 'unwrap' | 'managerWrap' | 'managerSnag' | 'managerSpun' | 'managerRewrap' | 'managerWarn' | 'managerLash' | 'managerSale' | 'managerTag' | 'managerBell' | 'managerHit'
   | 'button' | 'airlock' | 'web' | 'spiderHiss' | 'spiderLeap' | 'spiderLand' | 'trooperAim' | 'trooperShoot' | 'helmetPop' | 'craterPucker' | 'craterSpit' | 'craterGrumble' | 'craterRock' | 'moonRock' | 'seleniaRaise' | 'seleniaJab' | 'seleniaSpin' | 'seleniaRing' | 'seleniaWeave' | 'seleniaCall' | 'seleniaSkirt' | 'seleniaHit' | 'seleniaRise'
   | 'slide' | 'podOut' | 'podWarn' | 'podThrow' | 'seed' | 'podBurst' | 'faint' | 'hatch' | 'howl' | 'houndDash' | 'houndSkid' | 'houndDies' | 'driftUp' | 'driftWarn' | 'driftFlop' | 'driftDies' | 'studyAim' | 'studyShoot' | 'studyLeap' | 'studyLand' | 'studySow' | 'studySplit' | 'studyWrong' | 'studyWilt' | 'studyRise' | 'studyHit' | 'studyBlock'
-  | 'chip' | 'honk' | 'crunch' | 'topple' | 'blackout' | 'mended' | 'buzz' | 'tied' | 'snapRope' | 'ropeWarn' | 'rope' | 'scatter' | 'treadAim' | 'treadShoot' | 'planeWarn' | 'planeDive' | 'planeDown' | 'shell' | 'doloresAim' | 'doloresStamp' | 'doloresShock' | 'doloresKneel' | 'doloresReach' | 'doloresSweep' | 'doloresLift' | 'doloresThrow' | 'doloresShoe' | 'doloresHit' | 'doloresRise' | 'doloresPay' | 'doloresSwat';
+  | 'chip' | 'honk' | 'crunch' | 'topple' | 'blackout' | 'mended' | 'buzz' | 'tied' | 'snapRope' | 'ropeWarn' | 'rope' | 'scatter' | 'treadAim' | 'treadShoot' | 'planeWarn' | 'planeDive' | 'planeDown' | 'shell' | 'doloresAim' | 'doloresStamp' | 'doloresShock' | 'doloresKneel' | 'doloresReach' | 'doloresSweep' | 'doloresLift' | 'doloresThrow' | 'doloresShoe' | 'doloresHit' | 'doloresRise' | 'doloresPay' | 'doloresSwat'
+  | 'projector' | 'leader' | 'filmChange' | 'ejected' | 'usherWarn' | 'usherDive' | 'usherLand' | 'zorOrder' | 'zorRayWarn' | 'zorRay' | 'zorCall' | 'zorCut' | 'zorShield' | 'zorHit' | 'zorNext' | 'zorGrow' | 'zorStep' | 'zorStomp' | 'zorShrink' | 'zorBonk' | 'zorLunge' | 'zorSwish' | 'zorSlip' | 'zorTrip' | 'zorUp' | 'zorLast';
 export interface GameEvent extends Point { name: EventName; n: number }
 
 export const STEP = 0.3;
@@ -84,7 +86,7 @@ export class Game {
   door = { open: 0, wanted: false, leaving: 0 };
   /** Lightning, drawn for a moment and then gone. */ arcs: { pts: Point[]; t: number }[] = [];
   /** Chip's stunt double. Everything that can aim aims at this. */ lure: (Point & { life: number; flash: number }) | null = null;
-  sand!: Sand; tide: Tide | null = null; storm: Storm | null = null; ooze: Ooze | null = null; herd: Herd | null = null; hall: Hall | null = null; shop: Shop | null = null; moon: Moon | null = null; station: Station | null = null; city: City | null = null; lobs: Lob[] = []; /** Levers whose rocks have gone. */ private blown = new Set<number>(); /** Seconds to the next gust, and to its tumbleweeds. */ wind = { next: 5, weeds: -1 };
+  sand!: Sand; tide: Tide | null = null; storm: Storm | null = null; ooze: Ooze | null = null; herd: Herd | null = null; hall: Hall | null = null; shop: Shop | null = null; moon: Moon | null = null; station: Station | null = null; city: City | null = null; films: Films | null = null; lobs: Lob[] = []; /** Levers whose rocks have gone. */ private blown = new Set<number>(); /** Seconds to the next gust, and to its tumbleweeds. */ wind = { next: 5, weeds: -1 };
   boss: Boss | null = null; events: GameEvent[] = []; take = 1; time = 0; won = false; score = 0;
 
   constructor(readonly level: Level, readonly cast: HeroName[], private guns: number[] = [1, 1]) { this.reset(); }
@@ -96,7 +98,7 @@ export class Game {
     this.foes = [];
     for (const f of level.foes) { const q = this.addFoe(f.kind, at(f), 1 + f.n * 0.4, f.n * 2); q.asleep = f.asleep; q.size = f.size; if (f.kind === 'blob') q.hp = f.size * 2; }
     for (const [i, p] of level.def.drones.entries()) this.addFoe('drone', { x: p.ax + 0.5, y: p.floor + DRONE_UP, z: p.az + 0.5 }, 1 + i * 0.4, i * 2).path = p;
-    this.tide = level.def.water && new Tide(level.def.water); this.storm = level.def.storm && new Storm(level.def.storm, level.heights); this.ooze = level.def.ooze && new Ooze(level.def.ooze, level); this.herd = level.def.herd && new Herd(level.def.herd); this.hall = level.def.hall && new Hall(level.def.hall); this.shop = level.def.shop && new Shop(level.def.shop); this.moon = level.def.moon && new Moon(level.def.moon, level.heights, level.kinds); this.station = level.def.station && new Station(level.def.station); this.city = level.def.city && new City(level.def.city, level); this.sand = new Sand(level, level.def.boss !== null); this.lobs = []; this.blown.clear(); this.wind = { next: 5, weeds: -1 };
+    this.tide = level.def.water && new Tide(level.def.water); this.storm = level.def.storm && new Storm(level.def.storm, level.heights); this.ooze = level.def.ooze && new Ooze(level.def.ooze, level); this.herd = level.def.herd && new Herd(level.def.herd); this.hall = level.def.hall && new Hall(level.def.hall); this.shop = level.def.shop && new Shop(level.def.shop); this.moon = level.def.moon && new Moon(level.def.moon, level.heights, level.kinds); this.station = level.def.station && new Station(level.def.station); this.city = level.def.city && new City(level.def.city, level); this.films = level.def.films ? new Films(level.def.films, level) : null; this.sand = new Sand(level, level.def.boss !== null); this.lobs = []; this.blown.clear(); this.wind = { next: 5, weeds: -1 };
     this.crew = level.crew.map(c => ({ ...below(c), free: false, faint: 0 }));
     const pick = (kind: Pickup['kind']) => (c: { c: number; r: number }) => ({ ...below(c), kind, taken: false });
     this.pickups = [...level.gems.map(pick('gem')), ...level.snacks.map(pick('snack')), ...level.bombs.map(pick('bomb'))];
@@ -128,6 +130,10 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   }
 
   // ---------- The floor ----------
+  /** On the Moon, or in a film about it. */
+  get airless() { return !!this.moon || this.films?.film === 'moon'; }
+  /** Ice underfoot, real or projected. */
+  icy(x: number, z: number) { const c = Math.floor(x), r = Math.floor(z); return this.level.kinds[r]?.[c] === 'ice' || !!this.films?.slick(c, r); }
   private rampAt(c: number, r: number) { return this.ramps.find(({ def: d }) => c >= d.c && c < d.c + 2 && r >= d.r && r < d.r + d.len); }
   private liftAt(c: number, r: number) { return this.lifts.find(l => l.def.c === c && l.def.r === r); }
   /** Height of the floor at a point, for someone at height y. -Infinity over empty space. */
@@ -135,7 +141,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     const deck = this.boss?.floor(x, z, y); if (deck !== null && deck !== undefined) return deck;
     const c = Math.floor(x), r = Math.floor(z), ramp = this.rampAt(c, r);
     const d = this.level.door; if (d && this.inDoorway(c, r)) { const y = this.level.heights[d.r][d.c]; return this.door.open > 0.75 || this.door.leaving > 0 ? y : y + 3; }
-    const wired = this.storm?.surface(c, r); if (wired !== undefined) return wired; const goo = this.ooze?.surface(c, r); if (goo !== undefined) return goo; const smashed = this.herd?.surface(c, r); if (smashed !== undefined) return smashed; const shut = this.hall?.surface(c, r); if (shut !== undefined) return shut; const grille = this.shop?.surface(c, r); if (grille !== undefined) return grille; const lock = this.moon?.surface(c, r); if (lock !== undefined) return lock; const hatch = this.station?.surface(c, r); if (hatch !== undefined) return hatch; const flat0 = this.city?.surface(c, r); if (flat0 !== undefined) return flat0;
+    const wired = this.storm?.surface(c, r); if (wired !== undefined) return wired; const goo = this.ooze?.surface(c, r); if (goo !== undefined) return goo; const smashed = this.herd?.surface(c, r); if (smashed !== undefined) return smashed; const shut = this.hall?.surface(c, r); if (shut !== undefined) return shut; const grille = this.shop?.surface(c, r); if (grille !== undefined) return grille; const lock = this.moon?.surface(c, r); if (lock !== undefined) return lock; const hatch = this.station?.surface(c, r); if (hatch !== undefined) return hatch; const flat0 = this.city?.surface(c, r); if (flat0 !== undefined) return flat0; const scene = this.films?.surface(c, r); if (scene !== undefined) return scene;
     if (ramp) { const d = ramp.def; return d.base + (d.top - d.base) * ramp.rise * (1 - (z - d.r) / d.len); }
     const lift = this.liftAt(c, r); if (lift) return lift.y;
     const flat = this.flats.find(f => f.up && f.c === c && f.r === r); if (flat) return flat.y + FLAT_H;
@@ -164,6 +170,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   /** How fast the floor itself carries you here. */
   carry(x: number, z: number): [number, number] {
     const ramp = this.rampAt(Math.floor(x), Math.floor(z)); if (ramp) return [0, ramp.rise === 1 ? -RAMP_SPEED : 0];
+    const run = this.films?.carry(Math.floor(x), Math.floor(z)); if (run) return run;
     const b = this.beltAt(x, z); if (!b) return [0, 0];
     const [dx, dz] = DIRS[b.dir], s = this.beltSpeed(b); return [dx * s, dz * s];
   }
@@ -185,6 +192,8 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   nearCoil(h: Hero) { return h.down ? undefined : this.storm?.coils.filter(q => q.def.kind !== 'socket' && !q.def.fixed && Math.hypot(h.x - q.x, h.z - q.z) < 1.5 && Math.abs(h.y - q.y) < 0.5).sort((a, b) => Math.hypot(h.x - a.x, h.z - a.z) - Math.hypot(h.x - b.x, h.z - b.z))[0]; }
   /** A mirror close enough to turn. */
   nearMirror(h: Hero) { return h.down ? undefined : this.hall?.mirrors.filter(m => !m.def.fixed && Math.hypot(h.x - m.x, h.z - m.z) < 1.5 && Math.abs(h.y) < 0.5).sort((a, b) => Math.hypot(h.x - a.x, h.z - a.z) - Math.hypot(h.x - b.x, h.z - b.z))[0]; }
+  /** A projector close enough to thread. */
+  nearStand(h: Hero) { return this.films?.near(h); }
   /** Somebody tied up who would like a word, but is not on the payroll. */
   nearPod(h: Hero) { return h.down ? undefined : this.foes.find(f => posing(f) && Math.hypot(h.x - f.x, h.z - f.z) < 1.1 && Math.abs(h.y - f.y) < 0.6); }
   nearCrew(h: Hero) { return h.down ? undefined : this.crew.find(c => !c.free && c.faint <= 0 && !this.buried(c) && Math.hypot(h.x - c.x, h.z - c.z) < 1.1 && Math.abs(h.y - c.y) < 0.6); }
@@ -194,7 +203,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   step(dt: number, intents: Intent[]) {
     if (this.won) return;
     this.time += dt;
-    this.moveMachines(dt); this.moveDoor(dt); this.sand.step(this, dt); this.blow(dt); if (this.tide) { this.tide.step(dt); this.float(); } this.storm?.step(this, dt); this.ooze?.step(this, dt); this.hall?.step(dt); this.shop?.step(this, dt); this.moon?.step(this, dt); this.station?.step(this, dt); this.city?.step(this, dt); this.moveLobs(dt);
+    this.moveMachines(dt); this.moveDoor(dt); this.sand.step(this, dt); this.blow(dt); if (this.tide) { this.tide.step(dt); this.float(); } this.storm?.step(this, dt); this.ooze?.step(this, dt); this.hall?.step(dt); this.shop?.step(this, dt); this.moon?.step(this, dt); this.station?.step(this, dt); this.city?.step(this, dt); this.films?.step(this, dt); this.moveLobs(dt);
     // Once you are through the door you keep walking into the dark
     this.heroes.forEach((h, i) => { if (h.down) return; if (this.through(h)) { h.safe = 1; this.moveHero(h, { ...noIntent(), mz: h.z > this.level.door!.r - 2.2 ? -0.75 : 0 }, dt); } else this.moveHero(h, intents[i], dt); });
     for (const f of this.foes) { f.flash -= dt; f.timer -= dt; f.guard -= dt; f.charge -= dt; f.ice -= dt; if (f.dazed > 0) this.daze(f, dt); else FOES[f.kind].move(this, f, dt); }
@@ -256,7 +265,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   private moveHero(h: Hero, it: Intent, dt: number) {
     h.rest -= dt; h.dash -= dt; h.safe -= dt; h.cool -= dt; h.coyote -= dt; h.buffer -= dt;
     // Run
-    if (h.grounded) h.slick = this.level.kinds[Math.floor(h.z)]?.[Math.floor(h.x)] === 'ice'; const icy = h.grounded && !!this.ooze?.icy(Math.floor(h.x), Math.floor(h.z)), k = Math.min(1, (h.slick ? h.grounded ? ICE.grip : ICE.air : icy ? 4.5 : h.grounded ? 14 : this.moon ? MOON.steer : 8) * dt), webbed = h.grounded && !!this.moon?.stuck(h), run = tuning.runSpeed * (h.tied > 0 ? 0.12 : webbed ? 0.4 : 1), gravity = this.moon ? MOON.gravity : tuning.gravity;
+    if (h.grounded) h.slick = this.icy(h.x, h.z); const icy = h.grounded && !!this.ooze?.icy(Math.floor(h.x), Math.floor(h.z)), k = Math.min(1, (h.slick ? h.grounded ? ICE.grip : ICE.air : icy ? 4.5 : h.grounded ? 14 : this.airless ? MOON.steer : 8) * dt), webbed = h.grounded && !!this.moon?.stuck(h), run = tuning.runSpeed * (h.tied > 0 ? 0.12 : webbed ? 0.4 : 1), gravity = this.airless ? MOON.gravity : tuning.gravity;
     h.vx += (it.mx * run - h.vx) * k; h.vz += (it.mz * run - h.vz) * k;
     const beam = this.beamAt(h), skill = HEROES[h.who];
     if (h.grounded || beam) h.fresh = true;
@@ -278,7 +287,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     if (it.jump && !h.prev.jump) h.buffer = 0.12;
     if (h.grounded) h.coyote = 0.1;
     if (h.buffer > 0 && h.coyote > 0) {
-      h.vy = Math.sqrt(2 * gravity * (this.moon ? MOON.jump * (webbed ? 0.4 : 1) : tuning.jumpHeight)); h.flung = false; h.grounded = false; h.buffer = h.coyote = 0; this.emit('jump', h);
+      h.vy = Math.sqrt(2 * gravity * (this.airless ? MOON.jump * (webbed ? 0.4 : 1) : tuning.jumpHeight)); h.flung = false; h.grounded = false; h.buffer = h.coyote = 0; this.emit('jump', h);
     }
     if (!it.jump && h.prev.jump && h.vy > 0 && !h.flung) h.vy *= 0.5;   // let go early for a small hop
     // Rocket pack
@@ -307,7 +316,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     if (h.vy <= 0 && (ny <= g || (wasGrounded && h.y - g < STEP))) {
       const hard = !wasGrounded && h.vy < -3.5; if (!wasGrounded) this.emit('land', h);
       h.y = g; h.vy = 0; h.grounded = true; h.hover = tuning.hoverTime; if (hard) this.city?.stomp(this, h);
-      if (this.plain(h.x, h.z, g) && !this.beltAt(h.x, h.z) && this.dry(h.x, h.z, g) && !this.sand.at(Math.floor(h.x), Math.floor(h.z)) && !this.ooze?.risky(Math.floor(h.x), Math.floor(h.z)) && !(this.boss && this.boss.floor(h.x, h.z, g) !== null)) { h.sx = h.x; h.sy = h.y; h.sz = h.z; }
+      if (this.plain(h.x, h.z, g) && !this.beltAt(h.x, h.z) && !this.films?.shifty(Math.floor(h.x), Math.floor(h.z)) && this.dry(h.x, h.z, g) && !this.sand.at(Math.floor(h.x), Math.floor(h.z)) && !this.ooze?.risky(Math.floor(h.x), Math.floor(h.z)) && !(this.boss && this.boss.floor(h.x, h.z, g) !== null)) { h.sx = h.x; h.sy = h.y; h.sz = h.z; }
     } else { h.y = ny; h.grounded = false; }
     const wet = h.y < -0.5 && this.level.kinds[Math.floor(h.z)]?.[Math.floor(h.x)] === 'pool' || !!this.tide?.covers(h) && this.surface(h.x, h.z, h.y) > -Infinity, stuck = !!this.ooze?.covers(h);
     if (h.y < -6 || wet || stuck) {
@@ -336,7 +345,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
       this.boss?.lever(this);
       for (const p of this.level.def.plugs) if (p.lever === lever.id) { this.blown.add(p.lever); const at = { x: p.c + p.w / 2, y: p.to, z: p.r + p.d / 2 }; this.emit('dynamite', at); this.blast(at, 2.2, 4, false); }
       this.power(lever.id);
-    } else if (coil) { this.storm!.turn(coil); this.emit('coilTurn', coil); } else if (mirror) { this.hall!.turn(mirror); this.emit('mirrorTurn', { x: mirror.x, y: 0.8, z: mirror.z }); }
+    } else if (coil) { this.storm!.turn(coil); this.emit('coilTurn', coil); } else if (mirror) { this.hall!.turn(mirror); this.emit('mirrorTurn', { x: mirror.x, y: 0.8, z: mirror.z }); } else { const stand = this.nearStand(h); if (stand) this.films!.thread(this, stand); }
   }
   /** Switches on everything wired to a lever or a socket. */
   power(id: number) {
