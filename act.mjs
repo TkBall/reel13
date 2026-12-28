@@ -1,7 +1,7 @@
 // Catches each hero mid-gun, mid-bomb and mid-trick.
 import { chromium } from 'playwright-core';
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:760,height:470}});p.on('pageerror',e=>console.log('ERR',e.message));
-await p.goto('http://localhost:8123/index.html#probe');await p.waitForFunction(()=>document.getElementById('loading').hidden);
+await p.addInitScript(()=>setInterval(()=>{if(!window.leaveClues)window.probe?.read()},16));await p.goto('http://localhost:8123/index.html#probe');await p.waitForFunction(()=>document.getElementById('loading').hidden);
 for(const who of process.argv.slice(2))for(const what of ['fire','trick','bomb']){
  await p.evaluate(([who,FAR,NOFOE])=>{document.getElementById('start').hidden=true;probe.cast([who]);probe.open(0,1);const g=probe.game;g.foes=[];g.level.crew.length;Object.assign(g.heroes[0],{x:9,y:0,z:11.6,fx:1,fz:0,gun:2,bombs:3});for(const [x,z] of FAR?[[12.4,11.6],[14.2,12.8],[14,10.6]]:[[11.6,11.4],[12.8,12.8],[7,13.4]]){const f=g.addFoe('robot',{x,y:0,z},99,0);f.fx=-1;f.fz=0;f.hp=30}if(NOFOE)g.foes=[]},[who,!!process.env.FAR,!!process.env.NOFOE]);
  await p.waitForTimeout(2300);

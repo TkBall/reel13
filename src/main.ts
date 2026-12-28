@@ -1,6 +1,6 @@
 import '@fontsource/bangers/latin-400.css'; import '@fontsource/anton/latin-400.css'; import '@fontsource/comic-neue/latin-700.css'; import '@fontsource/old-standard-tt/latin-400.css'; import '@fontsource/old-standard-tt/latin-700.css';
 import './style.css';
-import { $, action, hire, casting, castTwo, drawCastingHint, drawHud, nudge, openCasting, openTitle, say, sceneCard, setLead, setupMenus, setupTitle, showComic, drawRide, showReview, showRidden, talk, warmPages } from './hud';
+import { $, action, hire, casting, castTwo, clueUp, drawCastingHint, drawHud, nudge, openCasting, openTitle, readClue, say, sceneCard, setLead, setupMenus, setupTitle, showComic, drawRide, showReview, showRidden, talk, warmPages } from './hud';
 import { serials, type Serial } from './chase';
 import { Chase, type RideEvent } from './chase/rules';
 import { ChaseStage } from './chase/stage';
@@ -8,6 +8,7 @@ import { HERO_NAMES, type HeroName } from './heroes';
 import { isTouch, padTaps, pointer, readIntents, setupInput } from './input';
 import { arrived, COMPANY, loadCast } from './library';
 import { REELS } from './reels';
+import { LESSON } from './reels/moon';
 import { Game, type EventName, type Foe } from './sim';
 import { cueUp, hum, play, playMusic, startSound, sting, stopMusic } from './sound';
 import { View } from './view';
@@ -20,7 +21,7 @@ const TITLES = ['Scene 1', 'Scene 2', 'Scene 3', 'Finale'];
 let reel = REELS[0], scene = 0, running = false, paused = false, hold = 0;
 let guns = [1, 1], total = { crew: 0, takes: 0, time: 0, score: 0 };
 let game = new Game(reel.scenes[0], ['jet']);
-/** Valves Vivian has already remarked on in this scene. */ const told = new Set<number>();
+/** Valves Vivian has already remarked on in this scene. Nought is the first gap too wide to jump. */ const told = new Set<number>();
 const SHOUTS: Partial<Record<EventName, string>> = { lever: 'CLUNK!', free: 'FREED!', fall: 'AIEEE!', down: 'CUT!', revive: 'BACK IN SHOT!', stun: 'BULLSEYE!', bossDown: 'TIMBER!', flat: 'IT’S FAKE!', toss: 'OVERBOARD!' };
 
 function openScene(i: number) {
@@ -93,15 +94,17 @@ function frame(now: number) {
   if (casting.open) { drawCastingHint(); if (pad.start) castTwo(); if (pad.left) nudge(-1); if (pad.right) nudge(1); if (pad.a) action(); return; }
   if (!document.body.classList.contains('playing')) return;
   if (running && pad.start && game.cast.length === 1) { game.addPlayer(HERO_NAMES.find(n => n !== game.cast[0])!); say('PLAYER 2!'); if (ride) startRide(ride.n); }
+  // Vivian has something to say: everything stops until it has been read, then there is a breath before it starts again
+  if (running && !paused && hold <= 0 && clueUp()) { if (pad.a) readClue(); if (!clueUp()) hold = .4; hums(false); for (const n of ['rocket', 'burn', 'rayHum', 'thunder'] as const) hum(n, 0); return; }
   if (ride) { rideOn(dt); return; }
   if (hold > 0) hold -= paused ? 0 : dt;
   else if (running && !paused) {
     owed += dt;
     if (owed >= DT) { const intents = readIntents(game.heroes.length, () => view.aimFrom(game.heroes[0], pointer.x, pointer.y)); while (owed >= DT) { game.step(DT, intents); owed -= DT; } }
-    handleEvents();
+    handleEvents(); if (scene === 0 && !told.has(0) && game.heroes.some(h => game.moon?.leap(h))) { told.add(0); talk(LESSON); }
   }
   hums(running && !paused && hold <= 0);
   if (!paused) { view.draw(dt); drawHud(game, reel, running ? total.crew : total.crew - game.crew.filter(c => c.free).length, running ? total.score : total.score - game.score); }
 }
 requestAnimationFrame(frame);
-if (location.hash === '#probe') Object.assign(window, { probe: { get game() { return game; }, open: startReel, wrap: wrapScene, view, cast: setCast, ride: (n = 0) => startRide(n), get bike() { return ride; } } });
+if (location.hash === '#probe') Object.assign(window, { probe: { get game() { return game; }, open: startReel, wrap: wrapScene, view, cast: setCast, ride: (n = 0) => startRide(n), get bike() { return ride; }, read: () => readClue(true) } });

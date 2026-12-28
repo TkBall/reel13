@@ -313,7 +313,8 @@ export class View {
     const up = this.game.heroes.filter(h => !h.down), n = up.length, spread = n === 2 ? Math.hypot(up[0].x - up[1].x, up[0].z - up[1].z) : 0, to = new THREE.Vector3();
     for (const h of up) to.add(new THREE.Vector3(h.x + h.fx * .8, h.grounded || h.lifted ? h.y : h.flung ? (h.y + h.sy) / 2 : h.sy, h.z + h.fz * .8)); if (n) to.divideScalar(n); else to.copy(this.focus);
     if (this.stage) to.lerp(this.stage.look, .55);
-    const k = this.first ? 1 : 1 - Math.exp(-dt * 6); this.first = false; this.focus.lerp(to, k); this.zoom += ((this.stage?.zoom ?? 1) + Math.max(0, spread - 5) * .08 - this.zoom) * k;
+    const leap = up.map(h => this.game.moon?.leap(h)).find(l => l), narrow = innerWidth < innerHeight; if (leap && !leap.over) { to.x += leap.way * (narrow ? 3 : 2); to.z += narrow ? -1 : 0; }   // look at what is about to be jumped, and at whoever is showing how
+    const k = this.first ? 1 : 1 - Math.exp(-dt * 6); this.first = false; this.focus.lerp(to, k); this.zoom += ((this.stage?.zoom ?? 1) * (leap && narrow ? 1.3 : 1) + Math.max(0, spread - 5) * .08 - this.zoom) * k;
     const aspect = innerWidth / innerHeight, tall = Math.max(9.4, 8.2 / aspect) * this.zoom, wide = tall * aspect;
     Object.assign(this.cam, { left: -wide / 2, right: wide / 2, top: tall / 2, bottom: -tall / 2, near: .1, far: 90 }); this.cam.updateProjectionMatrix();
     this.shake = Math.max(0, this.shake - dt); const j = () => (Math.random() - .5) * this.shake * .8;

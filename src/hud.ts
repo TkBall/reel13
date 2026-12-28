@@ -42,7 +42,18 @@ export function showComic(reel: Poster, label: string, done: () => void) {
 let queue: Line[] = [], until = 0, sung = 0;
 const faceOf = (s: Speaker) => `face-${s === 'hero' ? lead : s}`;
 const NAMES: Record<Speaker, string> = { zorvane: 'Emperor Zorvane', vivian: 'Vivian, in the ducts', hero: '', foreman: 'The Foreman', blorp: 'Admiral Blorp', queen: 'Queen Megatherma', gilbert: 'Old Gilbert', brayne: 'Baroness Brayne', dessert: 'The Big Dessert', regina: 'Tyrannosaurus Regina', grin: 'Mr. Grin', manager: 'The Floor Manager', selenia: 'Queen Selenia', splice: 'Madame Splice' };
-export function talk(lines: Line[]) { queue = [...lines]; until = 0; }
+/** Vivian knows things. The first time she says one, the picture stops until somebody has read it. Whatever led up to it goes on the same card; the banter afterwards is only subtitles. */
+let clue: Line[] = [], clueOpen = false, clueSince = 0; const heard = new Set<Line>();
+export function talk(lines: Line[]) { const last = Math.max(0, ...lines.map((l, i) => l[0] === 'vivian' && !heard.has(l) ? i + 1 : 0)); clue = lines.slice(0, last); queue = lines.slice(last); until = 0; clueOpen = false; $('clue').hidden = true; }
+/** Puts the card up if there is one waiting. True while it is there. */
+export function clueUp() {
+  if (clueOpen || !clue.length) return clueOpen; clueOpen = true; clueSince = performance.now(); for (const l of clue) heard.add(l); $('talk').hidden = true; play('take');
+  $('clueLines').replaceChildren(...clue.map(([who, words]) => { const row = document.createElement('div'), f = document.createElement('div'), t = document.createElement('p'), n = document.createElement('b'); row.className = who; n.textContent = who === 'hero' ? BIOS[lead].name : NAMES[who]; t.append(n, own(words, lead)); f.append(picture(faceOf(who))); row.append(f, t); return row; })); const all = $('clue'), card = all.firstElementChild as HTMLElement; all.hidden = false; card.style.zoom = '1'; card.style.animation = 'none';   /* measured standing still, not on its way in */
+  for (let k = .95; all.scrollHeight > all.clientHeight && k > .7; k -= .05) card.style.zoom = `${k}`;   /* the longest ones shrink a little on the smallest screens */
+  card.style.animation = ''; return true;
+}
+/** Not in the first moment: that tap was meant for the game. */
+export function readClue(sure = false) { if (!clueOpen || !sure && performance.now() - clueSince < 450) return; clueOpen = false; clue = []; $('clue').hidden = true; }
 function drawTalk() {
   const now = performance.now(); if (now < until) return; const line = queue.shift(); if (!line) { $('talk').hidden = true; return; }
   const [who, words] = line, text = own(words, lead); until = now + 2200 + text.length * 42; $('talk').hidden = false; $('talk').className = who; $('face').replaceChildren(picture(faceOf(who))); set('who', who === 'hero' ? BIOS[lead].name : NAMES[who]); set('line', text); if (who === 'zorvane' && now > sung) { sung = now + 20000; void sting('zorvane'); }
@@ -56,7 +67,7 @@ export function drawHud(game: Game, reel: Reel, crewSoFar: number, score: number
   drawTalk(); const h = game.heroes[0], p2 = game.heroes[1];
   set('hp1', hearts(h.hearts)); $('p2').hidden = !p2; if (p2) set('hp2', hearts(p2.hearts)); set('gun', `Gun ${'▮'.repeat(h.gun)}${'▯'.repeat(3 - h.gun)}`); set('bombs', `Bombs ${h.bombs}`); set('crew', `Crew ${crewSoFar + game.crew.filter(c => c.free).length}/10`); set('score', `${score + game.score}`);
   const crew = game.nearCrew(h), lever = game.nearLever(h), coil = game.nearCoil(h), mirror = game.nearMirror(h); $('use').hidden = !crew && !lever && !coil && !mirror; $('bBomb').classList.toggle('none', h.bombs === 0); $('bHover').classList.toggle('none', h.rest > 0);
-  $('hint').hidden = !crew && !lever && !coil && !mirror; if (crew || lever || coil || mirror) set('hint', `${isTouch ? 'Tap USE' : 'Press E'} to ${crew ? 'free the crew' : lever && game.isValve(lever) ? (game.tide!.up ? 'let the water out' : 'let the water in') : lever ? (game.boss ? reel.useLever : 'turn it on') : coil ? 'turn the coil' : 'turn the mirror'}`);
+  const leap = game.moon ? game.heroes.map(h => game.moon!.leap(h)).find(l => l) : undefined; $('hint').hidden = !crew && !lever && !coil && !mirror && !leap; if (crew || lever || coil || mirror) set('hint', `${isTouch ? 'Tap USE' : 'Press E'} to ${crew ? 'free the crew' : lever && game.isValve(lever) ? (game.tide!.up ? 'let the water out' : 'let the water in') : lever ? (game.boss ? reel.useLever : 'turn it on') : coil ? 'turn the coil' : 'turn the mirror'}`); else if (leap) set('hint', leap.over ? 'Now shoot BACK the way you came!' : 'Too far! JUMP, then shoot BACKWARDS');
   $('join').hidden = !!p2 || !padConnected();
 const b = game.boss; $('boss').hidden = !b; if (b) { set('bossName', reel.boss); ($('bossBar') as HTMLElement).style.width = `${b.hp / b.max * 100}%`; $('boss').classList.toggle('open', b.open); set('bossTip', b.tip); }
 }
@@ -64,6 +75,7 @@ const b = game.boss; $('boss').hidden = !b; if (b) { set('bossName', reel.boss);
 export function setupMenus(onPause: (p: boolean) => void, onScene: (reel: number, i: number) => void, onRecast: () => void, onRide: (chapter: number) => void, reels: Reel[]) {
   const toggle = (open: boolean) => { $('menu').hidden = !open; hush(open); onPause(open); };
   $('pause').onclick = () => { toggle($('menu').hidden === true); $('pause').blur(); }; $('resume').onclick = () => toggle(false); $('recast').onclick = () => { toggle(false); onRecast(); };
+  $('clue').onclick = () => readClue(); addEventListener('keydown', e => { if (clueOpen && $('menu').hidden && ['Enter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) readClue(); } }, true);
   addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && document.body.classList.contains('playing')) toggle($('menu').hidden === true); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && document.body.classList.contains('playing')) toggle(true); });
   $('scenes').replaceChildren(...reels.flatMap((r, k) => { const t = document.createElement('b'); t.textContent = `Reel ${k + 1}`; return [t, ...r.scenes.map((l, i) => { const b = document.createElement('button'); b.textContent = l.def.name; b.onclick = () => { toggle(false); onScene(k, i); }; return b; }), ...serials.flatMap((q, j) => k === q.after ? rideButton(q, () => { toggle(false); onRide(j); }) : [])]; }));
