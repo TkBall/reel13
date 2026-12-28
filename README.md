@@ -18,6 +18,7 @@ A browser game: isometric platform action in the spirit of *Escape from the Plan
 | Chapter 2 | The Runaway Wheel! (the second chase) | The big wheel, with Zorvane jogging on it |
 | Reel 9 | The Mummy Wore Mink! | The Floor Manager |
 | Reel 10 | Spider-Queens of the Moon! | Queen Selenia |
+| Reel 11 | The Pod Beneath the Ice! | The Understudy |
 
 Thirteen reels are planned.
 

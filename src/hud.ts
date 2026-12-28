@@ -40,8 +40,8 @@ export function showComic(reel: Poster, label: string, done: () => void) {
 
 // ---------- Subtitles ----------
 let queue: Line[] = [], until = 0, sung = 0;
-const faceOf = (s: Speaker) => `face-${s === 'hero' ? lead : s}`;
-const NAMES: Record<Speaker, string> = { zorvane: 'Emperor Zorvane', vivian: 'Vivian, in the ducts', hero: '', foreman: 'The Foreman', blorp: 'Admiral Blorp', queen: 'Queen Megatherma', gilbert: 'Old Gilbert', brayne: 'Baroness Brayne', dessert: 'The Big Dessert', regina: 'Tyrannosaurus Regina', grin: 'Mr. Grin', manager: 'The Floor Manager', selenia: 'Queen Selenia', splice: 'Madame Splice' };
+const faceOf = (s: Speaker) => s === 'understudy' ? starring('face-understudy', lead) : `face-${s === 'hero' ? lead : s}`;
+const NAMES: Record<Speaker, string> = { zorvane: 'Emperor Zorvane', vivian: 'Vivian, in the ducts', hero: '', foreman: 'The Foreman', blorp: 'Admiral Blorp', queen: 'Queen Megatherma', gilbert: 'Old Gilbert', brayne: 'Baroness Brayne', dessert: 'The Big Dessert', regina: 'Tyrannosaurus Regina', grin: 'Mr. Grin', manager: 'The Floor Manager', selenia: 'Queen Selenia', understudy: 'The Understudy', splice: 'Madame Splice' };
 /** Vivian knows things. The first time she says one, the picture stops until somebody has read it. Whatever led up to it goes on the same card; the banter afterwards is only subtitles. */
 let clue: Line[] = [], clueOpen = false, clueSince = 0; const heard = new Set<Line>();
 export function talk(lines: Line[]) { const last = Math.max(0, ...lines.map((l, i) => l[0] === 'vivian' && !heard.has(l) ? i + 1 : 0)); clue = lines.slice(0, last); queue = lines.slice(last); until = 0; clueOpen = false; $('clue').hidden = true; }
@@ -66,7 +66,7 @@ const hearts = (n: number) => '♥'.repeat(Math.max(0, n)) + '♡'.repeat(MAX_HE
 export function drawHud(game: Game, reel: Reel, crewSoFar: number, score: number) {
   drawTalk(); const h = game.heroes[0], p2 = game.heroes[1];
   set('hp1', hearts(h.hearts)); $('p2').hidden = !p2; if (p2) set('hp2', hearts(p2.hearts)); set('gun', `Gun ${'▮'.repeat(h.gun)}${'▯'.repeat(3 - h.gun)}`); set('bombs', `Bombs ${h.bombs}`); set('crew', `Crew ${crewSoFar + game.crew.filter(c => c.free).length}/10`); set('score', `${score + game.score}`);
-  const crew = game.nearCrew(h), lever = game.nearLever(h), coil = game.nearCoil(h), mirror = game.nearMirror(h); $('use').hidden = !crew && !lever && !coil && !mirror; $('bBomb').classList.toggle('none', h.bombs === 0); $('bHover').classList.toggle('none', h.rest > 0);
+  const crew = game.nearCrew(h) ?? game.nearPod(h), lever = game.nearLever(h), coil = game.nearCoil(h), mirror = game.nearMirror(h); $('use').hidden = !crew && !lever && !coil && !mirror; $('bBomb').classList.toggle('none', h.bombs === 0); $('bHover').classList.toggle('none', h.rest > 0);
   const leap = game.moon ? game.heroes.map(h => game.moon!.leap(h)).find(l => l) : undefined; $('hint').hidden = !crew && !lever && !coil && !mirror && !leap; if (crew || lever || coil || mirror) set('hint', `${isTouch ? 'Tap USE' : 'Press E'} to ${crew ? 'free the crew' : lever && game.isValve(lever) ? (game.tide!.up ? 'let the water out' : 'let the water in') : lever ? (game.boss ? reel.useLever : 'turn it on') : coil ? 'turn the coil' : 'turn the mirror'}`); else if (leap) set('hint', leap.over ? 'Now shoot BACK the way you came!' : 'Too far! JUMP, then shoot BACKWARDS');
   $('join').hidden = !!p2 || !padConnected();
 const b = game.boss; $('boss').hidden = !b; if (b) { set('bossName', reel.boss); ($('bossBar') as HTMLElement).style.width = `${b.hp / b.max * 100}%`; $('boss').classList.toggle('open', b.open); set('bossTip', b.tip); }

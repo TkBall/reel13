@@ -10,8 +10,9 @@ export class Station {
   readonly hatches: { def: StationDef['hatches'][number]; on: boolean; k: number }[];
   constructor(def: StationDef) { this.hatches = def.hatches.map(h => ({ def: h, on: false, k: 0 })); }
   surface(c: number, r: number): number | undefined { const h = this.hatches.find(q => c >= q.def.c && c < q.def.c + q.def.w && r >= q.def.r && r < q.def.r + q.def.d); return h && h.k === 1 ? 0 : undefined; }
-  /** A leaf is showing. */
-  static sprouting(f: { wander: number }, time: number) { return (time + f.wander * 1.7) % SPROUT < PEEP; }
+  /** How far through its leaf a pod is: under 1 while one is showing. No two do it together. */
+  static leaf(f: { wander: number }, time: number) { return (time + f.wander * 0.61) % SPROUT / PEEP; }
+  static sprouting(f: { wander: number }, time: number) { return Station.leaf(f, time) < 1; }
   step(g: Game, dt: number) {
     const free = g.crew.filter(c => c.free).length; for (const c of g.crew) c.faint -= dt; for (const f of g.foes) if (posing(f)) { f.dazed = 0; f.drop = null; }   // it can sit out a tea break without a flicker
     for (const h of this.hatches) { if (!h.on && free >= h.def.keys) { h.on = true; g.emit('hatch', { x: h.def.c + h.def.w / 2, y: 1.2, z: h.def.r + h.def.d / 2 }); } if (h.on) h.k = Math.min(1, h.k + dt / 0.8); }

@@ -10,6 +10,9 @@ import * as seven from './valley';
 import * as eight from './carnival';
 import * as nine from './store';
 import * as ten from './moon';
+import * as eleven from './station';
+import { station } from '../sets/station';
+import { understudyStage } from '../bosses/understudyStage';
 import { moon } from '../sets/moon';
 import { seleniaStage } from '../bosses/seleniaStage';
 import { factory } from '../sets/factory';
@@ -201,4 +204,21 @@ const lunacy: Reel = {
     : stars >= 3 ? { head: 'Out of this world, and nearly off the set', body: `A soaring success with visible strings. ${dead === 0 ? 'Everybody came back down' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still coming down`}.` }
     : { head: 'Star falls off Moon, repeatedly', body: 'We counted the falls until we ran out of paper. The spiders, by contrast, were on time and knew their lines.' },
 };
-export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair, shopping, lunacy];
+const impostors: Reel = {
+  title: ['The Pod', 'Beneath the Ice!'], tagline: 'Trust nobody! Especially if they’re LEAFY!', scenes: eleven.levels(), cast: ['pod', 'hound', 'drift'], cues: ['polar', 'polar', 'greenhouse', 'understudy'], set: station, stage: understudyStage,
+  boss: 'The Understudy', useLever: '', last: [['understudy', 'I knew… all… the words…']],
+  taunts: { 2: [['understudy', 'They LAUGHED at my audition! They said I was WOODEN! I was HERBACEOUS!']], 3: [['understudy', 'One day the star breaks a leg. I have been very PATIENT. Let us make it TODAY!']] },
+  splash: { tall: 'pod-tall', wide: 'pod-wide', alt: '{full} stands back to back with an identical green-tinged double who has a leaf growing out of its head, while pod people stagger out of the snow' },
+  panels: [
+    { art: 'polarnight', caption: 'STATION THIRTEEN, the bottom of the world. Last message: “Please send dressing.”', speech: '', sting: 'panel1' },
+    { art: 'lineup', caption: 'Three of the crew. Two of them are breathing.', speech: '', sting: 'panel2' },
+    { art: 'botanist', caption: '', speech: 'Why BUY loyal actors, when one can GROW them?', sting: 'zorvane' },
+    { art: 'double', caption: '', starring: true, speech: { jet: 'Nice jacket. Now take it OFF.', rosa: 'There is only ONE Rosa. And she eats her greens.', arjun: 'Fascinating! I’m even handsomer from outside.', chip: 'Finally! Someone who GETS me! …Why is it getting me?', eight: 'You are doing my job. That is a union matter.' }, sting: 'panel2' },
+  ],
+  photo: { art: 'potted', alt: '{full} and the rescued crew beside The Understudy, who has been planted in a large pot' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'Star outshines self', body: 'All ten of the crew came home, and all ten have been checked for leaves. This paper watched the picture twice, once with each eye.' }
+    : r.crew === 0 ? { head: 'Ten crew return, need watering', body: 'They are very quiet, very polite and turn to face the window at noon. Their families say it is an improvement.' }
+    : stars >= 3 ? { head: 'Chilling! Thrilling! High in fibre!', body: `A cracking frost of a picture. ${dead === 0 ? 'Everybody who came home was somebody' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still out there, or in the salad`}.` }
+    : { head: 'Lead actor upstaged by shrub', body: 'We could not always tell our star from the vegetable, and by the last reel we had stopped trying.' },
+};
+export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair, shopping, lunacy, impostors];

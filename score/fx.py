@@ -459,6 +459,37 @@ make('seleniaSkirt',-15,[mixd((band(hiss(.16),900,5200)*env(.16,.01,.05),1,0),(t
 make('seleniaHit',-10.5,[mixd((low(hiss(.15),1800)*env(.15,.001,.04),1,0),(thud(.15,170+15*k),1,0),(shriek(.18,1400+k,900+90*k),.35,.01)) for k in range(4)])
 make('seleniaRise',-9.5,[mixd((bloop(.8,180,520,7),.8,0),*[(klok(i,1.+.1*i),.7,.1+i*.06) for i in range(6)])])
 
+# ---------- Reel 11: the ice ----------
+def crunch(s,k,n=9): r=np.random.default_rng(1500+k); return mixd(*[(band(hiss(.05),900+300*r.random(),6500)*env(.05,.0008,.012),r.uniform(.5,1),s*r.random()) for _ in range(n)],(low(hiss(s),700)*env(s,.004,s*.3),.8,0))
+def creak(s,a,b,seed): return balloonrub(s,a,b,seed)*env(s,.02,s*.8)
+def voice(s,f0,f1,seed,gn=1.): return tape(mixd((bellow(s,f0,f1,seed),1,0),(low(hiss(s),1200)*env(s,.03,s*.3),.25*gn,0)),.09,.2,.35)
+make('podOut',-7.5,[mixd((rip(.3,k),.9,0),(squelch(.4,40+k),1,.04),(creak(.4,180,520,1510+k),.7,.02),(shriek(.45,1513+k,980),.5,.14)) for k in range(2)],duck=.7)
+make('podWarn',-11,[mixd((creak(.45,120+20*k,300,1520+k),1,0),(bellow(.35,110,170,1523+k),.6,.05)) for k in range(3)])
+make('podThrow',-11,[mixd((bloop(.3,300+40*k,820),.8,0),(squelch(.14,44+k),.8,0)) for k in range(3)])
+make('seed',-9.5,[mixd((squelch(.24,50+k),1,0),(thud(.2,110+12*k),.9,0),(rubble(3,.2,1.2,2.,1530+k),.25,.02)) for k in range(3)])
+make('podBurst',-7.5,[mixd((squelch(.5,60+k),1.1,0),(crunch(.35,k+20,14),1,0),(thud(.25,130,3),1,0),(creak(.35,420,120,1540+k),.5,.05)) for k in range(3)])
+make('faint',-8,[mixd((voice(.5,240+40*k,420,1550+k),1,0),(thud(.25,95),1,.42),(boing(.4,330,9),.4,.45)) for k in range(3)])
+make('hatch',-7,[plate(mixd((raw(M+'metal_hit*',5,.55,s=.8),1,0),(thud(.4,60),1.1,0),(sweep(hiss(1.),curve(1.,(0,5200),(.4,2600),(1,600)),1.6)*env(1.,.02,.45),.9,.12),(raw(M+'metal_hit*',1,.45,s=.8),.9,.8)),.25)],duck=.7)
+make('howl',-9,[plate(mixd((osc(curve(.85,(0,300+30*k),(.35,560+40*k),(.7,520+40*k),(1,260))*(1+.02*np.sin(tau*6*T(.85))),fm=.9,ratio=1.01)*env(.85,.08,.6),1,0),(band(hiss(.85),400,1600)*env(.85,.1,.4),.2,0)),.3) for k in range(3)])
+make('houndDash',-11,[mixd((beast(.32,140+15*k,230,1560+k),1,0),(crunch(.35,k,12),.8,.02)) for k in range(3)])
+make('houndSkid',-9.5,[mixd((klok(k,.6),1,0),(thud(.2,150),.9,0),(whinny(.3,520+60*k,1570+k),.45,.05)) for k in range(3)])
+make('houndDies',-8.5,[mixd((glass(.5,18,1580+k,1500,4200),1,0),(whinny(.28,640,1583+k),.55,0),(crunch(.3,k+30),.7,.02)) for k in range(3)])
+make('driftUp',-7,[plate(mixd((low(hiss(1.),900)*env(1.,.12,.5),1.2,0),(beast(.9,48,80,1590),1,.1),(crunch(.8,41,24),.8,0)),.15)],duck=.7)
+make('driftWarn',-9.5,[mixd((bellow(.6,60,130,1592+k),1,0),(low(hiss(.6),600)*env(.6,.3,.2),.8,0)) for k in range(2)])
+make('driftFlop',-5.5,[plate(mixd((thud(.6,46,3),1.6,0),(low(hiss(.7),1600)*env(.7,.002,.2),1.2,0),(crunch(.6,50+k,26),.8,.02)),.15) for k in range(2)],duck=.6)
+make('driftDies',-7,[mixd((low(hiss(.9),2200)*env(.9,.003,.3),1.2,0),(bellow(.7,95,40,1596),.9,0),(crunch(.7,60,28),.8,0),(drops(.6,10,1597,700,2600),.35,.3))])
+make('studyAim',-9.5,[tape(mixd((voice(.45,200+40*k,330,1600+k),1,0),(creak(.4,260,420,1603+k),.35,.02)),.13,.3,.5) for k in range(3)])
+make('studyShoot',-9.5,[mixd((sweep(hiss(.16),curve(.16,(0,5200),(1,900)),3)*env(.16,.001,.05),1,0),(bloop(.2,900+80*k,240),1,0),(squelch(.1,70+k),.6,0)) for k in range(3)])
+make('studyLeap',-9.5,[mixd((spring_up(.6,240,k),1,0),(creak(.4,200,600,1610+k),.4,0)) for k in range(2)])
+make('studyLand',-7,[mixd((thud(.4,66,3),1.4,0),(squelch(.22,75+k),.8,0),(crunch(.3,70+k),.8,0)) for k in range(2)])
+make('studySow',-9,[mixd(*[(bloop(.22,320+90*i,700+120*i),.8,i*.1) for i in range(5)],(squelch(.5,80),.5,.05))])
+make('studySplit',-6.5,[plate(tape(mixd(*[(voice(.45,210*2**(i/12),330*2**(i/12),1620+i),.6,i*.07) for i in range(4)],(squelch(.6,82),.7,0),(osc(curve(.9,(0,220),(1,1320)),fm=.9)*env(.9,.05,.5),.5,0)),.12,.3,.5),.25)],duck=.6)
+make('studyWrong',-7.5,[mixd((pipes(.35,[233,247])*env(.35,.004,.15),.9,0),(squelch(.45,86+k),1,.02),(crunch(.3,80+k,14),.8,0),(haha(3,520,1630+k),.45,.12)) for k in range(2)])
+make('studyWilt',-7,[plate(tape(mixd((osc(curve(1.1,(0,980),(.2,1040),(1,180))*(1+.04*np.sin(tau*7*T(1.1))),fm=.8)*env(1.1,.01,.7),1,0),(creak(.9,700,130,1640),.5,.05)),.13,.3,.5),.2)],duck=.6)
+make('studyRise',-9,[mixd((creak(.7,130,520,1642),.8,0),(bloop(.7,200,620,7),.8,0))])
+make('studyBlock',-15,[mixd((crunch(.12,90+k,5),1,0),(thud(.1,210+20*k),.5,0)) for k in range(3)])
+make('studyHit',-10.5,[mixd((squelch(.14,90+k),1,0),(thud(.15,160+15*k),1,0),(crunch(.14,95+k,6),.6,0)) for k in range(4)])
+
 def loudness(x):                                      # loudest 60 ms, heard the way an ear hears it: mids count, rumble does not
     y=high(x,320,1)+band(x,1200,5000,1)*.6; k=int(.06*SR); return 10*np.log10(np.convolve(y**2,np.ones(k)/k,'valid').max()+1e-12) if len(y)>k else -60
 if __name__=='__main__':
