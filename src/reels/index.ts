@@ -258,7 +258,7 @@ const finalReel: Reel = {
   ending: {
     title: ['The', 'End!'], tagline: 'No Earths were harmed.', splash: { tall: 'end-tall', wide: 'end-wide', alt: '{full} and the whole crew ride home on a rocket bike and a borrowed scissors, waving, as the palace fizzles behind them' },
     panels: [
-      { art: 'trip', frames: 8, caption: 'That night nine galaxies sat down to watch the world end. Somebody had changed the last reel.', speech: '', sting: 'panel1' },
+      { art: 'trip', loop: true, caption: 'That night nine galaxies sat down to watch the world end. Somebody had changed the last reel.', speech: '', sting: 'panel1' },
       { art: 'housefull', caption: 'It ran for eleven years.', speech: 'AGAIN! Show it AGAIN!', sting: 'panel2' },
       { art: 'beloved', caption: '', speech: 'It is a TRAGEDY! Why are they LAUGHING? Why do they LOVE me? STOP IT!', sting: 'zorvane' },
       { art: 'lastcall', caption: '', starring: true, speech: { jet: 'So, Vivian. What’s shooting Monday?', rosa: 'I would like it noted that I never once took off the mask.', arjun: 'Correct about everything. And this time somebody said thank you!', chip: 'They want me for the sequel! I’m playing ME!', eight: 'I have joined the union. I AM the union.' }, sting: 'panel2' },

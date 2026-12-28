@@ -14,7 +14,11 @@ import { hush, play, setVolume, sting, volume, type Sting } from './sound';
 export const $ = (id: string) => { const e = document.getElementById(id); if (!e) throw new Error(`Missing #${id}`); return e; };
 const set = (id: string, text: string) => { const e = $(id); if (e.textContent !== text) e.textContent = text; };
 
-const picture = (name: string, alt = '') => { const i = new Image(); i.src = `page/${name}.webp`; i.alt = alt; i.decoding = 'async'; return i; };
+const image = (src: string, alt: string) => { const i = new Image(); i.src = src; i.alt = alt; i.decoding = 'async'; return i; };
+const picture = (name: string, alt = '') => image(`page/${name}.webp`, alt);
+/** The small portraits travel inside the game file: they are always needed, and there are many of them. */
+const PORTRAITS = import.meta.glob<string>('./faces/*.webp', { eager: true, query: '?inline', import: 'default' });
+const portrait = (name: string) => { const src = PORTRAITS[`./faces/${name}.webp`]; if (!src) throw new Error(`No portrait called ${name}`); return image(src, ''); };
 /** Who player one is. Lines, pictures and the newspaper all follow. */
 let lead: HeroName = 'jet'; export const setLead = (who: HeroName) => { lead = who; $('bHover').textContent = BIOS[who].button; };
 const artOf = (p: Panel) => p.starring ? starring(p.art, lead) : p.art;
@@ -22,16 +26,16 @@ type Poster = Pick<Reel, 'title' | 'tagline' | 'splash' | 'panels'>;
 const splash = (r: Poster): HTMLElement => { const p = document.createElement('picture'), s = document.createElement('source'); s.media = '(orientation: portrait)'; s.srcset = `page/${starring(r.splash.wide, lead)}.webp`; p.append(s, picture(starring(r.splash.tall, lead), fill(r.splash.alt, lead))); return p; };
 const poster = (r: Poster) => `<h2${r.title[1].length > 14 ? ' class="long"' : ''}>${r.title[0]} <b>${r.title[1]}</b></h2><p class="tag">${r.tagline}</p>`;
 /** Fetches a reel's printed pages ahead of time so panels slam in without a pause. */
-export function warmPages(r: Poster) { for (const p of r.panels) if (!p.frames) picture(artOf(p)); for (const n of Object.keys(NAMES)) picture(faceOf(n as Speaker)); splash(r); }
+export function warmPages(r: Poster) { for (const p of r.panels) picture(artOf(p)); splash(r); }
 
-/** A few pictures shown one after another for ever, like the end of the film. */
-function loop(name: string, n: number) { const i = picture(`${name}0`), all = Array.from({ length: n }, (_, k) => picture(`${name}${k}`)); let k = 0; const timer = setInterval(() => { if (!i.isConnected) { clearInterval(timer); return; } if (matchMedia('(prefers-reduced-motion:reduce)').matches) k = n - 2; k = (k + 1) % n; if (all[k].complete) i.src = all[k].src; }, 125); return i; }
+/** A picture that moves for ever, like the end of the film. People who prefer less motion get a still. */
+function loop(name: string) { const p = document.createElement('picture'), s = document.createElement('source'); s.media = '(prefers-reduced-motion: reduce)'; s.srcset = `page/${name}still.webp`; p.append(s, picture(name)); return p; }
 /** The comic page: panels slam in one per tap, then the last tap starts the reel. */
 export function showComic(reel: Poster, label: string, done: () => void, last = 'Roll camera!') {
   const page = $('comic'), grid = $('panels'); page.hidden = false; let shown = 0; grid.classList.toggle('duo', reel.panels.length === 2);
-  const art = [splash(reel), ...reel.panels.map(p => p.frames ? loop(p.art, p.frames) : picture(artOf(p)))], STINGS: Sting[] = ['panel0', ...reel.panels.map(p => p.sting)];
+  const art = [splash(reel), ...reel.panels.map(p => p.loop ? loop(p.art) : picture(artOf(p)))], STINGS: Sting[] = ['panel0', ...reel.panels.map(p => p.sting)];
   grid.replaceChildren(...art.map((c, i) => {
-    const f = document.createElement('figure'), p = reel.panels[i - 1]; f.className = `p${i}${p?.frames ? ' loop' : ''}`; f.append(c);
+    const f = document.createElement('figure'), p = reel.panels[i - 1]; f.className = `p${i}${p?.loop ? ' loop' : ''}`; f.append(c);
     if (i === 0) f.insertAdjacentHTML('beforeend', `${poster(reel)}<span class="reel">${label}</span>`);
     if (p?.caption) { const e = document.createElement('p'); e.className = 'cap'; e.textContent = own(p.caption, lead); f.append(e); } if (p?.speech) { const e = document.createElement('p'); e.className = 'say'; e.textContent = own(p.speech, lead); f.append(e); }
     return f;
@@ -51,7 +55,7 @@ export function talk(lines: Line[]) { const last = Math.max(0, ...lines.map((l, 
 /** Puts the card up if there is one waiting. True while it is there. */
 export function clueUp() {
   if (clueOpen || !clue.length) return clueOpen; clueOpen = true; clueSince = performance.now(); for (const l of clue) heard.add(l); $('talk').hidden = true; play('take');
-  $('clueLines').replaceChildren(...clue.map(([who, words]) => { const row = document.createElement('div'), f = document.createElement('div'), t = document.createElement('p'), n = document.createElement('b'); row.className = who; n.textContent = who === 'hero' ? BIOS[lead].name : NAMES[who]; t.append(n, own(words, lead)); f.append(picture(faceOf(who))); row.append(f, t); return row; })); const all = $('clue'), card = all.firstElementChild as HTMLElement; all.hidden = false; card.style.zoom = '1'; card.style.animation = 'none';   /* measured standing still, not on its way in */
+  $('clueLines').replaceChildren(...clue.map(([who, words]) => { const row = document.createElement('div'), f = document.createElement('div'), t = document.createElement('p'), n = document.createElement('b'); row.className = who; n.textContent = who === 'hero' ? BIOS[lead].name : NAMES[who]; t.append(n, own(words, lead)); f.append(portrait(faceOf(who))); row.append(f, t); return row; })); const all = $('clue'), card = all.firstElementChild as HTMLElement; all.hidden = false; card.style.zoom = '1'; card.style.animation = 'none';   /* measured standing still, not on its way in */
   for (let k = .95; all.scrollHeight > all.clientHeight && k > .7; k -= .05) card.style.zoom = `${k}`;   /* the longest ones shrink a little on the smallest screens */
   card.style.animation = ''; return true;
 }
@@ -59,7 +63,7 @@ export function clueUp() {
 export function readClue(sure = false) { if (!clueOpen || !sure && performance.now() - clueSince < 450) return; clueOpen = false; clue = []; $('clue').hidden = true; }
 function drawTalk() {
   const now = performance.now(); if (now < until) return; const line = queue.shift(); if (!line) { $('talk').hidden = true; return; }
-  const [who, words] = line, text = own(words, lead); until = now + 2200 + text.length * 42; $('talk').hidden = false; $('talk').className = who; $('face').replaceChildren(picture(faceOf(who))); set('who', who === 'hero' ? BIOS[lead].name : NAMES[who]); set('line', text); if (who === 'zorvane' && now > sung) { sung = now + 20000; void sting('zorvane'); }
+  const [who, words] = line, text = own(words, lead); until = now + 2200 + text.length * 42; $('talk').hidden = false; $('talk').className = who; $('face').replaceChildren(portrait(faceOf(who))); set('who', who === 'hero' ? BIOS[lead].name : NAMES[who]); set('line', text); if (who === 'zorvane' && now > sung) { sung = now + 20000; void sting('zorvane'); }
 }
 
 export function sceneCard(title: string, name: string, take: number) { set('cardScene', title); set('cardName', name); set('cardTake', `Take ${take}`); const c = $('card'); c.className = ''; void c.offsetWidth; c.className = 'clap'; }
@@ -137,7 +141,7 @@ export function castTwo() { if (casting.cast.length === 1) casting.cast.push(com
 export function action() { casting.open = false; $('casting').hidden = true; casting.done(casting.cast); }
 function drawCasting() {
   const [one, two] = casting.cast, b = BIOS[one];
-  if (!$('cards').childElementCount) $('cards').append(...HERO_NAMES.map(n => { const e = document.createElement('button'); e.dataset.who = n; e.append(picture(`cast-${n}`)); e.insertAdjacentHTML('beforeend', `<b>${BIOS[n].name}</b><small>${BIOS[n].role}</small><i></i>`); e.onclick = () => { if (company().includes(n)) { pick(0, n); play('take'); } }; return e; }));
+  if (!$('cards').childElementCount) $('cards').append(...HERO_NAMES.map(n => { const e = document.createElement('button'); e.dataset.who = n; e.append(portrait(`cast-${n}`)); e.insertAdjacentHTML('beforeend', `<b>${BIOS[n].name}</b><small>${BIOS[n].role}</small><i></i>`); e.onclick = () => { if (company().includes(n)) { pick(0, n); play('take'); } }; return e; }));
   for (const e of $('cards').querySelectorAll<HTMLButtonElement>('button')) { const n = e.dataset.who as HeroName, locked = !company().includes(n); e.disabled = locked; e.querySelector('small')!.textContent = locked ? 'Hands in notice after Reel 8' : BIOS[n].role; e.querySelector('b')!.textContent = locked ? '?' : BIOS[n].name; e.classList.toggle('one', n === one); e.classList.toggle('two', n === two); e.setAttribute('aria-pressed', String(n === one)); e.querySelector('i')!.textContent = n === one ? (two ? 'P1' : 'You') : n === two ? 'P2' : ''; }
   set('bioName', b.full); set('bioQuote', `“${b.quote}”`); set('bioGun', b.gun); set('bioBomb', b.bomb); set('bioTrick', b.trick);
 }

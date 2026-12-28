@@ -11,7 +11,7 @@ import type { View } from './view';
 export interface SetDesign { /** The two colours of the rays behind everything. */ sky: [number, number]; lever(): Model; build(view: View, level: Level): void }
 /** How a boss is drawn. look: where the camera leans. event: true if it has dealt with this one itself. */
 export interface BossStage { look: THREE.Vector3; zoom: number; /** Where to look when everything on the stage matters, so that all of it is in shot. Null the rest of the time. */ whole?(): THREE.Vector3 | null; draw(t: number, dt: number): void; event(e: GameEvent): boolean; dispose(): void }
-export interface Panel { art: string; caption: string | Own; speech: string | Own; /** Does the lead appear in it? */ starring?: boolean; /** A flickering loop: this many pictures, called art0, art1 and so on. */ frames?: number; sting: Sting }
+export interface Panel { art: string; caption: string | Own; speech: string | Own; /** Does the lead appear in it? */ starring?: boolean; /** Does the picture move, for ever? It then also needs a still, called artstill. */ loop?: boolean; sting: Sting }
 export interface Review { head: string; body: string }
 export interface Result { crew: number; takes: number; time: number; score: number }
 export interface Reel {
