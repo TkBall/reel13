@@ -2,7 +2,7 @@
 import type { Boss, Game, Hero, Point, Shot } from '../sim';
 const CHUNK = 20;
 /** SHOE: how much floor one of them covers. HEEL: how near a live wire it has to come down. FACE: where her chin rests when she is on her knees. PALM: how wide a hand is, and how high you must jump to clear it. */
-export const FLOOR = { w: 20, d: 17 }, SHOE = 1.45, HEEL = 1.3, FACE = { x: 3.4, z: 3.4 }, PALM = 0.9, OVER = 0.75, DOWN = 6, SETTLE = 6;
+export const FLOOR = { w: 20, d: 17 }, SHOE = 1.45, HEEL = 1.3, FACE = { x: 3.4, z: 3.4 }, PALM = 0.9, OVER = 0.75, DOWN = 7.2, SETTLE = 6;
 export class Dolores implements Boss {
   readonly max = 60; hp = 60; phase = 1; flash = 0; dead = 0; readonly burning = false; private chunk = CHUNK; private moves = 0; private left = 0;
   mode: 'loom' | 'aim' | 'stamp' | 'hop' | 'kneel' | 'reach' | 'sweep' | 'lift' = 'loom'; t = 2.4;
@@ -53,7 +53,7 @@ export class Dolores implements Boss {
   private bump(g: Game, h: Hero, p: { x: number; z: number }) { if (h.safe > 0) return; g.hurt(h, h.x - p.x + 0.01, h.z - p.z); h.safe = 2; }
   private hit(g: Game, p: Point, n: number) {
     this.hp -= n; this.chunk -= n; this.flash = 0.1; g.emit('doloresHit', p);
-    if (this.hp <= 0) { this.hp = 0; this.dead = SETTLE; this.mode = 'kneel'; g.foes = []; g.shots = g.shots.filter(s => !s.enemy); g.lobs = []; g.score += 10000; g.emit('doloresPay', { x: FACE.x, y: 2, z: FACE.z }); return; }
+    if (this.hp <= 0) { this.hp = 0; this.dead = SETTLE; this.mode = 'kneel'; g.foes = []; g.shots = g.shots.filter(s => !s.enemy); g.lobs = []; g.score += 10000; g.emit('bossDown', { x: FACE.x, y: 2, z: FACE.z }); g.emit('doloresPay', { x: FACE.x, y: 2, z: FACE.z }); return; }
     if (this.chunk <= 0) { this.chunk = CHUNK; this.phase++; g.emit('recover', { x: FACE.x, y: 1, z: FACE.z }); this.rest(1.2); }
   }
 }

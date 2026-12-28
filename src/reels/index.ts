@@ -13,6 +13,9 @@ import * as ten from './moon';
 import * as eleven from './station';
 import { station } from '../sets/station';
 import { understudyStage } from '../bosses/understudyStage';
+import * as twelve from './starlet';
+import { starlet } from '../sets/starlet';
+import { doloresStage } from '../bosses/doloresStage';
 import { moon } from '../sets/moon';
 import { seleniaStage } from '../bosses/seleniaStage';
 import { factory } from '../sets/factory';
@@ -221,4 +224,21 @@ const impostors: Reel = {
     : stars >= 3 ? { head: 'Chilling! Thrilling! High in fibre!', body: `A cracking frost of a picture. ${dead === 0 ? 'Everybody who came home was somebody' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still out there, or in the salad`}.` }
     : { head: 'Lead actor upstaged by shrub', body: 'We could not always tell our star from the vegetable, and by the last reel we had stopped trying.' },
 };
-export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair, shopping, lunacy, impostors];
+const leadingLady: Reel = {
+  title: ['Revenge of the', '50-Storey Starlet!'], tagline: 'Too BIG for the screen! Too LATE for her cheque!', scenes: twelve.levels(), cast: ['dolores', 'shoe', 'palm', 'tread', 'plane', 'army', 'flagship'], cues: ['downtown', 'electric', 'downtown', 'dolores'], set: starlet, stage: doloresStage,
+  boss: 'Dolores DeVane', useLever: '', last: [['dolores', 'Hold on. This says I’m paid WEEKLY. He owes me ELEVEN WEEKS!'], ['zorvane', 'Miss DeVane! Darling! Let us discuss this like—'], ['dolores', 'Let me show you my notice, sugar.']],
+  taunts: { 2: [['dolores', 'I was five foot FOUR when I signed that contract! He said the part would GROW on me!']], 3: [['dolores', 'I do my own stunts, my own hair and my own DEMOLITION! Where is my MONEY?']] },
+  splash: { tall: 'starlet-tall', wide: 'starlet-wide', alt: 'Dolores DeVane, fifty storeys tall in a circus-tent gown, reaches over a city skyline towards {full}, who is wading through the rooftops among toy biplanes' },
+  panels: [
+    { art: 'metropolis', caption: 'STAGE THIRTEEN. A city of a million souls, none of them over one inch.', speech: '', sting: 'panel1' },
+    { art: 'heels', caption: 'Something is coming down Main Street. It takes a size four hundred and six.', speech: '', sting: 'panel2' },
+    { art: 'raise', caption: '', speech: 'My leading lady demanded a RAISE. I have given her FIFTY STOREYS!', sting: 'zorvane' },
+    { art: 'giant', caption: '', starring: true, speech: { jet: 'Move along, folks. Nothing to see. Mind your chimneys.', rosa: 'In this town I am the WEATHER.', arjun: 'Do forgive me! Was that the library? …Was it a GOOD library?', chip: 'Ma! Top of the world! …Sorry! Sorry! That was somebody’s garage!', eight: 'At last, a city with adequate legroom.' }, sting: 'panel2' },
+  ],
+  photo: { art: 'backpay', alt: '{full} and the rescued crew waving in front of Dolores DeVane, who is holding up an extremely large cheque' },
+  review: (stars, r, dead) => stars === 5 ? { head: 'The biggest star in Hollywood', body: 'All ten of the crew came home. Miss DeVane came too, and has asked us to print that she is now BETWEEN engagements, and also between two hills.' }
+    : r.crew === 0 ? { head: 'City flattened, crew forgotten', body: 'Our star broke every window in town and did not look behind one of them. Ten small voices were heard. They were not listened to.' }
+    : stars >= 3 ? { head: 'A smash! And a crunch! And a splinter!', body: `Nine hundred sheets of balsa gave their lives for this picture. ${dead === 0 ? 'Nobody else did' : `${dead} of the crew ${dead === 1 ? 'is' : 'are'} still under one of them`}.` }
+    : { head: 'Insurers walk out', body: 'They stayed for the first reel, holding hands. By the second they had stopped counting houses and started counting exits.' },
+};
+export const REELS: Reel[] = [stagehands, invaders, anthill, horror, gothic, ooze, lizards, funfair, shopping, lunacy, impostors, leadingLady];

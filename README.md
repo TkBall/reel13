@@ -19,6 +19,7 @@ A browser game: isometric platform action in the spirit of *Escape from the Plan
 | Reel 9 | The Mummy Wore Mink! | The Floor Manager |
 | Reel 10 | Spider-Queens of the Moon! | Queen Selenia |
 | Reel 11 | The Pod Beneath the Ice! | The Understudy |
+| Reel 12 | Revenge of the 50-Storey Starlet! | Dolores DeVane |
 
 Thirteen reels are planned.
 
