@@ -42,40 +42,23 @@ DIE['bat']=lambda k: mixd((shriek(.45,134+k,3900),1,0),*[(sweep(hiss(.07),curve(
 HIT['greaser']=lambda k: v(.28,[(0,150+16*k),(.3,230),(1,150)],[(0,'a'),(1,'w')],throat=1.02,strain=.06,breath=.2,seed=140+k)
 DIE['greaser']=lambda k: mixd((v(1.0,[(0,170),(.25,300),(.5,240),(1,105)],[(0,'a'),(.35,'a'),(.7,'o'),(1,'m')],((0,0),(.08,1),(.5,.9),(1,0)),throat=1.02,strain=.08,breath=.15,seed=144+k),1,0),(china(.4,3,146+k),.35,.85))
 # ---- Reel 7: teeth
-HIT['raptor']=lambda k: mixd((beast(.24,420+40*k,640,150+k,26,.8),1,0),(v(.2,[(0,520),(1,380)],[(0,'a'),(1,'i')],throat=1.2,strain=.6,seed=150+k),.6,0))
-DIE['raptor']=lambda k: mixd((beast(.95,520,980,154+k,31,.9),1,0),(v(.9,[(0,700),(.2,1150),(1,240)],[(0,'i'),(.3,'a'),(1,'o')],throat=1.15,strain=.6,sub=[(0,0),(.5,.6),(1,.6)],seed=156+k),.9,.02),(thud(.4,75,5),1,.85))
 HIT['ptero']=lambda k: v(.2,[(0,900+90*k),(.3,1400),(1,1050)],[(0,'a'),(1,'e')],throat=1.45,strain=.55,seed=160+k)
 DIE['ptero']=lambda k: mixd((v(1.1,[(0,1100),(.15,1750),(1,420)],[(0,'a'),(.6,'e'),(1,'o')],((0,0),(.04,1),(.5,.7),(1,.1)),throat=1.4,strain=.5,sub=.35,shake=(9,.05),seed=164+k),1,0),(thud(.4,90,5),.9,1.05),(china(.2,1,166+k),.2,1.1))
 # ---- Reel 8, 10: a clockwork horse, and a great many knees
-HIT['horse']=lambda k: mixd((klok(k,.9),1,0),(whinny(.22,620+50*k,170+k),.6,.01))
-DIE['horse']=lambda k: mixd((rundown(whinny(1.,760,174+k),.18),1,0),(rundown(pipes(.8,[523,659,784],6),.2),.5,.1),(klok(1,.5),.9,1.25),(bits(6,.5,176+k),.6,1.27))
 HIT['spider']=lambda k: mixd((sweep(hiss(.18),curve(.18,(0,5200),(1,2600)),3)*env(.18,.004,.08),1,0),(ticks(.15,70,1500+150*k,180+k),.7,0))
 DIE['spider']=lambda k: mixd((sweep(hiss(.8),curve(.8,(0,2600),(.2,6200),(1,900)),3)*env(.8,.02,.4),1,0),(v(.6,[(0,480),(1,190)],[(0,'i'),(1,'r')],throat=1.6,strain=.7,breath=.4,seed=184+k),.7,.05),(squelch(.35,k),.9,.4),*[(klok(i,2.2),.3,.6+.06*i) for i in range(8)])
 # ---- Reel 12, 13: very small artillery, and staff
-HIT['tread']=lambda k: mixd((raw(M+'metal_hit*',k,2.6,s=.09),1,0),(osc(curve(.09,(0,900),(1,1300+100*k)),'square',fm=.6)*env(.09,.004,.05),.35,.01))
-DIE['tread']=lambda k: mixd((thud(.22,190,4),1,0),(osc(curve(.5,(0,2300),(1,480)),fm=.3)*env(.5,.02,.35),.6,.03),(bits(4,.25,190+k),.7,.06),(v(.3,[(0,900),(1,620)],[(0,'o'),(1,'u')],throat=2.1,seed=192+k),.6,.3))
 HIT['usher']=lambda k: v(.2,[(0,430+40*k),(.3,640),(1,470)],[(0,'e'),(1,'i')],throat=1.35,strain=.1,seed=196+k)
 DIE['usher']=lambda k: mixd((v(.85,[(0,560),(.2,900),(1,260)],[(0,'i'),(.3,'a'),(1,'o')],throat=1.32,strain=.15,shake=(7,.05),seed=200+k),1,0),(china(.6,8,202+k),.5,.35),(pipes(.35,[1980,2110],27)*env(.35,.02,.2),.4,.8))
-# ---- Second go at three of them. Less buzz, more throat
-def neigh(s,f,seed,**q): t=T(s); x=voice(s,[(0,f*.9),(.16,f*1.55),(.5,f*1.15),(1,f*.6)],[(0,'i'),(.3,'e'),(1,'a')],[(0,0),(.07,1),(.6,.75),(1,0)],throat=.82,breath=[(0,.15),(1,.5)],strain=.12,shake=(11,.09),seed=seed,**q); return x*(.72+.28*np.sin(tau*11*t))
+# ---- The second auditions: less buzz, more throat
 def musicbox(notes,gaps,seed=0): return mixd(*[(osc(np.full(int(.5*SR),f))*env(.5,.002,.16)+.4*osc(np.full(int(.5*SR),f*3.01))*env(.5,.001,.05),1,sum(gaps[:i])) for i,f in enumerate(notes)])
 def cork(k=0): return mixd((osc(curve(.06,(0,380),(1,900+80*k)))*env(.06,.001,.03),1,0),(band(hiss(.02),900,5000)*env(.02,.0005,.006),.6,0))
-TAKE=dict(a=({},{}),b=({},{})); H,D=TAKE['a']
-# a: a big throat with a rasp in it, then nothing but the rasp
-H['raptor']=lambda k: mixd((v(.2,[(0,330+30*k),(.25,470),(1,260)],[(0,'a'),(1,'o')],((0,0),(.05,1),(.5,.6),(1,0)),throat=.86,strain=.4,sub=.5,press=.8,seed=400+k),1,0),(band(hiss(.16),1200,4200)*env(.16,.004,.05),.22,0))
-D['raptor']=lambda k: mixd((v(.75,[(0,480),(.12,760),(.5,430),(1,190)],[(0,'e'),(.3,'a'),(1,'o')],((0,0),(.05,1),(.6,.7),(1,0)),throat=.86,strain=.35,sub=[(0,.1),(.4,.6),(1,.8)],press=.8,seed=404+k),1,0),(v(.6,[(0,46),(1,24)],[(0,'o'),(1,'u')],((0,0),(.1,.6),(1,0)),throat=.7,press=.95,strain=.1,seed=406+k),.7,.62),(thud(.4,64,4),.9,1.0))
-H['horse']=lambda k: mixd((klok(k,.8),.9,0),(neigh(.24,430+40*k,410+k),.8,.015))
-D['horse']=lambda k: mixd((neigh(.7,500,414+k),1,0),(klok(1,.55),.9,.62),(klok(2,.7),.7,.74),(klok(0,.45),1.,.9),(musicbox([1047,880,659],[0,.17,.24]),.45,.85))
-H['tread']=lambda k: mixd((raw(M+'metal_hit*',k+1,2.1+.2*k,s=.1),1,0),(thud(.08,260),.7,0))
-D['tread']=lambda k: mixd((thud(.35,95,5),1.1,0),(band(hiss(.3),180,1800)*env(.3,.002,.09),.8,0),(cork(),1,.2),(osc(curve(.42,(0,700),(.45,1500),(1,900)))*env(.42,.04,.3),.3,.22),(raw(M+'metal_hit*',4,1.5,s=.3),.9,.62),(raw(M+'metal_hit*',2,2.,s=.2),.45,.78))
-# b: bird, toy, and a very small brave man inside
-H,D=TAKE['b']
-H['raptor']=lambda k: v(.22,[(0,620+50*k),(.3,900),(1,560)],[(0,'e'),(1,'a')],((0,0),(.05,1),(.5,.7),(1,0)),throat=1.05,strain=.25,sub=.35,shake=(31,.05),seed=420+k)
-D['raptor']=lambda k: mixd((v(.32,[(0,700),(.2,1150),(1,800)],[(0,'e'),(1,'a')],throat=1.05,strain=.25,sub=.3,shake=(29,.05),seed=424+k),1,0),(v(.55,[(0,900),(.15,1050),(1,300)],[(0,'a'),(1,'o')],((0,0),(.06,.85),(.5,.6),(1,0)),throat=1.0,strain=.3,sub=[(0,.2),(1,.8)],shake=(24,.05),seed=426+k),.9,.36),(thud(.35,72,4),.9,.9))
-H['horse']=lambda k: mixd((klok(k,.75),1,0),(boing(.2,340+40*k,16,.2),.45,.01))
-D['horse']=lambda k: mixd((boing(.6,260,9,.4),.7,0),(klok(1,.5),1.,.02),(musicbox([1319,1175,1047,880,784],[0,.11,.14,.2,.3]),.8,.15),(klok(0,.4),1.1,1.1),(thud(.25,110),.8,1.1))
-H['tread']=lambda k: mixd((raw(M+'metal_hit*',k+3,2.4,s=.07),.8,0),(v(.1,[(0,520+60*k),(1,640)],[(0,'o'),(1,'a')],throat=1.6,seed=430+k),.8,.015))
-D['tread']=lambda k: mixd((thud(.25,120,4),1,0),(band(hiss(.2),250,2400)*env(.2,.002,.06),.6,0),(v(.6,[(0,560),(.2,820),(1,330)],[(0,'a'),(1,'o')],throat=1.6,breath=.2,seed=434+k),.8,.16),(cork(1),.8,.78),(raw(M+'metal_hit*',4,1.7,s=.25),.7,.8))
-HIT.update(TAKE['a'][0]); DIE.update(TAKE['a'][1])
-for d in (HIT,DIE,*TAKE['b']):
+# A furious bird, a toy running down, and a very small brave man inside
+HIT['raptor']=lambda k: v(.22,[(0,620+50*k),(.3,900),(1,560)],[(0,'e'),(1,'a')],((0,0),(.05,1),(.5,.7),(1,0)),throat=1.05,strain=.25,sub=.35,shake=(31,.05),seed=420+k)
+DIE['raptor']=lambda k: mixd((v(.32,[(0,700),(.2,1150),(1,800)],[(0,'e'),(1,'a')],throat=1.05,strain=.25,sub=.3,shake=(29,.05),seed=424+k),1,0),(v(.55,[(0,900),(.15,1050),(1,300)],[(0,'a'),(1,'o')],((0,0),(.06,.85),(.5,.6),(1,0)),throat=1.0,strain=.3,sub=[(0,.2),(1,.8)],shake=(24,.05),seed=426+k),.9,.36),(thud(.35,72,4),.9,.9))
+HIT['horse']=lambda k: mixd((klok(k,.75),1,0),(boing(.2,340+40*k,16,.2),.45,.01))
+DIE['horse']=lambda k: mixd((boing(.6,260,9,.4),.7,0),(klok(1,.5),1.,.02),(musicbox([1319,1175,1047,880,784],[0,.11,.14,.2,.3]),.8,.15),(klok(0,.4),1.1,1.1),(thud(.25,110),.8,1.1))
+HIT['tread']=lambda k: mixd((raw(M+'metal_hit*',k+3,2.4,s=.07),.8,0),(v(.1,[(0,520+60*k),(1,640)],[(0,'o'),(1,'a')],throat=1.6,seed=430+k),.8,.015))
+DIE['tread']=lambda k: mixd((thud(.25,120,4),1,0),(band(hiss(.2),250,2400)*env(.2,.002,.06),.6,0),(v(.6,[(0,560),(.2,820),(1,330)],[(0,'a'),(1,'o')],throat=1.6,breath=.2,seed=434+k),.8,.16),(cork(1),.8,.78),(raw(M+'metal_hit*',4,1.7,s=.25),.7,.8))
+for d in (HIT,DIE):
     for n in list(d): d[n]=(lambda f: lambda k: room(np.asarray(f(k),float),.1))(d[n])
