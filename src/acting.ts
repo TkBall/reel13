@@ -207,6 +207,11 @@ export function actSpider(f: Figure, t: number, stride: number, mood: 'run' | 'h
 }
 /** sliding: going backwards faster than he can walk. */
 export function actTrooper(f: Figure, t: number, m: Partial<Move>, mood: 'patrol' | 'aim' | 'sliding' | 'falling') { walk(f, { ...still, t, arms: mood === 'falling' ? 'raise' : mood === 'patrol' ? 'brute' : 'aim', ...m, ...(mood === 'sliding' ? { fwd: -2.4, lean: -.42 } : mood === 'falling' ? { grounded: false, vy: -4, lean: -.5 } : mood === 'aim' ? { fwd: 0, lean: .14 } : {}) }, 1.1); }
+/** Zorvane's front-of-house staff. walk: on foot. dive: flat out, torch first. */
+export function actUsher(f: Figure, t: number, mood: 'hover' | 'warn' | 'dive' | 'walk', m: Partial<Move> = {}) {
+  const up = mood !== 'walk'; walk(f, { ...still, t, arms: mood === 'hover' ? 'hips' : 'pistol', grounded: !up, hover: up, lean: mood === 'dive' ? .3 : 0, nod: mood === 'dive' ? -.5 : mood === 'warn' ? .12 : 0, look: mood === 'hover' ? Math.sin(t * 1.7) * .4 : 0, ...m }, 1.05);
+  f.set('flame', f.world('chest')); const k = up ? (mood === 'dive' ? 1.7 : .9) + Math.random() * .5 : HIDE; f.bone.flame.scale.set(up ? 1 : HIDE, k, up ? 1 : HIDE);
+}
 export function actCrater(f: Figure, t: number, mood: 'idle' | 'sulk' | 'pucker' | 'open' | 'aim') {
   f.set('body', euler(0), V3(0, mood === 'pucker' ? Math.sin(t * 70) * .02 : 0, 0)); f.set('lips'); const k = mood === 'pucker' ? .52 + Math.sin(t * 60) * .03 : mood === 'open' ? 1.22 : mood === 'aim' ? .75 : mood === 'sulk' ? .82 : 1 + Math.sin(t * 1.6) * .03; f.bone.lips.scale.set(k, mood === 'pucker' ? 1.9 : mood === 'sulk' ? .7 : 1, k);
   for (const [n, s] of [['L', 1], ['R', -1]] as const) { f.set('eye' + n, euler(mood === 'open' ? -.4 : mood === 'pucker' ? .35 : .15, mood === 'idle' ? Math.sin(t * .8) * .4 : mood === 'pucker' ? -s * .4 : 0)); f.set('brow' + n, euler(0, 0, mood === 'sulk' || mood === 'aim' ? -s * .3 : mood === 'open' ? s * .3 : 0), undefined); f.bone['brow' + n].position.y = f.homeOf('brow' + n).y + (mood === 'open' ? .16 : mood === 'pucker' ? .08 : mood === 'sulk' || mood === 'aim' ? -.07 : Math.sin(t * 1.1) * .015); }

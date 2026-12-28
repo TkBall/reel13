@@ -530,6 +530,21 @@ make('doloresSwat',-4.5,[plate(tape(mixd((raw('Percussion/Claves1_Hit_v2*',3,.4,
 
 def loudness(x):                                      # loudest 60 ms, heard the way an ear hears it: mids count, rumble does not
     y=high(x,320,1)+band(x,1200,5000,1)*.6; k=int(.06*SR); return 10*np.log10(np.convolve(y**2,np.ones(k)/k,'valid').max()+1e-12) if len(y)>k else -60
+# ---------- The final cut ----------
+def steel(s,f0,f1,k=0): return mixd((osc(curve(s,(0,f0),(1,f1)),fm=1.3,ratio=2.76)*env(s,s*.6,s*.3),.8,0),(sweep(hiss(s),curve(s,(0,f0*1.4),(1,f1*1.5)),6)*env(s,s*.7,s*.25),1,0),(raw(M+'metal_hit*',k,1.6,s=.35),.5,s*.72))
+make('cornDrop',-13,[mixd((osc(curve(.95,(0,2500-260*k),(1,430)),fm=.3)*env(.95,.05,.7),1,0),(sweep(hiss(.95),curve(.95,(0,3000),(1,500)),4)*env(.95,.2,.5),.5,0)) for k in range(3)])
+make('cornLand',-8,[plate(mixd((thud(.45,70+8*k,4),1.2,0),(band(hiss(.08),700,3600)*env(.08,.001,.02),1,0),(boing(.3,330+50*k,14,.3),.4,.02),*[(klok(i+k,1.4+.2*i),.35,.1+.05*i) for i in range(4)]),.15) for k in range(3)],duck=.8)
+make('guardWarn',-9,[mixd((pipes(.5,[2050+130*k,2170+130*k],27),1,0),(klok(k,.8),.5,0)) for k in range(3)],duck=.8)
+make('guardDive',-9,[mixd((band(hiss(.8),1800,7500)*env(.8,.12,.35),.8,0),(sweep(hiss(1.),curve(1.,(0,350),(.6,1500+200*k),(1,300)),3)*env(1.,.45,.3),1,.05),(osc(curve(.9,(0,130),(.6,330),(1,110)),'square',fm=1.8)*env(.9,.4,.3),.5,.05)) for k in range(2)])
+make('shearsIn',-4.5,[plate(tape(mixd((steel(1.3,500,3400,2),1,0),(raw(M+'metal_hit*',4,.35,s=.9),1.2,1.15),(thud(1.2,38,6),1.4,1.15),(steel(.35,3600,900,5),1,1.55),(haha(4,230,1101),.6,1.3)),.16,.35,.7),.3)],duck=.4)
+make('shearsHit',-14.5,[mixd((raw(M+'metal_hit*',k+2,1.5+.12*k,s=.25),1,0),(glass(.03,2,1120+k),.35,0),(thud(.12,170),.5,0)) for k in range(4)])
+make('snipWarn',-8,[mixd((dirt(osc(curve(.75,(0,140+20*k),(1,420))*(1+.1*np.sin(tau*29*T(.75))),'square',fm=2.3)*env(.75,.1,.6),1.6),.8,0),(steel(.75,700,2400,k),.7,0)) for k in range(2)],duck=.7)
+make('crossWarn',-8,[mixd((dirt(osc(curve(.75,(0,300),(1,120))*(1+.1*np.sin(tau*24*T(.75))),'square',fm=2.4)*env(.75,.1,.6),1.6),.8,0),(steel(.75,2200,800,3),.7,0))],duck=.7)
+make('snip',-5,[plate(mixd((steel(.24,4200,1300,k),1,0),(raw(M+'metal_hit*',k,1.1,s=.5),1.1,.18),(thud(.4,80,5),1,.18),(band(hiss(.3),2500,9000)*env(.3,.002,.09),.5,.2)),.2) for k in range(3)],duck=.6)
+make('gape',-7,[plate(mixd((steel(1.5,380,2900,1),1,0),(dirt(osc(curve(1.5,(0,70),(1,170))*(1+.09*np.sin(tau*17*T(1.5))),'square',fm=2.4)*env(1.5,.4,.9),1.7),.7,0)),.2)],duck=.6)
+make('snapWarn',-7,[mixd((chime([1568,2093],.07),1,0),(klok(1,1.3),.6,0),(klok(2,1.6),.6,.07))],duck=.8)
+make('shearsSnap',-3.5,[plate(tape(mixd((steel(.2,5200,900,3),1,0),(raw(M+'metal_hit*',1,.55,s=.8),1.3,.14),(thud(.8,46,6),1.4,.14),(raw(M+'metal_hit*',6,1.3,s=.5),.8,.16)),.12,.3,.5),.25)],duck=.4)
+make('shearsDown',-3.5,[plate(tape(mixd((boing(1.8,130,9,.5),1.1,0),(raw(M+'metal_hit*',3,.4,s=1.),1.2,0),(thud(1.4,38,7),1.2,0),(rubble(16,1.4,.6,1.8,seed=1130),.9,.1),(steel(.6,3800,300,4),.7,.5),(shriek(.9,1131,1000),.35,.3)),.15,.35,.7),.35)],duck=.35)
 if __name__=='__main__':
     # One reel of tape for everything, with a clapper at the head so the game can find the exact start on any browser
     GAP=int(.12*SR); reel=[np.zeros(SR//4)]; reel[0][SR//8]=.95; at=SR//4; index={}

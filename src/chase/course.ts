@@ -1,13 +1,14 @@
 // The road, drawn as rows of seven lanes. Read each block from the top: the first row reaches you first.
 //   c film cans (jump or dodge)   F set flat (shoot it or dodge)   = a hole right across (jump)   L or R giant clapperboard, blocks that half
 //   ~ a hole too long to jump: hit a ramp ^, or boost across   w low wires right across (do NOT be in the air)   o balloon ghoul, bursts if you brush past (shoot it or stay clear)   H carousel horse from behind
+//   [ or ] that half of the road has been cut away (be on the other)   m a popcorn meteor, landing just as you get there (dodge, jump or shoot)   G a rocket guard, who picks a lane and dives down it
 //   r reel rolling at you (dodge or jump)   s flying scout   p stagehand on a bike   t ticket   T ticket in the air   h popcorn   b bomb
 export const LANES = 7, LANE = 1.15, ROW = 17;
-export type Mark = 'c' | 'F' | '=' | 'L' | 'R' | 'r' | 's' | 'p' | 't' | 'T' | 'h' | 'b' | '~' | '^' | 'w' | 'o' | 'H' | 'g';
+export type Mark = 'c' | 'F' | '=' | 'L' | 'R' | 'r' | 's' | 'p' | 't' | 'T' | 'h' | 'b' | '~' | '^' | 'w' | 'o' | 'H' | 'g' | '[' | ']' | 'm' | 'G';
 export interface Item { s: number; x: number; kind: Mark }
 /** A whole road. boss: who turns up, and where. */
-export interface Course { acts: Act[]; items: Item[]; length: number; cruise: number; boss: 'flagship' | 'wheel'; bossAt: number }
-export interface Act { name: string; /** The road ahead looks like this. */ look: 'backlot' | 'canyon' | 'tunnel' | 'drivein' | 'fair' | 'ghost' | 'dipper' | 'pier'; from: number; to: number }
+export interface Course { acts: Act[]; items: Item[]; length: number; cruise: number; boss: 'flagship' | 'wheel' | 'shears'; bossAt: number }
+export interface Act { name: string; /** The road ahead looks like this. */ look: 'backlot' | 'canyon' | 'tunnel' | 'drivein' | 'fair' | 'ghost' | 'dipper' | 'pier' | 'launch' | 'belt' | 'cutting' | 'palace'; /** Out in space, where a jump hangs. */ light?: true; from: number; to: number }
 const BLOCKS: Record<string, string[]> = {
   ease: ['...t...', '...t...', '..t....', '.t.....', '..t....', '...t...'],
   cans: ['.......', 'ccc.t..', '....t..', '...t...', '..t.ccc', '..t....'],
@@ -37,10 +38,17 @@ const BLOCKS: Record<string, string[]> = {
   horse: ['H......', '....t..', '.....t.', '...t...', '..t....', '.......'],
   horses: ['H.....H', '...t...', '.......', '.t...t.', '.......', '.......'],
   narrow: ['F.....F', 'FF...FF', 'FF.T.FF', 'FF...FF', 'F.....F', '.......'],
+  half: ['...t...', '[...t..', '[....t.', '...t...', '.......', '.......'],
+  zigzag: ['.......', '[....t.', '[...t..', '...t...', '..t...]', '.t....]', '.......', '.......'],
+  ledge: ['.......', '[...t..', '[..cc..', '[....t.', '...t...', '.......'],
+  shower: ['.......', '.m..t..', '....t.m', '..m.t..', '..t.m..', '.......'],
+  storm: ['..m.m..', '.t.....', 'm..m..m', '....t..', '.m..tm.', '.......', '.......'],
+  guard: ['...G...', '..t....', '..t....', '....t..', '....t..', '.......'],
+  guards: ['.G...G.', '...t...', '...t...', 'm.....m', '...t...', '.......'],
   planks: ['.......', '=======', '...t...', '...t...', '=======', '...T...'],
 };
 /** An exclamation mark flips a block left to right. */
-type Plan = { name: string; look: Act['look']; blocks: string[] }[];
+type Plan = { name: string; look: Act['look']; light?: true; blocks: string[] }[];
 const FLIGHT: { name: string; look: Act['look']; blocks: string[] }[] = [
   { name: 'The Backlot', look: 'backlot', blocks: ['ease', 'cans', 'hop', 'scout', 'flats', 'door', 'gift'] },
   { name: 'Canyon of Cans', look: 'canyon', blocks: ['cans!', 'hole', 'chaser', 'reels', 'hole!', 'slalom', 'bang'] },
@@ -53,13 +61,19 @@ const RUNAWAY: Plan = [
   { name: 'The Big Dipper', look: 'dipper', blocks: ['bigleap', 'horse!', 'planks', 'bunch!', 'leap', 'pinch', 'limbo', 'gift!'] },
   { name: 'The End of the Pier', look: 'pier', blocks: ['rest', 'hop', 'rest', 'wires', 'hole', 'rest', 'leap', 'rest', 'rest'] },
 ];
+const CUT: Plan = [
+  { name: 'The Launching Lot', look: 'launch', blocks: ['ease', 'half', 'cans', 'guard', 'half!', 'flats', 'hop', 'gift', 'bigleap'] },
+  { name: 'The Popcorn Belt', look: 'belt', light: true, blocks: ['rest', 'shower', 'guard', 'hole', 'storm', 'zigzag', 'shower!', 'bang'] },
+  { name: 'The Cutting Room', look: 'cutting', light: true, blocks: ['zigzag!', 'guards', 'ledge', 'wires', 'pinch', 'storm!', 'ledge!', 'leap', 'gift!'] },
+  { name: 'The Gates of the Palace', look: 'palace', light: true, blocks: ['rest', 'short', 'shower', 'rest', 'half', 'rest', 'hop', 'rest', 'rest', 'rest'] },
+];
 function lay(plan: Plan, cruise: number, boss: Course['boss']): Course {
 const acts: Act[] = [], items: Item[] = [];
 let row = 3;
 for (const a of plan) { const from = row * ROW; for (const word of a.blocks) { const flip = word.endsWith('!'), rows = BLOCKS[flip ? word.slice(0, -1) : word]; if (!rows) throw new Error(`The road has no block called "${word}"`);
-  for (const text of rows) { if (text.length !== LANES) throw new Error(`Block "${word}": "${text}" is not ${LANES} lanes wide`); const lanes = flip ? [...text].reverse().map(c => c === 'L' ? 'R' : c === 'R' ? 'L' : c) : [...text];
-    if ('=~w'.includes(lanes[0])) items.push({ s: row * ROW, x: 0, kind: lanes[0] as Mark }); else lanes.forEach((ch, i) => { if (ch !== '.') items.push({ s: row * ROW, x: ch === 'L' ? -2.1 : ch === 'R' ? 2.1 : (i - 3) * LANE, kind: ch as Mark }); }); row++; } }
-  acts.push({ name: a.name, look: a.look, from, to: row * ROW }); }
+  for (const text of rows) { if (text.length !== LANES) throw new Error(`Block "${word}": "${text}" is not ${LANES} lanes wide`); const lanes = flip ? [...text].reverse().map(c => ({ L: 'R', R: 'L', '[': ']', ']': '[' } as Record<string, string>)[c] ?? c) : [...text];
+    if ('=~w'.includes(lanes[0])) items.push({ s: row * ROW, x: 0, kind: lanes[0] as Mark }); else lanes.forEach((ch, i) => { if (ch !== '.') items.push({ s: row * ROW, x: ch === 'L' || ch === '[' ? -2.1 : ch === 'R' || ch === ']' ? 2.1 : (i - 3) * LANE, kind: ch as Mark }); }); row++; } }
+  acts.push({ name: a.name, look: a.look, light: a.light, from, to: row * ROW }); }
 return { acts, items, length: (row + 2) * ROW, cruise, boss, bossAt: acts[3].from + ROW };
 }
-export const flight = lay(FLIGHT, 27, 'flagship'), runaway = lay(RUNAWAY, 29, 'wheel');
+export const flight = lay(FLIGHT, 27, 'flagship'), runaway = lay(RUNAWAY, 29, 'wheel'), finalCut = lay(CUT, 31, 'shears');

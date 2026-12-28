@@ -7,7 +7,7 @@ import { MAX_HEARTS, type Game } from './sim';
 import { isTouch, padConnected } from './input';
 import type { Ridden } from './chase';
 import { serials, type Serial } from './chase';
-import { SHIP_HP, WHEEL_HP, type Chase } from './chase/rules';
+import type { Chase } from './chase/rules';
 import { hush, play, setVolume, sting, volume, type Sting } from './sound';
 
 export const $ = (id: string) => { const e = document.getElementById(id); if (!e) throw new Error(`Missing #${id}`); return e; };
@@ -105,8 +105,8 @@ export function showRidden(serial: Serial, r: Ridden, again: () => void, next: E
 export function drawRide(serial: Serial, c: Chase) {
   drawTalk(); set('hp1', hearts(c.hearts)); $('p2').hidden = true; set('gun', c.rest > 0 ? 'Boost …' : 'Boost ready'); set('bombs', `Bombs ${c.bombs}`); set('crew', `Tickets ${c.tickets}`); set('score', `${c.score}`); $('use').hidden = $('hint').hidden = true; $('join').hidden = c.cast.length === 2 || !padConnected();
   $('bBomb').classList.toggle('none', c.bombs === 0); $('bHover').classList.toggle('none', c.rest > 0); ($('wayBar') as HTMLElement).style.left = `${c.way * 100}%`;
-  const q = c.ship ?? c.wheel; $('boss').hidden = !q || q.hp <= 0; if (!q || q.hp <= 0) return; const run = c.wheel && c.wheel.mode !== 'roll' ? 'Here it comes! Get beside it!' : '', red = c.ship && c.ship.ray.warn > 0 ? 'Get out of the red!' : '';
-  set('bossName', serial.bossName); ($('bossBar') as HTMLElement).style.width = `${q.hp / (c.wheel ? WHEEL_HP : SHIP_HP) * 100}%`; $('boss').classList.toggle('open', !!(run || red)); set('bossTip', run || red || 'Line up behind it and shoot!');
+  const q = c.villain; $('boss').hidden = !q || q.hp <= 0; if (!q || q.hp <= 0) return; const run = c.wheel && c.wheel.mode !== 'roll' ? 'Here it comes! Get beside it!' : '', red = c.ship && c.ship.ray.warn > 0 ? 'Get out of the red!' : '', z = c.shears, cut = !z ? '' : z.mode === 'gape' ? (z.warned ? 'JUMP!' : 'It’s wide open! Shoot, then jump the blades!') : z.mode === 'aim' ? (z.side ? 'That half of the road is going! Cross over!' : 'It’s cutting straight across! Get ready to jump!') : '';
+  set('bossName', serial.bossName); ($('bossBar') as HTMLElement).style.width = `${c.stamina * 100}%`; $('boss').classList.toggle('open', !!(run || red || cut)); set('bossTip', run || red || cut || 'Line up behind it and shoot!');
 }
 /** One button per picture on the title page. */
 export function setupTitle(reels: Reel[], start: (reel: number) => void, ride: (chapter: number) => void) {
