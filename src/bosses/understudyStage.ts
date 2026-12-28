@@ -1,5 +1,5 @@
 // Draws The Understudy: your own hero, rather greener than usual, and as many of them as it can manage.
-import * as THREE from 'three';
+import { blink } from '../comfort'; import * as THREE from 'three';
 import type { Game, GameEvent } from '../sim';
 import type { BossStage } from '../reel';
 import type { View } from '../view';
@@ -42,7 +42,7 @@ export function understudyStage(view: View, game: Game): BossStage {
       troupe.forEach((a, i) => {
         const c = many ? b.copies[i] : undefined, on = many ? !!c && !c.gone : i === 0; a.root.visible = a.shadow.visible = on; if (!on) return;
         if (c) { view.place(a, c.x, 0, c.z, c.fx, c.fz, 0); ACT[me](a.fig, { t, fwd: 0, stride: 0, kick: b.t < .4 ? 1 : 0 }); green(a.fig, .14); if (c.real) { const u = game.time % 1.7 / .75; show(c.x, 0, c.z, u < 1 ? Math.min(1, Math.sin(u * Math.PI) * 1.9) : 0); } return; }
-        const limp = b.open || down; view.place(a, b.x + (b.flash > 0 ? Math.sin(t * 80) * .05 : 0), b.y, b.z, b.fx, b.fz, 0); if (limp) droop(a.fig, me, t * (down ? 3 : 1)); else ACT[me](a.fig, { t, stride, fwd: b.mode === 'duel' ? Math.min(4, went) : 0, grounded: b.mode !== 'leap', vy: b.mode === 'leap' ? b.t - .47 : 0, lean: b.mode === 'crouch' ? .4 : 0, kick: b.mode === 'fire' ? Math.max(0, b.t * 3) : 0, ...(b.mode === 'sow' ? { arms: 'raise' as const } : {}) }); if (b.flash > 0) a.paint.uniforms.uFlash.value.set(1, 1, 1, .55); else green(a.fig, b.mode === 'aim' && Math.sin(t * 40) > 0 ? .7 : .34); if (limp) show(b.x + b.fx * .5, -.35, b.z + b.fz * .5, 1);
+        const limp = b.open || down; view.place(a, b.x + (b.flash > 0 ? Math.sin(t * 80) * .05 : 0), b.y, b.z, b.fx, b.fz, 0); if (limp) droop(a.fig, me, t * (down ? 3 : 1)); else ACT[me](a.fig, { t, stride, fwd: b.mode === 'duel' ? Math.min(4, went) : 0, grounded: b.mode !== 'leap', vy: b.mode === 'leap' ? b.t - .47 : 0, lean: b.mode === 'crouch' ? .4 : 0, kick: b.mode === 'fire' ? Math.max(0, b.t * 3) : 0, ...(b.mode === 'sow' ? { arms: 'raise' as const } : {}) }); if (b.flash > 0) a.paint.uniforms.uFlash.value.set(1, 1, 1, .55); else green(a.fig, b.mode === 'aim' && blink(t, 40) ? .7 : .34); if (limp) show(b.x + b.fx * .5, -.35, b.z + b.fz * .5, 1);
       });
       const air = (b.mode === 'crouch' || b.mode === 'leap') && !down; mark.visible = shade.visible = air && b.mode === 'leap'; mark.position.set(b.spot.x, .07, b.spot.z); shade.position.set(b.spot.x, .06, b.spot.z); shade.scale.setScalar(Math.max(.2, 1 - b.t * .8));
     },

@@ -87,6 +87,7 @@ export class Game {
   /** Lightning, drawn for a moment and then gone. */ arcs: { pts: Point[]; t: number }[] = [];
   /** Chip's stunt double. Everything that can aim aims at this. */ lure: (Point & { life: number; flash: number }) | null = null;
   sand!: Sand; tide: Tide | null = null; storm: Storm | null = null; ooze: Ooze | null = null; herd: Herd | null = null; hall: Hall | null = null; shop: Shop | null = null; moon: Moon | null = null; station: Station | null = null; city: City | null = null; films: Films | null = null; lobs: Lob[] = []; /** Levers whose rocks have gone. */ private blown = new Set<number>(); /** Seconds to the next gust, and to its tumbleweeds. */ wind = { next: 5, weeds: -1 };
+  /** Aim help, multiplied. For anyone who would like more of it. */ helping = 1;
   boss: Boss | null = null; events: GameEvent[] = []; take = 1; time = 0; won = false; score = 0;
 
   constructor(readonly level: Level, readonly cast: HeroName[], private guns: number[] = [1, 1]) { this.reset(); }
@@ -302,7 +303,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     // Aim, shoot, bomb, use
     const a = it.aim ?? (Math.hypot(it.mx, it.mz) > 0.2 ? { x: it.mx, z: it.mz } : null);
     if (a) { const l = Math.hypot(a.x, a.z); if (l > 0.01) { h.fx = a.x / l; h.fz = a.z / l; } }
-    if (it.fire && h.cool <= 0) { h.cool = 1 / skill.rate; const at = this.aim(h, skill.help); skill.gun(this, h, at); if (this.moon) Moon.kick(h, at.dx, at.dz, skill.rate); }
+    if (it.fire && h.cool <= 0) { h.cool = 1 / skill.rate; const at = this.aim(h, skill.help * this.helping); skill.gun(this, h, at); if (this.moon) Moon.kick(h, at.dx, at.dz, skill.rate); }
     if (it.bomb && !h.prev.bomb && h.bombs > 0) { h.bombs--; skill.bomb(this, h); }
     if (it.use && !h.prev.use) this.use(h);
     h.prev = it;

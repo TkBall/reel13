@@ -9,6 +9,7 @@ import { isTouch, padConnected } from './input';
 import type { Ridden } from './chase';
 import { serials, type Serial } from './chase';
 import type { Chase } from './chase/rules';
+import { COMFORTS, comfort, setComfort } from './comfort';
 import { hush, play, setVolume, sting, volume, type Sting } from './sound';
 
 export const $ = (id: string) => { const e = document.getElementById(id); if (!e) throw new Error(`Missing #${id}`); return e; };
@@ -82,8 +83,13 @@ export function drawHud(game: Game, reel: Reel, crewSoFar: number, score: number
 const b = game.boss; $('boss').hidden = !b; if (b) { set('bossName', reel.boss); ($('bossBar') as HTMLElement).style.width = `${b.hp / b.max * 100}%`; $('boss').classList.toggle('open', b.open); set('bossTip', b.tip); }
 }
 
+/** The comfort switches, on top of whichever page asked for them. */
+function setupComfort() {
+  $('switches').replaceChildren(...COMFORTS.map(({ key, name, note }) => { const l = document.createElement('label'), i = document.createElement('input'), w = document.createElement('span'); i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.id = `c-${key}`; i.checked = comfort[key]; i.onchange = () => { setComfort(key, i.checked); play('take'); }; w.innerHTML = `<b>${name}</b><small>${note}</small>`; l.append(w, i); return l; }));
+  const show = (on: boolean) => { $('comfort').hidden = !on; }; for (const id of ['comfort1', 'comfort2']) $(id).onclick = () => { show(true); $('c-shake').focus(); }; $('comfortDone').onclick = () => show(false);
+}
 export function setupMenus(onPause: (p: boolean) => void, onScene: (reel: number, i: number) => void, onRecast: () => void, onRide: (chapter: number) => void, reels: Reel[]) {
-  const toggle = (open: boolean) => { $('menu').hidden = !open; hush(open); onPause(open); };
+  setupComfort(); const toggle = (open: boolean) => { $('comfort').hidden = true; $('menu').hidden = !open; hush(open); onPause(open); };
   $('pause').onclick = () => { toggle($('menu').hidden === true); $('pause').blur(); }; $('resume').onclick = () => toggle(false); $('recast').onclick = () => { toggle(false); onRecast(); };
   $('clue').onclick = () => readClue(); addEventListener('keydown', e => { if (clueOpen && $('menu').hidden && ['Enter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) readClue(); } }, true);
   addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && document.body.classList.contains('playing')) toggle($('menu').hidden === true); });

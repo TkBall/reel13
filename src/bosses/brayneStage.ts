@@ -1,5 +1,5 @@
 // Draws the Baroness on her throne, where she is about to be, and what is about to land on you.
-import * as THREE from 'three';
+import { blink } from '../comfort'; import * as THREE from 'three';
 import type { Game, GameEvent } from '../sim';
 import type { BossStage } from '../reel';
 import type { View } from '../view';
@@ -35,7 +35,7 @@ export function brayneStage(view: View, game: Game): BossStage {
       const down = b.dead > 0 ? 3 - b.dead : game.won ? 3 : 0, went = Math.hypot(b.x - x, b.z - z); stride += went / 1.5; x = b.x; z = b.z; const want = Math.atan2(b.fx, b.fz); let d = want - yaw; d -= Math.round(d / 6.2832) * 6.2832; yaw += d * Math.min(1, dt * (b.mode === 'charge' ? 16 : 6)); const shake = down || b.open ? Math.sin(t * 55) * .03 : 0;
       view.place(a, x + shake, -down * .12, z, Math.sin(yaw), Math.cos(yaw), 0); a.root.visible = !(down > 2.6); actBrayne(a.fig, t, stride, down || b.open ? 'short' : b.mode === 'mark' ? 'mark' : b.mode === 'charge' ? 'charge' : b.mode === 'volley' || b.mode === 'call' || b.mode === 'storm' ? 'cast' : b.mode === 'rise' ? 'rise' : 'walk', b.flash > 0);
       a.paint.uniforms.uFlash.value.set(1, 1, 1, b.flash > 0 ? .6 : 0); dome.visible = !down; dome.traverse(o => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m) m.uniforms.shut.value = b.open ? 0 : 1; }); if (b.open && Math.random() < .5) view.chunks(1, [blue, view.mats.cream], { x: b.x + Math.random() - .5, y: 1 + Math.random() * 2.4, z: b.z + Math.random() - .5 }, .35, .7);
-      const on = b.mode === 'mark'; lane.visible = spot.visible = on; if (on) { const l = Math.hypot(b.goal.x - b.x, b.goal.z - b.z); lane.position.set((b.x + b.goal.x) / 2, .05, (b.z + b.goal.z) / 2); lane.rotation.y = Math.atan2(b.goal.x - b.x, b.goal.z - b.z); lane.scale.set(1.7, 1, l); (lane.material as THREE.MeshBasicMaterial).opacity = Math.sin(t * 34) > 0 ? .5 : .2; spot.position.set(b.goal.x, .06, b.goal.z); }
+      const on = b.mode === 'mark'; lane.visible = spot.visible = on; if (on) { const l = Math.hypot(b.goal.x - b.x, b.goal.z - b.z); lane.position.set((b.x + b.goal.x) / 2, .05, (b.z + b.goal.z) / 2); lane.rotation.y = Math.atan2(b.goal.x - b.x, b.goal.z - b.z); lane.scale.set(1.7, 1, l); (lane.material as THREE.MeshBasicMaterial).opacity = blink(t, 34) ? .5 : .2; spot.position.set(b.goal.x, .06, b.goal.z); }
       marks.forEach((m, i) => { const s = b.strikes[i]; m.g.visible = !!s; if (!s) return; m.g.position.set(s.x, .05, s.z); m.d.scale.setScalar(Math.max(.05, 1 - s.t / (STRIKE + .3))); });
       for (const f of flashes) { f.t -= dt; if (f.t <= 0) view.room.remove(f.o); } for (let i = flashes.length; i--;) if (flashes[i].t <= 0) flashes.splice(i, 1);
     },

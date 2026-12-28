@@ -4,6 +4,7 @@ import { $, action, hire, casting, castTwo, clueUp, drawCastingHint, drawHud, nu
 import { serials, type Serial } from './chase';
 import { Chase, type RideEvent } from './chase/rules';
 import { ChaseStage } from './chase/stage';
+import { apply, helping, pace } from './comfort';
 import { HERO_NAMES, type HeroName } from './heroes';
 import { isTouch, padTaps, pointer, readIntents, setupInput } from './input';
 import { arrived, COMPANY, loadCast } from './library';
@@ -44,7 +45,7 @@ function leaveRide() { if (!ride) return; ride.stage.dispose(); ride = null; doc
 function rideOn(dt: number) {
   const { n: chapter, serial, rules, stage } = ride!;
   if (hold > 0) hold -= paused ? 0 : dt;
-  else if (running && !paused) { owed += dt; if (owed >= DT) { const its = readIntents(rules.cast.length, () => ({ x: 0, z: -1 })); if (isTouch) its[0].fire = true; /* two thumbs: one steers, one jumps */ while (owed >= DT) { rules.step(DT, its); owed -= DT; } } }
+  else if (running && !paused) { owed += dt; if (owed >= DT) { const its = readIntents(rules.cast.length, () => ({ x: 0, z: -1 })); if (isTouch) its[0].fire = true; /* two thumbs: one steers, one jumps */ rules.helping = helping(); while (owed >= DT) { rules.step(DT, its); owed -= DT; } } }
   for (const n of rules.notes) {
     if (n.name !== 'act') play(n.name, ...stage.hear(n), n.n || 1); stage.event(n); if (BIKE_SHOUTS[n.name]) say(BIKE_SHOUTS[n.name]!); if (n.name === 'down') void sting('cut'); if (n.name === 'act') { say(rules.course.acts[n.n].name.toUpperCase() + '!'); talk(serial.lines[n.n]); } if (n.name === 'take') { sceneCard(serial.chapter, rules.course.acts[rules.act].name, rules.take); talk(serial.again); hold = 1.1; } if (n.name === 'shipIn' || n.name === 'wheelIn' || n.name === 'shearsIn') talk(serial.enter); if (n.name === 'shipFlee' || n.name === 'wheelDown' || n.name === 'shearsDown') talk(serial.beaten);
     if (n.name === 'win' && !ride!.over) { ride!.over = true; running = false; say(serial.out); void sting('clear'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showRidden(serial, { hits: rules.hits, takes: rules.take, tickets: rules.tickets, of: rules.course.items.filter(q => q.kind === 't' || q.kind === 'T').length, beaten: rules.villain?.hp === 0, time: rules.time, score: rules.score }, () => startRide(chapter), serial.after + 1 < REELS.length ? { text: 'Next reel', go: () => { leaveRide(); present(serial.after + 1, false); } } : null); }, 2200); }
@@ -85,14 +86,14 @@ function hums(live: boolean) {
   for (const [name, on] of [['drone', (f: Foe) => f.kind === 'drone'], ['trolley', (f: Foe) => f.kind === 'trolley' && f.charging && f.vy === 0], ['mower', (f: Foe) => f.kind === 'mower' && !f.air], ['scout', (f: Foe) => f.kind === 'scout'], ['thunder', (f: Foe) => f.kind === 'tank' && f.charging], ['bopper', (f: Foe) => f.kind === 'jukebox' && f.ice <= 0], ['skitter', (f: Foe) => f.kind === 'ant' && !f.asleep]] as const) { let best = 0, pan = 0; if (live) for (const f of game.foes) if (on(f)) { const [p, far] = view.hear(f), v = 1 - far; if (v > best) { best = v; pan = p; } } hum(name, best, pan); }
 }
 
-const view = new View(canvas); setupInput(canvas);
+apply(); const view = new View(canvas); setupInput(canvas);
 setupMenus(p => { paused = p; }, (n, i) => startReel(n, i), () => recast(() => ride ? startRide(ride.n) : openScene(scene)), n => startRide(n), REELS);
 $('action').onclick = action; setupTitle(REELS, n => { startSound(); present(n); }, n => { startSound(); presentRide(n); });
 warmPages(REELS[0]); void Promise.all([loadCast(COMPANY, p => { $('bar').style.width = `${p * 100}%`; }), document.fonts.load('40px Bangers')]).then(openTitle);
 
 const DT = 1 / 60; let last = performance.now(), owed = 0;
 function frame(now: number) {
-  requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; const pad = padTaps();
+  requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000) * pace(); last = now; const pad = padTaps();
   if (casting.open) { drawCastingHint(); if (pad.start) castTwo(); if (pad.left) nudge(-1); if (pad.right) nudge(1); if (pad.a) action(); return; }
   if (!document.body.classList.contains('playing')) return;
   if (running && pad.start && game.cast.length === 1) { game.addPlayer(HERO_NAMES.find(n => n !== game.cast[0])!); say('PLAYER 2!'); if (ride) startRide(ride.n); }
@@ -102,7 +103,7 @@ function frame(now: number) {
   if (hold > 0) hold -= paused ? 0 : dt;
   else if (running && !paused) {
     owed += dt;
-    if (owed >= DT) { const intents = readIntents(game.heroes.length, () => view.aimFrom(game.heroes[0], pointer.x, pointer.y)); while (owed >= DT) { game.step(DT, intents); owed -= DT; } }
+    if (owed >= DT) { const intents = readIntents(game.heroes.length, () => view.aimFrom(game.heroes[0], pointer.x, pointer.y)); game.helping = helping(); while (owed >= DT) { game.step(DT, intents); owed -= DT; } }
     handleEvents(); if (scene === 0 && !told.has(0) && game.heroes.some(h => game.moon?.leap(h))) { told.add(0); talk(LESSON); }
   }
   hums(running && !paused && hold <= 0);

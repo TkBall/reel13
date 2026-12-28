@@ -1,5 +1,5 @@
 // Draws the coils, the lightning, and whatever the lightning is doing to everybody.
-import * as THREE from 'three';
+import { blink, comfort } from './comfort'; import * as THREE from 'three';
 import type { Dir } from './level';
 import type { Foe, Game, GameEvent } from './sim';
 import type { View } from './view';
@@ -54,8 +54,8 @@ export class Castle {
   draw(t: number, dt: number) {
     const { storm, foes } = this.game; if (!storm) return; const wait = storm.wait;
     storm.coils.forEach((q, i) => { const a = this.coils[i], use = !q.def.fixed && q.def.kind !== 'socket'; let d = YAW[q.dir] - a.yaw; d -= Math.round(d / (PI * 2)) * PI * 2; a.yaw += d * Math.min(1, dt * 12); if (a.top) { a.top.rotation.y = a.yaw; a.top.position.y = 1.42 + (q.lit ? Math.sin(t * 50 + i) * .012 : 0); } if (a.arrow) { a.arrow.rotation.y = a.yaw; (a.arrow.material as THREE.MeshBasicMaterial).opacity = .55 + Math.sin(t * 5 + i) * .35; }
-      const f = a.paint.uniforms.uFlash.value; if (q.lit && Math.random() < .25) f.set(.6, 1, 1, .35); else if (q.def.kind === 'source' && wait > 0 && wait < .6) f.set(.6, 1, 1, Math.sin(t * 50) > 0 ? .5 : 0); else f.set(1, 1, 1, use && Math.sin(t * 5) > .75 ? .3 : 0);
-      if (a.lamp) { const m = a.lamp.material as THREE.MeshBasicMaterial; m.color.setHex(q.on ? 0x9aff6a : q.full > 0 ? (Math.sin(t * 40) > 0 ? 0xffffff : 0x59f0ff) : 0x5a4a8a); a.lamp.scale.setScalar(q.on ? 1.15 + Math.sin(t * 6) * .05 : 1 + q.full * .4); } });
+      const f = a.paint.uniforms.uFlash.value; if (q.lit && (!comfort.flashes || Math.random() < .25)) f.set(.6, 1, 1, .35); else if (q.def.kind === 'source' && wait > 0 && wait < .6) f.set(.6, 1, 1, blink(t, 50) ? .5 : 0); else f.set(1, 1, 1, use && Math.sin(t * 5) > .75 ? .3 : 0);
+      if (a.lamp) { const m = a.lamp.material as THREE.MeshBasicMaterial; m.color.setHex(q.on ? 0x9aff6a : q.full > 0 ? (blink(t, 40) ? 0xffffff : 0x59f0ff) : 0x5a4a8a); a.lamp.scale.setScalar(q.on ? 1.15 + Math.sin(t * 6) * .05 : 1 + q.full * .4); } });
     storm.gates.forEach((g, i) => { const o = this.gates[i], k = g.k * g.k * (3 - 2 * g.k); if (g.from === -Infinity) { o.visible = g.on; o.position.y = g.def.to + (k - 1) * 3; o.rotation.x = (1 - k) * .5; } else { o.position.y = -2.42 * k; o.visible = g.k < 1; } });
     // The bolts: a jagged one round a straight one, so you can always see exactly where it is
     let n = 0; storm.bolts.forEach((b, i) => { const a = new THREE.Vector3(b.x, b.y + .24, b.z), z = new THREE.Vector3(b.tx, b.y + .24, b.tz), l = a.distanceTo(z); this.seg(n++, a, z, .13, this.halo); this.seg(n++, a, z, .075, this.glow); this.seg(n++, a, z, .035, this.core); const k = Math.max(3, Math.ceil(l * 1.1)); let p = a; for (let q = 1; q <= k; q++) { const e = a.clone().lerp(z, q / k); if (q < k) e.add(new THREE.Vector3((Math.random() - .5) * .42, (Math.random() - .5) * .5, (Math.random() - .5) * .42)); this.seg(n++, p, e, .03, q % 2 ? this.glow : this.core); p = e; }

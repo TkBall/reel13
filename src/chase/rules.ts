@@ -29,6 +29,7 @@ export class Chase {
   wheel: { x: number; hp: number; cars: number; t: number; move: number; flash: number; mode: 'roll' | 'warn' | 'back'; to: number; near: number } | null = null;
   /** Zorvane's scissors. open: how far apart the blades are. near: how far back towards you it has come. side: the half about to go, or 0 for the whole width. */
   shears: { x: number; hp: number; t: number; move: number; flash: number; mode: 'fly' | 'aim' | 'gape' | 'shut'; side: -1 | 0 | 1; open: number; near: number; warned: boolean } | null = null;
+  /** Aim help, multiplied. */ helping = 1;
   constructor(readonly cast: HeroName[], readonly course: Course) {}
   get gravity() { return this.course.acts[this.act]?.light ? LIGHT : GRAVITY; }
   /** Whichever of the three it is this time. */
@@ -54,7 +55,7 @@ export class Chase {
     if (it.trick && !this.was[1] && this.rest <= 0) { this.boost = 1.15; this.rest = 5.5; this.safe = Math.max(this.safe, 1.3); this.emit('boost'); }
     if (it.bomb && !this.was[2] && this.bombs > 0) { this.bombs--; this.blast(); } this.was = [it.jump, it.trick, it.bomb];
     if (it.fire && this.cool <= 0) { this.cool = GUN; this.shoot(this.x); }
-    const two = its[1]; if (two) { this.gx = Math.max(-5, Math.min(5, this.gx + two.mx * 1.42 * 11 * dt)); if ((two.fire || two.aim) && this.cool2 <= 0) { this.cool2 = GUNNER; const near = this.pick(this.gx, 1.4), t = 0.55; this.bolts.push({ x: this.x, y: this.y + 1.5, s: this.s + 1, vx: ((near?.x ?? this.gx) - this.x) / t, vs: this.v + 42, enemy: false, life: 1.3 }); this.emit('shoot', this.x, this.s, this.y, 2); } }
+    const two = its[1]; if (two) { this.gx = Math.max(-5, Math.min(5, this.gx + two.mx * 1.42 * 11 * dt)); if ((two.fire || two.aim) && this.cool2 <= 0) { this.cool2 = GUNNER; const near = this.pick(this.gx, 1.4 * this.helping), t = 0.55; this.bolts.push({ x: this.x, y: this.y + 1.5, s: this.s + 1, vx: ((near?.x ?? this.gx) - this.x) / t, vs: this.v + 42, enemy: false, life: 1.3 }); this.emit('shoot', this.x, this.s, this.y, 2); } }
     this.arrive(); this.moveThings(dt); this.moveFoes(dt); this.moveShip(dt); this.moveWheel(dt); this.moveShears(dt); this.moveBolts(dt);
     const { acts } = this.course, a = acts.findIndex(q => this.s < q.to), now = a < 0 ? acts.length - 1 : a; if (now !== this.act) { this.act = now; this.shopping = { tickets: this.tickets, score: this.score }; this.emit('act', 0, this.s, 0, now); }
     if (this.s >= this.course.length) { this.won = true; this.emit('win'); }
@@ -147,7 +148,7 @@ export class Chase {
   private hitShears(n: number) { const q = this.shears; if (!q || q.hp <= 0) return; q.hp = Math.max(0, q.hp - n); q.flash = 0.08; const at = this.s + LEAD * (1 - q.near * 0.72); if (q.hp <= 0) { this.score += 5000; this.emit('shearsDown', q.x, at, 3.5); } else this.emit('shearsHit', q.x, at, 2.5); }
   /** What a shot from here would be nudged on to. */
   private pick(x: number, reach: number): { x: number; s: number } | undefined { const all = [...this.foes.filter(f => f.s > this.s + 2), ...this.things.filter(t => ('Frog'.includes(t.kind) || 'mM'.includes(t.kind) && t.landed) && t.s > this.s + 4 && t.s < this.s + 50), ...(this.ship && this.ship.hp > 0 ? [{ x: this.ship.x, s: this.s + 30 }] : []), ...(this.wheel && this.wheel.hp > 0 ? [{ x: this.wheel.x, s: this.s + LEAD }] : []), ...(this.shears && this.shears.hp > 0 ? [{ x: this.shears.x, s: this.s + LEAD }] : [])]; return all.filter(q => Math.abs(q.x - x) < reach).sort((a, b) => a.s - b.s)[0]; }
-  private shoot(x: number) { const t = this.pick(x, 1.7), time = t ? Math.max(0.1, (t.s - this.s) / 42) : 1; for (const k of [-0.28, 0.28]) this.bolts.push({ x: x + k, y: this.y + 0.75, s: this.s + 2, vx: t ? (t.x - x - k * 0.6) / time : 0, vs: this.v + 42, enemy: false, life: 1.2 }); this.emit('shoot', x, this.s, this.y, 1); }
+  private shoot(x: number) { const t = this.pick(x, 1.7 * this.helping), time = t ? Math.max(0.1, (t.s - this.s) / 42) : 1; for (const k of [-0.28, 0.28]) this.bolts.push({ x: x + k, y: this.y + 0.75, s: this.s + 2, vx: t ? (t.x - x - k * 0.6) / time : 0, vs: this.v + 42, enemy: false, life: 1.2 }); this.emit('shoot', x, this.s, this.y, 1); }
   private hitShip(n: number) { const q = this.ship; if (!q || q.hp <= 0) return; q.hp -= n; q.flash = 0.08; if (q.hp <= 0) { q.hp = 0; q.ray.warn = q.ray.on = 0; this.score += 5000; this.emit('shipFlee', q.x, this.s + 30, 3.5); } else this.emit('shipHit', q.x, this.s + 29, 3); }
   private moveBolts(dt: number) {
     for (const b of this.bolts) { b.life -= dt; b.x += b.vx * dt; b.s += b.vs * dt; if (b.life <= 0) continue;

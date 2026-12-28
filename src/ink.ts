@@ -6,6 +6,7 @@ THREE.ColorManagement.enabled = false;   // poster inks: the colour we write is 
 
 export const C = { ink: 0x1a1030, cream: 0xfff1cf, yellow: 0xffc81f, red: 0xe4251b, orange: 0xf26b1d, teal: 0x2b7c8c, tealDark: 0x1c5566, tan: 0xe9b983, pink: 0xff6fae, blue: 0x2f55d4, chrome: 0xc9d3e6, cyan: 0x8ff0e6 };
 export const shared = {
+  /** Turned down for anyone who would rather nothing flashed. */ uCalm: { value: 1 },
   uRight: { value: new THREE.Vector3(1, 0, 0) }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uCam: { value: new THREE.Vector3(0, 0, 1) },
   uDots: { value: 7 }, uHeroes: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uSeen: { value: 0 }, uLine: { value: .013 }, uSun: { value: new THREE.Vector3(.25, .85, .5).normalize() }, uTime: { value: 0 },
 };
@@ -20,7 +21,7 @@ void main(){ vC=color; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatri
 export function toon(set = false) {
   const m = new THREE.ShaderMaterial({
     vertexColors: true, defines: set ? { SET: 1 } : {}, uniforms: { ...shared, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) } }, vertexShader: VERT,
-    fragmentShader: `varying vec3 vN,vW,vC; uniform vec4 uFlash; uniform vec3 uHeroes[2]; uniform int uSeen; uniform vec3 uSun; ${DOTS}
+    fragmentShader: `varying vec3 vN,vW,vC; uniform vec4 uFlash; uniform float uCalm; uniform vec3 uHeroes[2]; uniform int uSeen; uniform vec3 uSun; ${DOTS}
     const vec3 INK=vec3(.102,.063,.188);
     void main(){
       #ifdef SET
@@ -39,7 +40,7 @@ export function toon(set = false) {
       #ifdef SET
       if(vN.y>.9){ vec2 g=abs(fract(vW.xz+.5)-.5); float e=min(g.x,g.y); c=mix(INK,c,.72+.28*smoothstep(.012,.03,e)); }
       #endif
-      gl_FragColor=vec4(mix(c,uFlash.rgb,uFlash.a),1.);
+      gl_FragColor=vec4(mix(c,uFlash.rgb,uFlash.a*uCalm),1.);
     }`,
   });
   return m;

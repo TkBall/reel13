@@ -1,5 +1,5 @@
 // Draws the game. Reads the rules' state and never changes it.
-import * as THREE from 'three';
+import { blink, comfort } from './comfort'; import * as THREE from 'three';
 import { BEAM, BOMB_RADIUS, DRONE_UP, FLAT_H, LIGHT, type Game, type GameEvent, type Hero } from './sim';
 import { DIRS, type Belt, type FoeKind } from './level';
 import type { BossStage, Reel } from './reel';
@@ -152,7 +152,7 @@ export class View {
     for (let i = 0; i < n; i++) { const o = new THREE.Mesh(i % 2 ? this.ballGeo : this.chunkGeo, mats[i % mats.length]); o.position.set(e.x, e.y, e.z); o.scale.setScalar(size * (.5 + Math.random())); this.room.add(o); const life = .45 + Math.random() * .4; this.bits.push({ o, v: new THREE.Vector3((Math.random() - .5) * 8 * force, 2 + Math.random() * 6 * force, (Math.random() - .5) * 8 * force), spin: Math.random() * 12, life, full: life, kind: 'chunk' }); }
   }
   wave(x: number, y: number, z: number, r: number, color: number) { const o = new THREE.Mesh(new THREE.RingGeometry(.72, 1, 36).rotateX(-Math.PI / 2), flat(color, .95)); o.position.set(x, y, z); o.userData.size = r; this.room.add(o); this.bits.push({ o, v: new THREE.Vector3(), spin: 0, life: .4, full: .4, kind: 'ring' }); }
-  jolt(n: number) { this.shake = Math.max(this.shake, n); }
+  jolt(n: number) { if (comfort.shake) this.shake = Math.max(this.shake, n); }
   /** A boss going to pieces, bang by bang. */
   finale(where: () => { x: number; y: number; z: number }, mats: THREE.Material[]) { const words = ['BOOM!', 'KRAK!', 'KABOOM!', 'SPROING!'], stage = this.stage; for (let i = 0; i < 7; i++) setTimeout(() => { if (this.stage !== stage) return; const p = where(); this.word(words[i % 4], '#e4251b', p.x, p.y, p.z, 2.6); this.chunks(12, mats, p, 1.5, 1.4); this.jolt(.5); }, i * 330); }
   onEvent(e: GameEvent) {
@@ -213,7 +213,7 @@ export class View {
       const spin = tumble ? (1 - h.dash / .44) * 6.2832 : 0, mid = .78 * SIZE.chip; a.root.rotation.order = 'YXZ'; a.root.rotation.x = spin; if (tumble) { a.root.rotation.y = Math.atan2(h.dashX, h.dashZ); a.root.position.y += mid - Math.cos(spin) * mid; const back = Math.sin(spin) * mid; a.root.position.x -= Math.sin(a.root.rotation.y) * back; a.root.position.z -= Math.cos(a.root.rotation.y) * back; }
       const boxed = h.who === 'eight' && h.dash > 0 && !h.down; if (boxed && !this.crate) this.room.add(this.crate = build(packing(), toon(), .025)); if (h.who === 'eight' && this.crate) { this.crate.visible = boxed; this.crate.position.set(h.x, h.y + Math.abs(Math.sin(t * 26)) * .05, h.z); this.crate.rotation.set(0, Math.atan2(h.dashX, h.dashZ), Math.sin(t * 31) * .05); }
       if (ram) this.chunks(1, [this.mats.orange, this.mats.yellow], { x: h.x - h.fx * .5, y: h.y + .8, z: h.z - h.fz * .5 }, .5, .4);
-      a.root.visible = !h.down && !boxed && (game.through(h) || !(h.safe > 0 && h.dash <= 0 && Math.sin(t * 40) > .3)); if (h.down) a.shadow.visible = false; else if (!game.through(h)) shared.uHeroes.value[shared.uSeen.value++].set(h.x, h.y, h.z);
+      a.root.visible = !h.down && !boxed && (game.through(h) || !(comfort.flashes && h.safe > 0 && h.dash <= 0 && Math.sin(t * 40) > .3)); a.paint.uniforms.uFlash.value.set(1, .95, .8, !comfort.flashes && h.safe > 0 && h.dash <= 0 ? .9 : 0); if (h.down) a.shadow.visible = false; else if (!game.through(h)) shared.uHeroes.value[shared.uSeen.value++].set(h.x, h.y, h.z);
       if (h.hovering && Math.random() < .6) this.chunks(1, [this.mats.cream], { x: h.x - h.fx * .3, y: h.y + .5, z: h.z - h.fz * .3 }, .35, .25);
     });
     this.drawFoes(dt, t); this.drawThings(dt, t); this.desert.draw(t, dt); this.lagoon.draw(t, dt); this.castle.draw(t, dt); this.diner.draw(t, dt); this.valley.draw(t, dt); this.carnival.draw(t, dt); this.store.draw(t, dt); this.lunar.draw(t, dt); this.polar.draw(t, dt); this.town.draw(t, dt); this.cinema.draw(t, dt); this.stage?.draw(t, dt);
@@ -253,7 +253,7 @@ export class View {
       let a = this.foes.get(f); if (a && a.part !== f.kind) { this.room.remove(a.root, a.shadow); a.fig.dispose(); this.foes.delete(f); this.chunks(10, [this.mats.cream, this.mats.yellow], { x: f.x, y: f.y + .8, z: f.z }, .5, .9); a = undefined; }   // a quick change
       if (!a) { this.foes.set(f, a = this.player(...SHADE[f.kind])); a.part = f.kind; }
       const floor = f.path ? f.path.floor : f.kind === 'scout' || f.kind === 'greebly' || f.kind === 'weed' || f.kind === 'bat' || f.kind === 'blob' || f.kind === 'raptor' || f.kind === 'ptero' || f.kind === 'balloon' || f.kind === 'horse' || f.kind === 'hat' || f.kind === 'spider' || f.kind === 'trooper' || f.kind === 'hound' || f.kind === 'plane' || f.kind === 'usher' || f.air && (f.kind === 'gill' || f.kind === 'leech') ? game.groundAt(f.x, f.z, f.y) : f.y, went = Number.isNaN(a.yaw) ? 0 : Math.hypot(f.x - a.x, f.z - a.z); this.step(a, f.x, f.y, f.z, f.fx, f.fz, f.vy < 0 && f.kind === 'trolley' ? -Infinity : floor, dt); if (f.path) a.shadow.visible = false;
-      a.root.visible = this.inShot(f.x, f.z); const fl = a.paint.uniforms.uFlash.value; if (f.flash > 0) fl.set(1, 1, 1, .85); else fl.set(.89, .15, .1, f.warn > 0 && Math.sin(t * 45) > 0 ? .65 : 0); if (f.kind === 'blob') { const k = BLOB[f.size]; a.root.scale.setScalar(k); a.shadow.scale.multiplyScalar(k); }
+      a.root.visible = this.inShot(f.x, f.z); const fl = a.paint.uniforms.uFlash.value; if (f.flash > 0) fl.set(1, 1, 1, .85); else fl.set(.89, .15, .1, f.warn > 0 && blink(t, 45) ? .65 : 0); if (f.kind === 'blob') { const k = BLOB[f.size]; a.root.scale.setScalar(k); a.shadow.scale.multiplyScalar(k); }
       if (f.ice > 0) { if (f.flash <= 0) fl.set(.72, .93, 1, .72); a.root.rotation.z = 0; continue; }
       const dizzy = f.dazed > 0; a.root.rotation.z = f.drop !== null ? Math.sin(t * 1.7 + f.wander) * 1.1 : dizzy ? Math.sin(t * 9) * .22 : 0; if (dizzy && Math.random() < .12) this.chunks(1, [this.mats.yellow], { x: f.x, y: f.y + 1.9, z: f.z }, .45, .3);
       if (f.kind === 'robot') { a.stride += went / 1.25; actStagehand(a.fig, { fwd: Math.min(3, went / Math.max(dt, .001)), stride: a.stride, t: t + f.wander }, f.warn > 0 ? 1 : 0); }
@@ -277,7 +277,7 @@ export class View {
       if (f.kind === 'ptero') { actPtero(a.fig, byHand(t), f.warn > 0 ? 'warn' : 'fly', f.wander); a.root.position.y += .45; }
       if (f.kind === 'tank') { a.stride += went / 1.5; actTank(a.fig, byHand(t), byHand(a.stride, 10), f.charging ? 'charge' : f.warn > 0 ? 'snort' : f.air ? f.timer > 0 ? 'dazed' : 'walk' : 'graze', f.hx + f.hz); }
       if (f.kind === 'balloon') { actBalloon(a.fig, t, f.warn > 0 ? 1 - f.warn / .8 : 0, f.wander); a.root.position.y += .75; }
-      if (f.kind === 'wax') { a.stride += went / 1.2; actWax(a.fig, t, a.stride, went / Math.max(dt, .001), f.warn > 0, f.warn > 0 && f.warn < .45 && Math.sin(t * 60) > 0, f.wander); a.root.visible &&= !f.asleep; if (f.asleep) a.shadow.visible = false; }
+      if (f.kind === 'wax') { a.stride += went / 1.2; actWax(a.fig, t, a.stride, went / Math.max(dt, .001), f.warn > 0, f.warn > 0 && f.warn < .45 && blink(t, 60), f.wander); a.root.visible &&= !f.asleep; if (f.asleep) a.shadow.visible = false; }
       if (f.kind === 'horse') actHorse(a.fig, t, f.wander);
       if (f.kind === 'dummy') actDummy(a.fig, t, f.charging && !f.asleep, f.hx * 3 + f.hz);
       if (f.kind === 'pod') { a.stride += went / 1.2; actPod(a.fig, t + f.wander, a.stride, Math.min(2.6, went / Math.max(dt, .001)), dizzy ? 'dizzy' : f.warn > 0 ? 'throw' : 'walk'); }

@@ -1,5 +1,5 @@
 // Draws the Big Dessert, the shadow it is about to land on, and the state of its freezer.
-import * as THREE from 'three';
+import { blink } from '../comfort'; import * as THREE from 'three';
 import type { Game, GameEvent } from '../sim';
 import type { BossStage } from '../reel';
 import type { View } from '../view';
@@ -32,7 +32,7 @@ export function dessertStage(view: View, game: Game): BossStage {
     draw(t: number, dt: number) {
       landed -= dt; const down = b.dead > 0 ? 3 - b.dead : game.won ? 3 : 0, melt = Math.min(1, down / 2.4), jumping = b.mode === 'jump', want = Math.atan2(b.fx, b.fz); let d = want - yaw; d -= Math.round(d / 6.2832) * 6.2832; yaw += d * Math.min(1, dt * 5); const thawing = b.open && b.t < 1.4;
       view.place(a, b.x + (thawing ? Math.sin(t * 70) * .05 : 0), b.y, b.z, Math.sin(yaw), Math.cos(yaw), 0); actDessert(a.fig, t, down ? 'wobble' : b.open ? 'frozen' : jumping ? (rising(b) ? 'up' : 'down') : b.mode === 'wobble' ? 'wobble' : b.mode === 'spit' ? 'gurgle' : landed > 0 ? 'land' : b.mode === 'crouch' ? 'crouch' : 'sit', b.flash > 0, melt);
-      const f = a.paint.uniforms.uFlash.value; if (b.flash > 0) f.set(1, 1, 1, .6); else if (b.open && !down) f.set(thawing && Math.sin(t * 26) > 0 ? 1 : .72, thawing && Math.sin(t * 26) > 0 ? .4 : .93, thawing && Math.sin(t * 26) > 0 ? .65 : 1, .55); else f.set(1, 1, 1, 0);
+      const f = a.paint.uniforms.uFlash.value; if (b.flash > 0) f.set(1, 1, 1, .6); else if (b.open && !down) f.set(thawing && blink(t, 26) ? 1 : .72, thawing && blink(t, 26) ? .4 : .93, thawing && blink(t, 26) ? .65 : 1, .55); else f.set(1, 1, 1, 0);
       block.visible = b.open && !down; block.position.set(b.x, 1.7, b.z); block.scale.set(1.75, 2.35, 1.75); block.rotation.set(.25, .4, .15); const on = (jumping || b.mode === 'crouch') && !down; rim.visible = dark.visible = on; if (on) { rim.position.set(b.goal.x, .1, b.goal.z); dark.position.set(b.goal.x, .09, b.goal.z); dark.scale.setScalar(jumping ? Math.max(.25, 1 - b.y * .22) : .2); rim.scale.setScalar(1 + Math.sin(t * 16) * .03); }
       if (b.open && !down && Math.random() < .25) view.chunks(1, [frost], { x: b.x + Math.random() * 2 - 1, y: 1 + Math.random() * 2.4, z: b.z + Math.random() * 2 - 1 }, .35, .4);
     },

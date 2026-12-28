@@ -1,5 +1,5 @@
 // Draws Dolores DeVane. Upright, she is far too tall for the picture: a shoe or a glove comes in from above and that is all anybody sees. All of her at once is what you get for finding the wire.
-import * as THREE from 'three';
+import { blink } from '../comfort'; import * as THREE from 'three';
 import type { Game, GameEvent } from '../sim';
 import type { BossStage } from '../reel';
 import type { View } from '../view';
@@ -53,7 +53,7 @@ export function doloresStage(view: View, game: Game): BossStage {
       const on = !done && k === 0 && !b.hand && s.y < 8.8; shoe.root.visible = on; shoe.shadow.visible = false; const y = b.mode === 'aim' ? s.y + (b.t < .42 ? .5 * (b.t / .42) : Math.sin(t * 6) * .12) : s.y + Math.max(0, s.y - 3) * 4; shoe.root.position.set(s.x - .1, y, s.z - .1); shoe.root.rotation.set(b.mode === 'aim' ? -.16 : 0, PI / 4 + (b.foot ? .3 : -.3), b.mode === 'hop' ? Math.sin(t * 30) * .16 : 0); if (b.mode === 'hop' && Math.random() < .5) view.chunks(2, [spark, view.mats.yellow], { x: s.x, y: y + .5, z: s.z }, .35, .8);
       const mark = !done && b.mode === 'aim'; ring.visible = shade.visible = mark; ring.position.set(s.x, .07, s.z); shade.position.set(s.x, .06, s.z); shade.scale.setScalar(b.t < .42 ? 1 : .72); (ring.material as THREE.MeshBasicMaterial).color.setHex(b.t < .42 && Math.sin(t * 50) > 0 ? C.yellow : C.red);
       // The glove
-      const q = b.hand; palm.root.visible = palm.shadow.visible = lane.visible = !!q && !done; if (q) { const p = b.palm(), x = q.along === 'x', L = x ? FLOOR.w : FLOOR.d, wait = b.mode === 'reach'; view.place(palm, p.x, wait ? .5 + Math.sin(t * 9) * .1 + Math.max(0, b.t - .5) * 40 : .05, p.z, x ? 0 : 1, x ? 1 : 0, 0); palm.root.position.x -= x ? 0 : .2; palm.root.position.z -= x ? .2 : 0; palm.root.scale.setScalar(.72); if (x === (q.from < 0)) palm.root.scale.x = .72; palm.root.rotation.z = (wait ? Math.sin(t * 14) * .08 : .1 * q.from); lane.position.set(x ? L / 2 : q.at, .05, x ? q.at : L / 2); lane.scale.set(x ? L : PALM * 2, 1, x ? PALM * 2 : L); (lane.material as THREE.MeshBasicMaterial).opacity = wait ? Math.sin(t * 28) > 0 ? .5 : .22 : .22; if (!wait) view.chunks(1, [balsa, view.mats.cream], { x: p.x, y: .2, z: p.z }, .4, .7); }
+      const q = b.hand; palm.root.visible = palm.shadow.visible = lane.visible = !!q && !done; if (q) { const p = b.palm(), x = q.along === 'x', L = x ? FLOOR.w : FLOOR.d, wait = b.mode === 'reach'; view.place(palm, p.x, wait ? .5 + Math.sin(t * 9) * .1 + Math.max(0, b.t - .5) * 40 : .05, p.z, x ? 0 : 1, x ? 1 : 0, 0); palm.root.position.x -= x ? 0 : .2; palm.root.position.z -= x ? .2 : 0; palm.root.scale.setScalar(.72); if (x === (q.from < 0)) palm.root.scale.x = .72; palm.root.rotation.z = (wait ? Math.sin(t * 14) * .08 : .1 * q.from); lane.position.set(x ? L / 2 : q.at, .05, x ? q.at : L / 2); lane.scale.set(x ? L : PALM * 2, 1, x ? PALM * 2 : L); (lane.material as THREE.MeshBasicMaterial).opacity = wait ? blink(t, 28) ? .5 : .22 : .22; if (!wait) view.chunks(1, [balsa, view.mats.cream], { x: p.x, y: .2, z: p.z }, .4, .7); }
     },
   };
 }

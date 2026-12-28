@@ -1,5 +1,5 @@
 // Draws Regina upright, sideways and in between, and where she means to put her teeth.
-import * as THREE from 'three';
+import { blink } from '../comfort'; import * as THREE from 'three';
 import type { Game, GameEvent } from '../sim';
 import type { BossStage } from '../reel';
 import type { View } from '../view';
@@ -31,7 +31,7 @@ export function reginaStage(view: View, game: Game): BossStage {
       const down = b.dead > 0 || game.won, flatOut = down || b.open, went = Math.hypot(b.x - x, b.z - z); stride += went / 2.1; x = b.x; z = b.z; swish -= dt; const want = Math.atan2(b.fx, b.fz) + (swish > 0 ? (.4 - swish) / .4 * 6.2832 : 0); let d = want - yaw; d -= Math.round(d / 6.2832) * 6.2832; yaw = swish > 0 ? want : yaw + d * Math.min(1, dt * 7); tip += ((flatOut ? 1 : 0) - tip) * Math.min(1, dt * (flatOut ? 11 : 4));
       view.place(a, x, .55 * tip, z, Math.sin(yaw), Math.cos(yaw), 0); a.root.rotation.order = 'YXZ'; a.root.rotation.z = -1.35 * tip; a.root.position.x -= Math.cos(yaw) * 1.5 * tip; a.root.position.z += Math.sin(yaw) * 1.5 * tip; actRegina(a.fig, byHand(t), byHand(stride, 10), flatOut ? 'floored' : b.mode === 'rise' ? 'stalk' : b.mode as 'stalk', b.flash > 0); a.paint.uniforms.uFlash.value.set(1, 1, 1, b.flash > 0 && b.open ? .6 : 0);
       if (b.open && Math.random() < .2) view.chunks(1, [view.mats.yellow], { x: x + Math.random() * 2 - 1, y: 1.8, z: z + Math.random() * 2 - 1 }, .5, .3);
-      const on = b.mode === 'mark' && !down; lane.visible = on; if (on) { const l = Math.hypot(b.goal.x - x, b.goal.z - z); lane.position.set((x + b.goal.x) / 2, .05, (z + b.goal.z) / 2); lane.rotation.y = Math.atan2(b.goal.x - x, b.goal.z - z); lane.scale.set(2.2, 1, l); (lane.material as THREE.MeshBasicMaterial).opacity = Math.sin(t * 34) > 0 ? .5 : .2; } ring.visible = b.mode === 'wind' && !down; ring.position.set(x, .06, z);
+      const on = b.mode === 'mark' && !down; lane.visible = on; if (on) { const l = Math.hypot(b.goal.x - x, b.goal.z - z); lane.position.set((x + b.goal.x) / 2, .05, (z + b.goal.z) / 2); lane.rotation.y = Math.atan2(b.goal.x - x, b.goal.z - z); lane.scale.set(2.2, 1, l); (lane.material as THREE.MeshBasicMaterial).opacity = blink(t, 34) ? .5 : .2; } ring.visible = b.mode === 'wind' && !down; ring.position.set(x, .06, z);
     },
   };
 }

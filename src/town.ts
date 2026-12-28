@@ -1,5 +1,5 @@
 // Draws the model city: what is standing, what is not, which wires are live, and who has been tied to what.
-import * as THREE from 'three';
+import { blink } from './comfort'; import * as THREE from 'three';
 import type { Game, GameEvent, Hero } from './sim';
 import { textPlane, type View } from './view';
 import type { Block, Wire } from './city';
@@ -107,7 +107,7 @@ export class Town {
     for (const h of heroes) { let m = this.ties.get(h); if (h.tied > 0 && !m) { const s: Shape[] = [ring(.26, .045, 0xe0c080, 0, .2, 0, [PI / 2, 0, 0]), ring(.27, .045, 0xe0c080, 0, .36, 0, [PI / 2 + .15, 0, 0]), ring(.27, .04, 0xe0c080, 0, .52, 0, [PI / 2 - .15, 0, 0])]; for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + .3, L = 1.05; s.push(box(L, .045, .045, 0xe0c080, Math.cos(a) * .7, .2, Math.sin(a) * .7, [0, -a, 0]), tube(.03, .05, .3, 0x7a4a2c, Math.cos(a) * 1.22, .12, Math.sin(a) * 1.22)); } m = build(s, toon(), .02); room.add(m); this.ties.set(h, m); } if (m) { m.visible = h.tied > 0; m.position.set(h.x, 0, h.z); m.scale.y = 1 + Math.sin(t * 40) * .06; } }
     for (const map of [this.aims, this.hoops]) for (const [f, m] of map) if (!foes.includes(f as never)) { room.remove(m); map.delete(f); }
     for (const f of foes) {
-      if (f.kind === 'tread' || f.kind === 'plane') { const long = f.kind === 'plane' ? 11 : 6, wide = f.kind === 'plane' ? 1.7 : .3; let m = this.aims.get(f); if (!m) { m = new THREE.Mesh(new THREE.PlaneGeometry(wide, long).rotateX(-PI / 2).translate(0, 0, long / 2 + .4), flat(C.red, .38)); room.add(m); this.aims.set(f, m); } m.visible = f.warn > 0 && Math.sin(t * 30) > -.5; m.position.set(f.x, .05, f.z); m.rotation.y = Math.atan2(f.fx, f.fz); }
+      if (f.kind === 'tread' || f.kind === 'plane') { const long = f.kind === 'plane' ? 11 : 6, wide = f.kind === 'plane' ? 1.7 : .3; let m = this.aims.get(f); if (!m) { m = new THREE.Mesh(new THREE.PlaneGeometry(wide, long).rotateX(-PI / 2).translate(0, 0, long / 2 + .4), flat(C.red, .38)); room.add(m); this.aims.set(f, m); } m.visible = f.warn > 0 && blink(t, 30, -.5); m.position.set(f.x, .05, f.z); m.rotation.y = Math.atan2(f.fx, f.fz); }
       if (f.kind === 'army') { let m = this.hoops.get(f); if (!m) { m = new THREE.Mesh(new THREE.RingGeometry(ROPE - .14, ROPE, 44).rotateX(-PI / 2), flat(C.red, .95)); room.add(m); this.hoops.set(f, m); } m.visible = f.warn > 0; m.position.set(f.x, .06, f.z); }
     }
     void dt;

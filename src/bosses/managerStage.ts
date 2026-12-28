@@ -1,5 +1,5 @@
 // Draws the Floor Manager, his till receipts, and however much of him is currently trailing behind.
-import * as THREE from 'three';
+import { blink } from '../comfort'; import * as THREE from 'three';
 import type { Game, GameEvent } from '../sim';
 import type { BossStage } from '../reel';
 import type { View } from '../view';
@@ -37,7 +37,7 @@ export function managerStage(view: View, game: Game): BossStage {
       view.place(a, b.x + (b.flash > 0 ? Math.sin(t * 80) * .05 : 0), 0, b.z, Math.sin(face), Math.cos(face), 0); a.root.scale.setScalar(1.12); actManager(a.fig, t, a.stride, limp ? 'spun' : b.mode, b.phase); a.paint.uniforms.uFlash.value.set(1, 1, 1, b.flash > 0 ? .55 : 0);
       // How much of him is loose. More, the closer he is to coming apart
       const loose = limp ? 1 : Math.max(.12, 1 - b.wraps / (1 + b.phase)), n = Math.max(3, Math.floor(26 * loose)); tail[0].set(b.x, 1.1, b.z); for (let i = 1; i < 26; i++) { const p = tail[i], q = tail[i - 1], gap = p.distanceTo(q); if (gap > .2) p.lerp(q, (gap - .2) / gap); p.y = Math.max(.06, 1.1 - i * .16) + Math.sin(t * 7 - i * .7) * .04; } const pos = band.geometry.attributes.position; for (let i = 0; i < 26; i++) { const k = Math.min(i, n - 1), p = tail[k], o = tail[Math.max(0, k - 1)], dx = p.x - o.x, dz = p.z - o.z, l = Math.hypot(dx, dz) || 1; pos.setXYZ(i * 2, p.x - dz / l * .13, p.y, p.z + dx / l * .13); pos.setXYZ(i * 2 + 1, p.x + dz / l * .13, p.y + .02, p.z - dx / l * .13); } pos.needsUpdate = true; band.visible = !down;
-      const ang = Math.atan2(b.fx, b.fz); warn.visible = b.mode === 'receipt' && !down; bill.visible = b.mode === 'lash' && !down; for (const m of [warn, bill]) { m.position.set(b.x, m === warn ? .06 : .35, b.z); m.rotation.y = ang; } (warn.material as THREE.MeshBasicMaterial).opacity = b.t < .35 && Math.sin(t * 40) > 0 ? .8 : .35; if (bill.visible) { bill.scale.z = Math.min(1, (.5 - b.t) * 7); const p = bill.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getZ(i) * 1.6 - t * 24) * .16); p.needsUpdate = true; }
+      const ang = Math.atan2(b.fx, b.fz); warn.visible = b.mode === 'receipt' && !down; bill.visible = b.mode === 'lash' && !down; for (const m of [warn, bill]) { m.position.set(b.x, m === warn ? .06 : .35, b.z); m.rotation.y = ang; } (warn.material as THREE.MeshBasicMaterial).opacity = b.t < .35 && blink(t, 40) ? .8 : .35; if (bill.visible) { bill.scale.z = Math.min(1, (.5 - b.t) * 7); const p = bill.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getZ(i) * 1.6 - t * 24) * .16); p.needsUpdate = true; }
       tags.forEach((h, i) => { const q = b.tags[i], on = !!q && !down; h.mark.visible = h.dark.visible = h.tag.visible = on; if (!q) return; h.mark.position.set(q.x, .06, q.z); h.dark.position.set(q.x, .05, q.z); h.dark.scale.setScalar(Math.max(.15, 1 - q.t * .55)); h.tag.position.set(q.x, q.t * q.t * 9, q.z); h.tag.visible = q.t < .85; h.tag.rotation.set(0, .7 + q.t * 5, .2); });
     },
   };
