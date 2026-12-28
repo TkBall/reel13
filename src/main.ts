@@ -5,6 +5,7 @@ import { serials, type Serial } from './chase';
 import { Chase, type RideEvent } from './chase/rules';
 import { ChaseStage } from './chase/stage';
 import { apply, helping, pace } from './comfort';
+import { heroSays, monsterSays } from './cries';
 import { HERO_NAMES, type HeroName } from './heroes';
 import { isTouch, padTaps, pointer, readIntents, setupInput } from './input';
 import { arrived, COMPANY, loadCast } from './library';
@@ -47,7 +48,7 @@ function rideOn(dt: number) {
   if (hold > 0) hold -= paused ? 0 : dt;
   else if (running && !paused) { owed += dt; if (owed >= DT) { const its = readIntents(rules.cast.length, () => ({ x: 0, z: -1 })); if (isTouch) its[0].fire = true; /* two thumbs: one steers, one jumps */ rules.helping = helping(); while (owed >= DT) { rules.step(DT, its); owed -= DT; } } }
   for (const n of rules.notes) {
-    if (n.name !== 'act') play(n.name, ...stage.hear(n), n.n || 1); stage.event(n); if (BIKE_SHOUTS[n.name]) say(BIKE_SHOUTS[n.name]!); if (n.name === 'down') void sting('cut'); if (n.name === 'act') { say(rules.course.acts[n.n].name.toUpperCase() + '!'); talk(serial.lines[n.n]); } if (n.name === 'take') { sceneCard(serial.chapter, rules.course.acts[rules.act].name, rules.take); talk(serial.again); hold = 1.1; } if (n.name === 'shipIn' || n.name === 'wheelIn' || n.name === 'shearsIn') talk(serial.enter); if (n.name === 'shipFlee' || n.name === 'wheelDown' || n.name === 'shearsDown') talk(serial.beaten);
+    if (n.name !== 'act') { play(n.name, ...stage.hear(n), n.n || 1); heroSays(n.name, rules.cast[0], 0, 0); } stage.event(n); if (BIKE_SHOUTS[n.name]) say(BIKE_SHOUTS[n.name]!); if (n.name === 'down') void sting('cut'); if (n.name === 'act') { say(rules.course.acts[n.n].name.toUpperCase() + '!'); talk(serial.lines[n.n]); } if (n.name === 'take') { sceneCard(serial.chapter, rules.course.acts[rules.act].name, rules.take); talk(serial.again); hold = 1.1; } if (n.name === 'shipIn' || n.name === 'wheelIn' || n.name === 'shearsIn') talk(serial.enter); if (n.name === 'shipFlee' || n.name === 'wheelDown' || n.name === 'shearsDown') talk(serial.beaten);
     if (n.name === 'win' && !ride!.over) { ride!.over = true; running = false; say(serial.out); void sting('clear'); stopMusic(); setTimeout(() => { document.body.classList.remove('playing'); void playMusic('credits'); showRidden(serial, { hits: rules.hits, takes: rules.take, tickets: rules.tickets, of: rules.course.items.filter(q => q.kind === 't' || q.kind === 'T').length, beaten: rules.villain?.hp === 0, time: rules.time, score: rules.score }, () => startRide(chapter), serial.after + 1 < REELS.length ? { text: 'Next reel', go: () => { leaveRide(); present(serial.after + 1, false); } } : null); }, 2200); }
   }
   rules.notes.length = 0; const live = running && !paused && hold <= 0; hum('rocket', live ? 1 : 0); hum('burn', live && rules.boost > 0 ? 1 : 0); hum('rayHum', live && (rules.ship?.ray.on ?? 0) > 0 ? 1 : 0); hum('thunder', live && rules.wheel && rules.wheel.hp > 0 ? .3 + rules.wheel.near * .7 : 0); if (!paused) { stage.draw(dt); drawRide(serial, rules); }
@@ -65,7 +66,7 @@ function wrapScene() {
 function theEnd() { document.body.classList.remove('playing'); showComic(reel.ending!, 'The last page', () => { stopMusic(); $('start').hidden = false; }, 'Back to the title'); }
 function handleEvents() {
   for (const e of game.events) {
-    play(e.name, ...view.hear(e), e.n); view.onEvent(e);
+    const [pan, far] = view.hear(e), said = !!e.foe && monsterSays(e.foe, !!e.dead, pan, far); play(e.name, pan, far, e.n, said ? .5 : 1); if (e.hero) heroSays(e.name, e.hero, pan, far); view.onEvent(e);
     if (e.name === 'down') void sting('cut');
     if (e.name === 'take') { view.load(game, reel); /* a new take has a new boss: draw that one, not the last one */ sceneCard(TITLES[scene], reel.scenes[scene].def.name, game.take); hold = 1.1; } else if (SHOUTS[e.name]) say(SHOUTS[e.name]!);
     if (e.name === 'lever' && !game.boss) talk(reel.scenes[scene].def.levers[e.n] ?? []);

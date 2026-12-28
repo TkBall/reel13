@@ -40,7 +40,7 @@ export const HEROES: Record<HeroName, Skills> = {
     rate: 5, help: 24,
     gun(g, h, a) { g.arc(h, a, h.gun); },
     bomb(g, h) { h.safe = Math.max(h.safe, 0.6); g.emit('gravity', h); for (const f of near(g, h, WIDE)) { f.dazed = DAZE; f.drop = f.y; } g.blast(h, WIDE, 0, false); },
-    trick(g, h, x, z) { const from = { x: h.x, y: h.y, z: h.z }; g.blink(h, x, z, 3.7); h.rest = 0.9; h.safe = Math.max(h.safe, 0.4); h.vy = Math.max(h.vy, 0); g.emit('blink', from); },
+    trick(g, h, x, z) { const from = { x: h.x, y: h.y, z: h.z }; g.blink(h, x, z, 3.7); h.rest = 0.9; h.safe = Math.max(h.safe, 0.4); h.vy = Math.max(h.vy, 0); g.emit('blink', from, 0, { hero: h.who }); },
   },
   // Prop pistol: slow, and somehow the strongest gun in the picture
   chip: {

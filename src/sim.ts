@@ -70,7 +70,8 @@ export type EventName = 'jump' | 'land' | 'shoot' | 'robotShoot' | 'hit' | 'boom
   | 'slide' | 'podOut' | 'podWarn' | 'podThrow' | 'seed' | 'podBurst' | 'faint' | 'hatch' | 'howl' | 'houndDash' | 'houndSkid' | 'houndDies' | 'driftUp' | 'driftWarn' | 'driftFlop' | 'driftDies' | 'studyAim' | 'studyShoot' | 'studyLeap' | 'studyLand' | 'studySow' | 'studySplit' | 'studyWrong' | 'studyWilt' | 'studyRise' | 'studyHit' | 'studyBlock'
   | 'chip' | 'honk' | 'crunch' | 'topple' | 'blackout' | 'mended' | 'buzz' | 'tied' | 'snapRope' | 'ropeWarn' | 'rope' | 'scatter' | 'treadAim' | 'treadShoot' | 'planeWarn' | 'planeDive' | 'planeDown' | 'shell' | 'doloresAim' | 'doloresStamp' | 'doloresShock' | 'doloresKneel' | 'doloresReach' | 'doloresSweep' | 'doloresLift' | 'doloresThrow' | 'doloresShoe' | 'doloresHit' | 'doloresRise' | 'doloresPay' | 'doloresSwat'
   | 'projector' | 'leader' | 'filmChange' | 'ejected' | 'usherWarn' | 'usherDive' | 'usherLand' | 'zorOrder' | 'zorRayWarn' | 'zorRay' | 'zorCall' | 'zorCut' | 'zorShield' | 'zorHit' | 'zorNext' | 'zorGrow' | 'zorStep' | 'zorStomp' | 'zorShrink' | 'zorBonk' | 'zorLunge' | 'zorSwish' | 'zorSlip' | 'zorTrip' | 'zorUp' | 'zorLast';
-export interface GameEvent extends Point { name: EventName; n: number }
+/** by: which hero, or which kind of monster, this happened to. dead: and that was the end of it. */
+export interface GameEvent extends Point { name: EventName; n: number; hero?: HeroName; foe?: FoeKind; dead?: boolean }
 
 export const STEP = 0.3;
 const R = 0.28, LEASH = 12, LIFT_SPEED = 1.4, LIFT_WAIT = 1.2, RAMP_SPEED = 1.8;
@@ -198,7 +199,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   /** Somebody tied up who would like a word, but is not on the payroll. */
   nearPod(h: Hero) { return h.down ? undefined : this.foes.find(f => posing(f) && Math.hypot(h.x - f.x, h.z - f.z) < 1.1 && Math.abs(h.y - f.y) < 0.6); }
   nearCrew(h: Hero) { return h.down ? undefined : this.crew.find(c => !c.free && c.faint <= 0 && !this.buried(c) && Math.hypot(h.x - c.x, h.z - c.z) < 1.1 && Math.abs(h.y - c.y) < 0.6); }
-  emit(name: EventName, p: Point, n = 0) { this.events.push({ name, x: p.x, y: p.y, z: p.z, n }); }
+  emit(name: EventName, p: Point, n = 0, who: Pick<GameEvent, 'hero' | 'foe' | 'dead'> = 'who' in p ? { hero: (p as Hero).who } : {}) { this.events.push({ name, x: p.x, y: p.y, z: p.z, n, ...who }); }
   standing() { return this.heroes.filter(h => !h.down); }
 
   step(dt: number, intents: Intent[]) {
@@ -321,7 +322,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     } else { h.y = ny; h.grounded = false; }
     const wet = h.y < -0.5 && this.level.kinds[Math.floor(h.z)]?.[Math.floor(h.x)] === 'pool' || !!this.tide?.covers(h) && this.surface(h.x, h.z, h.y) > -Infinity, stuck = !!this.ooze?.covers(h);
     if (h.y < -6 || wet || stuck) {
-      if (stuck) this.emit('gloop', h); else if (wet) this.emit(this.herd ? 'lava' : 'splash', { x: h.x, y: this.tide?.y ?? -0.3, z: h.z }); else this.emit('fall', { x: h.sx, y: h.sy, z: h.sz });
+      if (stuck) this.emit('gloop', h); else if (wet) this.emit(this.herd ? 'lava' : 'splash', { x: h.x, y: this.tide?.y ?? -0.3, z: h.z }); else this.emit('fall', { x: h.sx, y: h.sy, z: h.sz }, 0, { hero: h.who });
       h.x = h.sx; h.y = h.sy; h.z = h.sz; h.vx = h.vy = h.vz = h.cx = h.cz = 0; h.safe = 0;
       this.hurt(h, 0, 0);
     }
@@ -337,7 +338,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   private use(h: Hero) {
     const crew = this.nearCrew(h), lever = this.nearLever(h), coil = this.nearCoil(h), mirror = this.nearMirror(h), pod = crew ? undefined : this.nearPod(h);
     if (pod) Station.spring(this, pod, h); else if (crew) {
-      crew.free = true; this.score += 500; this.emit('free', crew);
+      crew.free = true; this.score += 500; this.emit('free', crew, 0, { hero: h.who });
       const mate = this.heroes.find(o => o.down);
       if (mate) this.revive(mate, h);
     } else if (lever) {
@@ -427,7 +428,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     if (f.kind === 'wax' && !f.asleep && f.hp <= n) { f.asleep = true; f.hp = 2; f.warn = 0; f.timer = 3.6; f.flash = 0.12; this.emit('waxMelt', { x: f.x, y: f.y + 0.4, z: f.z }); return; }   // down, but not out
     f.hp -= n; f.flash = 0.12;
     const p = { x: f.x, y: f.y + 0.6, z: f.z }, k = FOES[f.kind];
-    if (f.hp > 0) this.emit('hit', p); else { this.score += k.score; this.emit(f.ice > 0 ? 'iceSmash' : k.dies, p); if (f.kind === 'blob' && f.size > 1 && f.ice <= 0) for (const s of [-1, 1]) { const q = this.addFoe('blob', { x: f.x + s * 0.4, y: f.y, z: f.z }, 0.7 + s * 0.2, f.wander + s); q.size = f.size - 1; q.hp = q.size * 2; q.air = true; q.vy = 5; q.fx = s * 0.7; q.fz = -s * 0.7; q.leap = 2.4; } }
+    if (f.hp > 0) this.emit('hit', p, 0, { foe: f.kind }); else { this.score += k.score; this.emit(f.ice > 0 ? 'iceSmash' : k.dies, p, 0, { foe: f.kind, dead: true }); if (f.kind === 'blob' && f.size > 1 && f.ice <= 0) for (const s of [-1, 1]) { const q = this.addFoe('blob', { x: f.x + s * 0.4, y: f.y, z: f.z }, 0.7 + s * 0.2, f.wander + s); q.size = f.size - 1; q.hp = q.size * 2; q.air = true; q.vy = 5; q.fx = s * 0.7; q.fz = -s * 0.7; q.leap = 2.4; } }
   }
   target(f: Foe, range: number): { hero: Point; near: number } | undefined {
     let best: Point | undefined, near = range; const l = this.lure;

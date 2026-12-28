@@ -56,5 +56,26 @@ HIT['tread']=lambda k: mixd((raw(M+'metal_hit*',k,2.6,s=.09),1,0),(osc(curve(.09
 DIE['tread']=lambda k: mixd((thud(.22,190,4),1,0),(osc(curve(.5,(0,2300),(1,480)),fm=.3)*env(.5,.02,.35),.6,.03),(bits(4,.25,190+k),.7,.06),(v(.3,[(0,900),(1,620)],[(0,'o'),(1,'u')],throat=2.1,seed=192+k),.6,.3))
 HIT['usher']=lambda k: v(.2,[(0,430+40*k),(.3,640),(1,470)],[(0,'e'),(1,'i')],throat=1.35,strain=.1,seed=196+k)
 DIE['usher']=lambda k: mixd((v(.85,[(0,560),(.2,900),(1,260)],[(0,'i'),(.3,'a'),(1,'o')],throat=1.32,strain=.15,shake=(7,.05),seed=200+k),1,0),(china(.6,8,202+k),.5,.35),(pipes(.35,[1980,2110],27)*env(.35,.02,.2),.4,.8))
-for d in (HIT,DIE):
+# ---- Second go at three of them. Less buzz, more throat
+def neigh(s,f,seed,**q): t=T(s); x=voice(s,[(0,f*.9),(.16,f*1.55),(.5,f*1.15),(1,f*.6)],[(0,'i'),(.3,'e'),(1,'a')],[(0,0),(.07,1),(.6,.75),(1,0)],throat=.82,breath=[(0,.15),(1,.5)],strain=.12,shake=(11,.09),seed=seed,**q); return x*(.72+.28*np.sin(tau*11*t))
+def musicbox(notes,gaps,seed=0): return mixd(*[(osc(np.full(int(.5*SR),f))*env(.5,.002,.16)+.4*osc(np.full(int(.5*SR),f*3.01))*env(.5,.001,.05),1,sum(gaps[:i])) for i,f in enumerate(notes)])
+def cork(k=0): return mixd((osc(curve(.06,(0,380),(1,900+80*k)))*env(.06,.001,.03),1,0),(band(hiss(.02),900,5000)*env(.02,.0005,.006),.6,0))
+TAKE=dict(a=({},{}),b=({},{})); H,D=TAKE['a']
+# a: a big throat with a rasp in it, then nothing but the rasp
+H['raptor']=lambda k: mixd((v(.2,[(0,330+30*k),(.25,470),(1,260)],[(0,'a'),(1,'o')],((0,0),(.05,1),(.5,.6),(1,0)),throat=.86,strain=.4,sub=.5,press=.8,seed=400+k),1,0),(band(hiss(.16),1200,4200)*env(.16,.004,.05),.22,0))
+D['raptor']=lambda k: mixd((v(.75,[(0,480),(.12,760),(.5,430),(1,190)],[(0,'e'),(.3,'a'),(1,'o')],((0,0),(.05,1),(.6,.7),(1,0)),throat=.86,strain=.35,sub=[(0,.1),(.4,.6),(1,.8)],press=.8,seed=404+k),1,0),(v(.6,[(0,46),(1,24)],[(0,'o'),(1,'u')],((0,0),(.1,.6),(1,0)),throat=.7,press=.95,strain=.1,seed=406+k),.7,.62),(thud(.4,64,4),.9,1.0))
+H['horse']=lambda k: mixd((klok(k,.8),.9,0),(neigh(.24,430+40*k,410+k),.8,.015))
+D['horse']=lambda k: mixd((neigh(.7,500,414+k),1,0),(klok(1,.55),.9,.62),(klok(2,.7),.7,.74),(klok(0,.45),1.,.9),(musicbox([1047,880,659],[0,.17,.24]),.45,.85))
+H['tread']=lambda k: mixd((raw(M+'metal_hit*',k+1,2.1+.2*k,s=.1),1,0),(thud(.08,260),.7,0))
+D['tread']=lambda k: mixd((thud(.35,95,5),1.1,0),(band(hiss(.3),180,1800)*env(.3,.002,.09),.8,0),(cork(),1,.2),(osc(curve(.42,(0,700),(.45,1500),(1,900)))*env(.42,.04,.3),.3,.22),(raw(M+'metal_hit*',4,1.5,s=.3),.9,.62),(raw(M+'metal_hit*',2,2.,s=.2),.45,.78))
+# b: bird, toy, and a very small brave man inside
+H,D=TAKE['b']
+H['raptor']=lambda k: v(.22,[(0,620+50*k),(.3,900),(1,560)],[(0,'e'),(1,'a')],((0,0),(.05,1),(.5,.7),(1,0)),throat=1.05,strain=.25,sub=.35,shake=(31,.05),seed=420+k)
+D['raptor']=lambda k: mixd((v(.32,[(0,700),(.2,1150),(1,800)],[(0,'e'),(1,'a')],throat=1.05,strain=.25,sub=.3,shake=(29,.05),seed=424+k),1,0),(v(.55,[(0,900),(.15,1050),(1,300)],[(0,'a'),(1,'o')],((0,0),(.06,.85),(.5,.6),(1,0)),throat=1.0,strain=.3,sub=[(0,.2),(1,.8)],shake=(24,.05),seed=426+k),.9,.36),(thud(.35,72,4),.9,.9))
+H['horse']=lambda k: mixd((klok(k,.75),1,0),(boing(.2,340+40*k,16,.2),.45,.01))
+D['horse']=lambda k: mixd((boing(.6,260,9,.4),.7,0),(klok(1,.5),1.,.02),(musicbox([1319,1175,1047,880,784],[0,.11,.14,.2,.3]),.8,.15),(klok(0,.4),1.1,1.1),(thud(.25,110),.8,1.1))
+H['tread']=lambda k: mixd((raw(M+'metal_hit*',k+3,2.4,s=.07),.8,0),(v(.1,[(0,520+60*k),(1,640)],[(0,'o'),(1,'a')],throat=1.6,seed=430+k),.8,.015))
+D['tread']=lambda k: mixd((thud(.25,120,4),1,0),(band(hiss(.2),250,2400)*env(.2,.002,.06),.6,0),(v(.6,[(0,560),(.2,820),(1,330)],[(0,'a'),(1,'o')],throat=1.6,breath=.2,seed=434+k),.8,.16),(cork(1),.8,.78),(raw(M+'metal_hit*',4,1.7,s=.25),.7,.8))
+HIT.update(TAKE['a'][0]); DIE.update(TAKE['a'][1])
+for d in (HIT,DIE,*TAKE['b']):
     for n in list(d): d[n]=(lambda f: lambda k: room(np.asarray(f(k),float),.1))(d[n])

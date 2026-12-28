@@ -12,7 +12,7 @@ import type { Chase } from './chase/rules';
 import { memory } from './memory';
 import { award, starOf } from './wall';
 import { COMFORTS, comfort, setComfort } from './comfort';
-import { hush, play, setVolume, sting, volume, type Sting } from './sound';
+import { cry, hush, play, setVolume, sting, volume, type Sting } from './sound';
 
 export const $ = (id: string) => { const e = document.getElementById(id); if (!e) throw new Error(`Missing #${id}`); return e; };
 const set = (id: string, text: string) => { const e = $(id); if (e.textContent !== text) e.textContent = text; };
@@ -97,7 +97,7 @@ export function setupMenus(onPause: (p: boolean) => void, onScene: (reel: number
   addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && document.body.classList.contains('playing')) toggle($('menu').hidden === true); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && document.body.classList.contains('playing')) toggle(true); });
   $('scenes').replaceChildren(...reels.flatMap((r, k) => { const t = document.createElement('b'); t.textContent = `Reel ${k + 1}`; return [t, ...r.scenes.map((l, i) => { const b = document.createElement('button'); b.textContent = l.def.name; b.onclick = () => { toggle(false); onScene(k, i); }; return b; }), ...serials.flatMap((q, j) => k === q.after ? rideButton(q, () => { toggle(false); onRide(j); }) : [])]; }));
-  for (const k of ['music', 'fx'] as const) { const i = $(`v-${k}`) as HTMLInputElement; i.value = `${volume[k] * 100}`; i.oninput = () => { volume[k] = Number(i.value) / 100; setVolume(); }; if (k === 'fx') i.onchange = () => play('shoot'); }
+  for (const k of ['music', 'fx', 'voice'] as const) { const i = $(`v-${k}`) as HTMLInputElement; i.value = `${volume[k] * 100}`; i.oninput = () => { volume[k] = Number(i.value) / 100; setVolume(); }; if (k === 'fx') i.onchange = () => play('shoot'); if (k === 'voice') i.onchange = () => cry(`${lead}-cheer`, lead, 9); }
 }
 
 const rideButton = (serial: Serial, go: () => void) => { const t = document.createElement('b'), b = document.createElement('button'); t.textContent = 'Rocket bike'; b.textContent = serial.title.join(' '); b.onclick = go; return [t, b]; };
