@@ -153,6 +153,6 @@ A few things inside it belong to other people, and keep their own licences:
 - **Fonts** (Bangers, Anton, Comic Neue and Old Standard TT): SIL Open Font License 1.1.
 - **Orchestra samples** (Versilian Studios Chamber Orchestra 2: Community Edition): CC0, public domain.
 
-The full texts are in [`public/credits.txt`](public/credits.txt).
+The full MIT and font licences are in [`public/credits.txt`](public/credits.txt).
 
 This is an independent spoof. It isn't connected with, or endorsed by, the makers of any film or game that inspired it.
