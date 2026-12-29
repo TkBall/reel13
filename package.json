@@ -2,6 +2,7 @@
   "name": "reel13",
   "version": "0.4.0",
   "private": true,
+  "license": "MIT",
   "description": "It Came From Reel 13! A browser isometric action game spoofing 1940s to 1960s B movies.",
   "scripts": {
     "dev": "vite",
