@@ -76,6 +76,8 @@ const hearts = (n: number) => '♥'.repeat(Math.max(0, n)) + '♡'.repeat(MAX_HE
 const FILM = { factory: 'FACTORY', ice: 'ICE', moon: 'MOON', city: 'CITY' };
 /** Three, two, one: the front of a reel of film, right across the picture. */
 function drawLeader(game: Game) { const f = game.films, on = !!f && f.count > 0 && !game.won; $('leader').hidden = !on; if (!on) return; const k = f.count / COUNT * 3, n = Math.ceil(k); set('leaderNo', String(n)); $('leader').style.setProperty('--turn', `${(n - k) * 360}deg`); set('leaderFilm', `${FILM[f.next!]} FILM`); }
+/** The same three, two, one before a picture starts, over the whole screen. The room shows through it, so there is time to look round. */
+export function drawCountIn(beats: number) { const e = $('countIn'); e.hidden = beats <= 0; if (beats <= 0) return; const n = Math.ceil(beats), b = e.querySelector('b')!; b.textContent = String(n); e.style.setProperty('--turn', `${comfort.flashes ? (n - beats) * 360 : 0}deg`); }
 export function drawHud(game: Game, reel: Reel, crewSoFar: number, score: number) {
   drawTalk(); const h = game.heroes[0], p2 = game.heroes[1];
   set('hp1', hearts(h.hearts)); $('p2').hidden = !p2; if (p2) set('hp2', hearts(p2.hearts)); set('gun', `Gun ${'▮'.repeat(h.gun)}${'▯'.repeat(3 - h.gun)}`); set('bombs', `Bombs ${h.bombs}`); set('crew', `Crew ${crewSoFar + game.crew.filter(c => c.free).length}/10`); set('score', `${score + game.score}`);
@@ -87,7 +89,7 @@ const b = game.boss; $('boss').hidden = !b; if (b) { set('bossName', reel.boss);
 
 /** Every screen has a door back to the title. Whatever was going on, stops. */
 export function setupDoors(leave: () => void) { for (const b of document.querySelectorAll<HTMLElement>('.out')) b.onclick = () => { ($('resume') as HTMLButtonElement).click(); leave(); }; }
-export function showTitle() { talk([]); casting.open = false; for (const id of ['talk', 'casting', 'comic', 'review', 'menu', 'waking', 'leader']) $(id).hidden = true; for (const id of ['shout', 'card']) $(id).className = ''; $('start').hidden = false; }
+export function showTitle() { talk([]); casting.open = false; for (const id of ['talk', 'casting', 'comic', 'review', 'menu', 'waking', 'leader', 'countIn']) $(id).hidden = true; for (const id of ['shout', 'card']) $(id).className = ''; $('start').hidden = false; }
 /** The comfort switches, on top of whichever page asked for them. */
 function setupComfort() {
   $('switches').replaceChildren(...COMFORTS.map(({ key, name, note }) => { const l = document.createElement('label'), i = document.createElement('input'), w = document.createElement('span'); i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.id = `c-${key}`; i.checked = comfort[key]; i.onchange = () => { setComfort(key, i.checked); play('take'); }; w.innerHTML = `<b>${name}</b><small>${note}</small>`; l.append(w, i); return l; }));

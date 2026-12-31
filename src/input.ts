@@ -10,6 +10,8 @@ const KEYS: Record<string, string> = { KeyW: 'up', KeyS: 'down', KeyA: 'left', K
 const held = new Set<string>();
 const tapped = new Set<string>();     // remembers taps shorter than one frame
 export const pointer = { x: innerWidth / 2, y: innerHeight / 2 };
+/** Forgets buttons tapped while nothing was listening, so a bomb pressed early does not go off late. */
+export const dropTaps = () => tapped.clear();
 const press = (k: string) => { held.add(k); tapped.add(k); };
 const on = (k: string) => held.has(k) || tapped.has(k);
 

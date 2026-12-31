@@ -126,6 +126,7 @@ These need `npm run build`, then `npm run preview` running in another window. Th
 | `node flow.mjs` | Plays through the whole game, checking every screen |
 | `node fresh.mjs` | Opens each reel and chase as a first-time visitor, to catch missing files |
 | `node doors.mjs` | Leaves the game from every screen and checks that everything stops |
+| `node count.mjs` | Checks that every reel and chase counts in, and holds still until it has |
 | `node clue.mjs` | Checks that every clue card fits on small phones |
 | `node comfort.mjs` | Checks that each comfort setting does what it says |
 | `node wall.mjs` | Wins a poster and checks it stays on the wall |

@@ -1,13 +1,13 @@
 import '@fontsource/bangers/latin-400.css'; import '@fontsource/anton/latin-400.css'; import '@fontsource/comic-neue/latin-700.css'; import '@fontsource/old-standard-tt/latin-400.css'; import '@fontsource/old-standard-tt/latin-700.css';
 import './style.css';
-import { $, action, hire, casting, castTwo, clueUp, drawCastingHint, drawHud, nudge, openCasting, openTitle, readClue, say, sceneCard, setLead, setupDoors, setupMenus, setupTitle, setupWall, showComic, drawRide, showReview, showRidden, showTitle, talk, warmPages } from './hud';
+import { $, action, hire, casting, castTwo, clueUp, drawCastingHint, drawCountIn, drawHud, nudge, openCasting, openTitle, readClue, say, sceneCard, setLead, setupDoors, setupMenus, setupTitle, setupWall, showComic, drawRide, showReview, showRidden, showTitle, talk, warmPages } from './hud';
 import { serials, type Serial } from './chase';
 import { Chase, type RideEvent } from './chase/rules';
 import { ChaseStage } from './chase/stage';
 import { apply, helping, pace } from './comfort';
 import { heroSays, monsterSays } from './cries';
 import { HERO_NAMES, type HeroName } from './heroes';
-import { isTouch, padTaps, pointer, readIntents, setupInput } from './input';
+import { dropTaps, isTouch, padTaps, pointer, readIntents, setupInput } from './input';
 import { arrived, COMPANY, loadCast } from './library';
 import { REELS } from './reels';
 import { LESSON } from './reels/moon';
@@ -20,7 +20,7 @@ const fail = (msg: string) => { const e = $('error'); e.hidden = false; e.textCo
 addEventListener('error', e => fail(e.message)); addEventListener('unhandledrejection', e => fail(String(e.reason)));
 
 const TITLES = ['Scene 1', 'Scene 2', 'Scene 3', 'Finale'];
-let reel = REELS[0], scene = 0, running = false, paused = false, hold = 0;
+let reel = REELS[0], scene = 0, running = false, paused = false, hold = 0, /** Beats of the three, two, one still to go. */ count = 0;
 let guns = [1, 1], total = { crew: 0, takes: 0, time: 0, score: 0 };
 let game = new Game(reel.scenes[0], ['jet']);
 /** Valves Vivian has already remarked on in this scene. Nought is the first gap too wide to jump. */ const told = new Set<number>();
@@ -32,9 +32,14 @@ let visit = 0; const ifStillHere = (f: () => void) => { const v = visit; return 
 function leave() { visit++; leaveRide(); running = false; hums(false); for (const n of ['rocket', 'burn', 'rayHum', 'thunder'] as const) hum(n, 0); stopMusic(); document.body.classList.remove('playing'); showTitle(); }
 
 function openScene(i: number) {
-visit++; leaveRide(); scene = i; told.clear(); const l = reel.scenes[i]; game = new Game(l, game.cast, guns); view.load(game, reel); sceneCard(TITLES[i], l.def.name, 1); talk(l.def.opening); void playMusic(reel.cues[i]); if (i < reel.scenes.length - 1) cueUp(reel.cues[i + 1]); hold = 1.5; running = true; document.body.classList.add('playing');
+visit++; leaveRide(); countFrom(0); scene = i; told.clear(); const l = reel.scenes[i]; game = new Game(l, game.cast, guns); view.load(game, reel); sceneCard(TITLES[i], l.def.name, 1); talk(l.def.opening); void playMusic(reel.cues[i]); if (i < reel.scenes.length - 1) cueUp(reel.cues[i + 1]); hold = 1.5; running = true; document.body.classList.add('playing');
 }
-function startReel(n: number, from: number, fresh = true) { reel = REELS[n]; if (fresh) guns = [1, 1]; total = { crew: 0, takes: 0, time: 0, score: 0 }; if (arrived(reel.cast)) { openScene(from); return; } $('waking').hidden = false; void loadCast(reel.cast).then(ifStillHere(() => { $('waking').hidden = true; openScene(from); })); }
+/** Every reel and every chase starts with three, two, one, once Vivian has been read. Scenes inside a reel, and second takes, just get the clapperboard. */
+const BEAT = 0.8; function countFrom(n: number) { count = n; drawCountIn(0); }
+function countIn(dt: number) { const was = Math.ceil(count), first = count === 3; count = Math.max(0, count - dt / BEAT); drawCountIn(count); if (count === 0) { dropTaps(); play('take'); say('ACTION!'); } else if (first || Math.ceil(count) < was) play('leader', 0, 0, Math.ceil(count)); }
+/** The rules only move when nobody is waiting for anything. */
+const rolling = () => running && !paused && hold <= 0 && count <= 0;
+function startReel(n: number, from: number, fresh = true) { reel = REELS[n]; if (fresh) guns = [1, 1]; total = { crew: 0, takes: 0, time: 0, score: 0 }; const roll = () => { openScene(from); countFrom(3); }; if (arrived(reel.cast)) { roll(); return; } $('waking').hidden = false; void loadCast(reel.cast).then(ifStillHere(() => { $('waking').hidden = true; roll(); })); }
 /** The comic page, then scene one. */
 function present(n: number, fresh = true) { const r = REELS[n]; void loadCast(r.cast); document.body.classList.remove('playing'); cueUp('panel0', 'panel1', 'panel2', 'zorvane', 'cut', r.cues[0]); void playMusic('title'); recast(() => { warmPages(r); showComic(r, `Reel ${n + 1}`, () => startReel(n, 0, fresh)); }); }
 // ---------- The rocket bike ----------
@@ -44,19 +49,19 @@ function presentRide(n: number) { const serial = serials[n]; void loadCast(seria
 function startRide(n: number) {
   const serial = serials[n];
   if (!arrived(serial.cast)) { $('waking').hidden = false; void loadCast(serial.cast).then(ifStillHere(() => { $('waking').hidden = true; startRide(n); })); return; }
-  visit++; leaveRide(); const rules = new Chase([...game.cast], serial.course); ride = { n, serial, rules, stage: new ChaseStage(view, rules), over: false }; running = true; hold = 1.5; document.body.classList.add('playing', 'riding'); $('bHover').textContent = 'Boost'; sceneCard(serial.chapter, serial.title.join(' '), 1); talk(serial.lines[0]); void playMusic(serial.cue);
+  visit++; leaveRide(); const rules = new Chase([...game.cast], serial.course); ride = { n, serial, rules, stage: new ChaseStage(view, rules), over: false }; running = true; hold = 1.5; countFrom(3); document.body.classList.add('playing', 'riding'); $('bHover').textContent = 'Boost'; sceneCard(serial.chapter, serial.title.join(' '), 1); talk(serial.lines[0]); void playMusic(serial.cue);
 }
 function leaveRide() { if (!ride) return; ride.stage.dispose(); ride = null; document.body.classList.remove('riding'); setLead(game.cast[0]); }
 /** One frame of the chase: rules, then noises and words, then the picture. */
 function rideOn(dt: number) {
   const { n: chapter, serial, rules, stage } = ride!;
-  if (hold > 0) hold -= paused ? 0 : dt;
+  if (hold > 0) hold -= paused ? 0 : dt; else if (count > 0) { if (!paused) countIn(dt); }
   else if (running && !paused) { owed += dt; if (owed >= DT) { const its = readIntents(rules.cast.length, () => ({ x: 0, z: -1 })); if (isTouch) its[0].fire = true; /* two thumbs: one steers, one jumps */ rules.helping = helping(); while (owed >= DT) { rules.step(DT, its); owed -= DT; } } }
   for (const n of rules.notes) {
     if (n.name !== 'act') { const [pan, far] = stage.hear(n), said = !!n.foe && monsterSays(n.foe, !!n.dead, pan, far); play(n.name, pan, far, n.n || 1, said ? .5 : 1); heroSays(n.name, rules.cast[0], 0, 0); } stage.event(n); if (BIKE_SHOUTS[n.name]) say(BIKE_SHOUTS[n.name]!); if (n.name === 'down') void sting('cut'); if (n.name === 'act') { say(rules.course.acts[n.n].name.toUpperCase() + '!'); talk(serial.lines[n.n]); } if (n.name === 'take') { sceneCard(serial.chapter, rules.course.acts[rules.act].name, rules.take); talk(serial.again); hold = 1.1; } if (n.name === 'shipIn' || n.name === 'wheelIn' || n.name === 'shearsIn') talk(serial.enter); if (n.name === 'shipFlee' || n.name === 'wheelDown' || n.name === 'shearsDown') talk(serial.beaten);
     if (n.name === 'win' && !ride!.over) { ride!.over = true; running = false; say(serial.out); void sting('clear'); stopMusic(); setTimeout(ifStillHere(() => { document.body.classList.remove('playing'); void playMusic('credits'); showRidden(serial, { hits: rules.hits, takes: rules.take, tickets: rules.tickets, of: rules.course.items.filter(q => q.kind === 't' || q.kind === 'T').length, beaten: rules.villain?.hp === 0, time: rules.time, score: rules.score }, () => startRide(chapter), serial.after + 1 < REELS.length ? { text: 'Next reel', go: () => { leaveRide(); present(serial.after + 1, false); } } : null); }), 2200); }
   }
-  rules.notes.length = 0; const live = running && !paused && hold <= 0; hum('rocket', live ? 1 : 0); hum('burn', live && rules.boost > 0 ? 1 : 0); hum('rayHum', live && (rules.ship?.ray.on ?? 0) > 0 ? 1 : 0); hum('thunder', live && rules.wheel && rules.wheel.hp > 0 ? .3 + rules.wheel.near * .7 : 0); if (!paused) { stage.draw(dt); drawRide(serial, rules); }
+  rules.notes.length = 0; const live = rolling(); hum('rocket', live ? 1 : 0); hum('burn', live && rules.boost > 0 ? 1 : 0); hum('rayHum', live && (rules.ship?.ray.on ?? 0) > 0 ? 1 : 0); hum('thunder', live && rules.wheel && rules.wheel.hp > 0 ? .3 + rules.wheel.near * .7 : 0); if (!paused) { stage.draw(dt); drawRide(serial, rules); }
 }
 /** The casting screen. Whoever is chosen is in the picture from the next scene on. */
 function recast(then: () => void) { running = false; document.body.classList.remove('playing'); openCasting(game.cast, cast => { setCast(cast); then(); }); }
@@ -104,16 +109,16 @@ function frame(now: number) {
   if (!document.body.classList.contains('playing')) return;
   if (running && pad.start && game.cast.length === 1) { game.addPlayer(HERO_NAMES.find(n => n !== game.cast[0])!); say('PLAYER 2!'); if (ride) startRide(ride.n); }
   // Vivian has something to say: everything stops until it has been read, then there is a breath before it starts again
-  if (running && !paused && hold <= 0 && clueUp()) { if (pad.a) readClue(); if (!clueUp()) hold = .4; hums(false); for (const n of ['rocket', 'burn', 'rayHum', 'thunder'] as const) hum(n, 0); return; }
+  if (running && !paused && hold <= 0 && clueUp()) { if (pad.a) readClue(); if (!clueUp() && count === 0) hold = .4; hums(false); for (const n of ['rocket', 'burn', 'rayHum', 'thunder'] as const) hum(n, 0); return; }
   if (ride) { rideOn(dt); return; }
-  if (hold > 0) hold -= paused ? 0 : dt;
+  if (hold > 0) hold -= paused ? 0 : dt; else if (count > 0) { if (!paused) countIn(dt); }
   else if (running && !paused) {
     owed += dt;
     if (owed >= DT) { const intents = readIntents(game.heroes.length, () => view.aimFrom(game.heroes[0], pointer.x, pointer.y)); game.helping = helping(); while (owed >= DT) { game.step(DT, intents); owed -= DT; } }
     handleEvents(); if (scene === 0 && !told.has(0) && game.heroes.some(h => game.moon?.leap(h))) { told.add(0); talk(LESSON); }
   }
-  hums(running && !paused && hold <= 0);
+  hums(rolling());
   if (!paused) { view.draw(dt); drawHud(game, reel, running ? total.crew : total.crew - game.crew.filter(c => c.free).length, running ? total.score : total.score - game.score); }
 }
 requestAnimationFrame(frame);
-if (location.hash === '#probe') Object.assign(window, { probe: { get game() { return game; }, open: startReel, scenes: (n: number) => REELS[n].scenes.length, wrap: wrapScene, view, cast: setCast, ride: (n = 0) => startRide(n), get bike() { return ride; }, read: () => readClue(true) } });
+if (location.hash === '#probe') Object.assign(window, { probe: { get game() { return game; }, open: startReel, scenes: (n: number) => REELS[n].scenes.length, wrap: wrapScene, view, cast: setCast, ride: (n = 0) => startRide(n), get bike() { return ride; }, read: () => { readClue(true); countFrom(0); } } });
