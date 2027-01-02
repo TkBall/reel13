@@ -2,7 +2,7 @@
 import type { EventName } from './sim';
 import type { RideEvent } from './chase/rules';
 import REEL from './fx.json'; import CAST from './voices.json';
-type Loop = 'hover' | 'drone' | 'trolley' | 'mower' | 'scout' | 'beam' | 'rayHum' | 'skitter' | 'lapping' | 'torrent' | 'rocket' | 'burn' | 'coil' | 'bubble' | 'bopper' | 'thunder'; type Clip = { clips: number[][]; duck: number; loop?: boolean };
+type Loop = 'hover' | 'drone' | 'trolley' | 'mower' | 'scout' | 'beam' | 'rayHum' | 'skitter' | 'lapping' | 'torrent' | 'rocket' | 'burn' | 'coil' | 'bubble' | 'bopper' | 'thunder' | 'rain'; type Clip = { clips: number[][]; duck: number; loop?: boolean };
 const FX = REEL as unknown as Record<string, Clip>, VOICES = CAST as Record<string, number[][]>;
 let ctx: AudioContext | undefined, fx: GainNode, vox: GainNode, music: GainNode, dip: GainNode, tapeFx: AudioBuffer | null = null, late = 0, tapeVox: AudioBuffer | null = null, lateVox = 0;
 export const volume = { music: 0.6, fx: 0.8, voice: 0.8 };

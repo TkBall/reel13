@@ -3,14 +3,16 @@ import * as THREE from 'three';
 import type { Level, Prop } from '../level';
 import type { SetDesign } from '../reel';
 import type { View } from '../view';
-import { ball, box, build, C, flat, ring, soft, toon, tube, type Shape } from '../ink';
+import { ball, box, build, C, glow, ring, soft, toon, tube, type Shape } from '../ink';
 import { aerial } from '../models';
 const PI = Math.PI, CREAM = C.cream, GRASS = 0x55b04a, WOOD = 0xc98a4f, SOIL = 0x7a4226, SKY = 0x27358f, TILE = 0xd0482f, NIGHT = 0x1a1030, LIT = 0xffe27a;
 const TOP: Record<string, number> = { road: 0x646a9c, pavement: 0xd9cdea, lawn: GRASS, path: 0xf3dcb0, deck: WOOD, hedge: 0x2f8a4c, car: 0x646a9c, garage: 0xb9c2ea, roof: TILE, house: SKY };
 
+/** Anything painted with lamplight is lit. */
+const wired = (s: Shape[]) => { const on = new THREE.Color(LIT); return s.map(q => { const c = q.getAttribute('color'); return Math.abs(c.getX(0) - on.r) + Math.abs(c.getY(0) - on.g) + Math.abs(c.getZ(0) - on.b) < .01 ? glow(q) : q; }); };
 /** Everything that stands about on a street looking innocent. */
 export const PROPS: Record<string, (p: Prop) => Shape[]> = {
-  lamp: () => [tube(.05, .08, 2.9, 0x37406e, 0, 1.45), tube(.16, .2, .16, 0x37406e, 0, .08), box(.5, .06, .06, 0x37406e, .2, 2.88, 0), tube(.09, .26, .2, 0x37406e, .44, 2.82), ball(.17, 0xfff3b0, .44, 2.68)],
+  lamp: () => [tube(.05, .08, 2.9, 0x37406e, 0, 1.45), tube(.16, .2, .16, 0x37406e, 0, .08), box(.5, .06, .06, 0x37406e, .2, 2.88, 0), tube(.09, .26, .2, 0x37406e, .44, 2.82), glow(ball(.17, 0xfff3b0, .44, 2.68))],
   tree: () => [tube(.09, .16, 1.1, 0x7a4226, 0, .55), ball(.62, 0x2f8a4c, 0, 1.6), ball(.45, 0x3fa65a, .32, 1.95, .12), ball(.42, 0x3fa65a, -.34, 1.85, -.1), ball(.36, 0x55c06a, .02, 2.25, .1)],
   flamingo: () => [tube(.012, .012, .5, NIGHT, -.05, .25), tube(.012, .012, .5, NIGHT, .06, .25), ball(.17, C.pink, 0, .6, 0, 1.4, .9, .8), tube(.035, .045, .34, C.pink, .2, .82, 0, [0, 0, -.25]), ball(.065, C.pink, .27, 1, 0), tube(0, .035, .13, NIGHT, .34, .96, 0, [0, 0, -2], 6)],
   chimney: () => [box(.5, 1.1, .5, 0xb8503a, 0, .55), box(.62, .12, .62, CREAM, 0, 1.1), tube(.11, .13, .24, 0x8f3f2a, -.1, 1.26), tube(.11, .13, .24, 0x8f3f2a, .13, 1.26)],
@@ -25,7 +27,7 @@ export const PROPS: Record<string, (p: Prop) => Shape[]> = {
 };
 
 /** Windows, doors, shutters and porch lights on the two sides of a house we can see. */
-function facade(p: Prop, open: (x: number, z: number) => boolean, add: (...s: Shape[]) => void) {
+function facade(p: Prop, open: (x: number, z: number) => boolean, add: (...s: Shape[]) => void, lamps: [number, number, number][]) {
   const { x, z } = p, w = p.w!, d = p.d!, front = z + d / 2, side = x + w / 2, TRIM = CREAM;
   /** along: position on the wall. Front faces the bottom left of the picture, side faces the bottom right. */
   const on = (f: boolean, along: number, y: number, bw: number, bh: number, out: number, c: number, thick = .06) => f ? box(bw, bh, thick, c, along, y, front + out) : box(thick, bh, bw, c, side + out, y, along);
@@ -34,19 +36,19 @@ function facade(p: Prop, open: (x: number, z: number) => boolean, add: (...s: Sh
   if (p.kind === 'garage') { if (open(x, front + .5)) { add(on(true, x, .82, Math.min(w - .5, 3), 1.6, .02, TRIM), ...[0, 1, 2, 3].map(i => on(true, x, .24 + i * .39, Math.min(w - .7, 2.8), .32, .05, i === 3 ? LIT : 0xf7d9a6))); } return; }
   const across = Math.floor((w - .6) / 1.75), deep = Math.floor((d - .4) / 1.7), step = w / across, dstep = d / Math.max(1, deep), entry = Math.floor(across / 2);
   for (let i = 0; i < across; i++) { const a = x - w / 2 + step * (i + .5); if (!open(a, front + .5)) continue; pane(true, a, 2.95, (i * 7 + across) % 3 !== 0, shutter);
-    if (i === entry) add(on(true, a, .95, .94, 1.9, .02, TRIM), on(true, a, .92, .74, 1.74, .06, shutter), on(true, a, 1.45, .3, .3, .1, LIT), on(true, a, 1.98, 1.3, .1, .3, TRIM, .6), on(true, a, .06, 1.2, .12, .25, 0xd9cdea, .5), ball(.05, C.yellow, a + .26, .9, front + .12)); else pane(true, a, 1.1, (i + across) % 2 === 0, shutter); }
+    if (i === entry) lamps.push([a, 1.9, front + .9]); if (i === entry) add(on(true, a, .95, .94, 1.9, .02, TRIM), on(true, a, .92, .74, 1.74, .06, shutter), on(true, a, 1.45, .3, .3, .1, LIT), on(true, a, 1.98, 1.3, .1, .3, TRIM, .6), on(true, a, .06, 1.2, .12, .25, 0xd9cdea, .5), ball(.05, C.yellow, a + .26, .9, front + .12)); else pane(true, a, 1.1, (i + across) % 2 === 0, shutter); }
   for (let i = 0; i < deep; i++) { const a = z - d / 2 + dstep * (i + .5); if (!open(side + .5, a)) continue; pane(false, a, 2.95, i % 2 === 0, shutter); pane(false, a, 1.1, i % 2 === 1, shutter); }
 }
 
 export const maple: SetDesign = {
-  sky: [0x4a3fc0, 0x3530a0], lever: aerial,
+  sky: [0x2c2577, 0x221c60], mood: { night: 1, rain: 420 }, lever: aerial,
   build(view: View, level: Level) {
     const { props } = level.def, floor: Shape[] = [], lines: Shape[] = [], door = level.door, homes = props.filter(p => p.kind === 'house' || p.kind === 'garage');
     const h = (c: number, r: number) => level.heights[r]?.[c] ?? -Infinity, kind = (c: number, r: number) => level.kinds[r]?.[c] ?? 'nothing', home = (x: number, z: number) => homes.find(p => Math.abs(x - p.x) < p.w! / 2 && Math.abs(z - p.z) < p.d! / 2);
-    const water: Shape[] = [];
+    const water: Shape[] = [], pool = new THREE.Box2();
     for (let r = 0; r < level.rows; r++) for (let c = 0; c < level.cols; c++) {
       const k = kind(c, r), y = h(c, r), x = c + .5, z = r + .5, seed = (c * 7 + r * 13) % 11; if (door && r < door.r && (c === door.c || c === door.c + 1)) continue;
-      if (k === 'pool') { water.push(box(1, .1, 1, (c + r) % 2 ? 0x3fc4e8 : 0x37b6df, x, -.4, z)); if (seed < 3) water.push(box(.5, .02, .07, CREAM, x, -.335, z)); floor.push(box(1, .8, 1, SOIL, x, -1.2, z)); continue; }
+      if (k === 'pool') { pool.expandByPoint(new THREE.Vector2(x, z)); water.push(box(1, .1, 1, (c + r) % 2 ? 0x3fc4e8 : 0x37b6df, x, -.4, z)); if (seed < 3) water.push(box(.5, .02, .07, CREAM, x, -.335, z)); floor.push(box(1, .8, 1, SOIL, x, -1.2, z)); continue; }
       if (y === -Infinity) continue;
       const own = k === 'roof' || k === 'garage' ? home(x, z) : undefined, top = new THREE.Color(k === 'garage' && own ? TOP.garage : TOP[k]); if ((c + r) % 2) top.multiplyScalar(k === 'lawn' || k === 'hedge' ? .93 : .96);
       if ((k === 'roof' || k === 'garage') && !own) throw new Error(`Scene "${level.def.name}": the ${k} at row ${r}, column ${c} has no house under it`);
@@ -66,14 +68,14 @@ export const maple: SetDesign = {
         lines.push(box(dc ? .06 : 1.06, .2, dr ? .06 : 1.06, C.ink, ex, ground - .13, ez)); if (trim) lines.push(box(dc ? .12 : 1, .05, dr ? .12 : 1, kind(c + dc, r + dr) === 'pool' ? CREAM : trim, x + dc * .45, ground + .012, z + dr * .45)); if (dc + dr > 0 && (k === 'roof' || k === 'garage')) floor.push(box(dc ? .3 : 1.02, .16, dr ? .3 : 1.02, CREAM, x + dc * .56, ground - .1, z + dr * .56));
       }
     }
-    for (const p of homes) facade(p, (x, z) => h(Math.floor(x), Math.floor(z)) < .5, (...s) => floor.push(...s));
-    view.room.add(build(floor, view.set, 0), build(lines, view.set, 0)); if (water.length) view.room.add(build(water, toon(), 0));
-    for (const p of props) { if (p.kind === 'house' || p.kind === 'garage') continue; const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(make(p), view.set, .02); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m);
-      if (p.kind === 'lamp') { const glow = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-PI / 2), flat(LIT, .22)); glow.position.set(p.x + .44, .025, p.z); view.room.add(glow); } }
+    const porches: [number, number, number][] = []; for (const p of homes) facade(p, (x, z) => h(Math.floor(x), Math.floor(z)) < .5, (...s) => floor.push(...s), porches); for (const [x, y, z] of porches) view.lights.fix(x, y, z, 3.2, 0xffcf80, 1.15);
+    view.room.add(build(wired(floor), view.set, 0), build(lines, view.set, 0)); if (water.length) { view.room.add(build(water.map(glow), toon(), 0)); const mid = pool.getCenter(new THREE.Vector2()), size = pool.getSize(new THREE.Vector2()); for (const s of [-.3, .3]) view.lights.fix(mid.x + size.x * s, .2, mid.y, 4.8, 0x8fe9ff, 1.1); }
+    for (const p of props) { if (p.kind === 'house' || p.kind === 'garage') continue; const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(wired(make(p)), view.set, .02); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m);
+      if (p.kind === 'lamp') { const turn = p.turn ?? 0; view.lights.fix(p.x + Math.cos(turn) * .44, 2.68, p.z - Math.sin(turn) * .44, 4.9, 0xffdc8c, 1.35); const beam = new THREE.Mesh(new THREE.CylinderGeometry(.2, .95, 2.6, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x6b5a28, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); beam.position.set(p.x + Math.cos(turn) * .44, 1.34, p.z - Math.sin(turn) * .44); view.room.add(beam); } }
     // Bits of California drifting in the space below, with the Moon looking on
     const paint = toon(); for (const [x, y, z, r, v] of [[level.cols + 4, -5, level.rows - 7, 1.5, .25], [level.cols - 6, -9, level.rows + 5, 2.2, -.2], [-3, -7, level.rows + 1, 1.7, .22], [level.cols + 6, -4, 1, 1.2, -.3]]) {
       const lump: Shape[] = [ball(r, SOIL, 0, 0, 0, 1, .7, 1), ball(r * .7, SOIL, r * .5, -r * .4, r * .2), tube(r * .92, r, r * .3, GRASS, 0, r * .5), ...PROPS.tree({ kind: 'tree', x: 0, y: 0, z: 0 }).map(s => s.translate(0, r * .62, 0))], g = build(lump, paint, .05), o = new THREE.Group(); o.add(g); o.position.set(x, y, z); view.room.add(o); view.spin.push({ o: g, v: v * .4 });
     }
-    const moon = build([ball(4.4, 0xfff1cf), ...[[1.6, 2.4, 3.1, .8], [-1.2, .4, 4, 1.1], [2.6, -.6, 3.2, .7], [.4, -2.4, 3.4, .9]].map(([a, b, c, r]) => ball(r, 0xd9c49a, a, b, c, 1, 1, .5))], paint, .08); moon.position.set(level.cols + 9, -17, level.rows + 4); moon.rotation.y = PI / 4; view.room.add(moon);
+    const moon = build([ball(4.4, 0xfff1cf), ...[[1.6, 2.4, 3.1, .8], [-1.2, .4, 4, 1.1], [2.6, -.6, 3.2, .7], [.4, -2.4, 3.4, .9]].map(([a, b, c, r]) => ball(r, 0xd9c49a, a, b, c, 1, 1, .5))].map(glow), paint, .08); moon.position.set(level.cols + 9, -17, level.rows + 4); moon.rotation.y = PI / 4; view.room.add(moon);
   },
 };

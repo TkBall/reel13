@@ -154,7 +154,7 @@ export class ChaseStage {
   }
 
   draw(dt: number) {
-    const c = this.ride, t = performance.now() / 1000, cam = this.cam, k = (n: number) => 1 - Math.exp(-dt * n), hot = c.boost > 0; shared.uTime.value = t; this.stock();
+    const c = this.ride, t = performance.now() / 1000, cam = this.cam, k = (n: number) => 1 - Math.exp(-dt * n), hot = c.boost > 0; shared.uTime.value = t; shared.uNight.value = shared.uWet.value = 0; this.stock();
     // Camera: low, close, and wider the faster it goes
     const aspect = innerWidth / innerHeight; this.wide += ((hot ? 1 : 0) - this.wide) * k(5); const fov = Math.max(58, 2 * Math.atan(Math.tan(.44) / aspect) * 180 / PI) + this.wide * 13 + Math.max(0, c.course.cruise - 30) * .45; cam.aspect = aspect; cam.fov = Math.min(100, fov); cam.updateProjectionMatrix(); this.shake = Math.max(0, this.shake - dt); const j = () => (Math.random() - .5) * (this.shake * 1.1 + this.wide * .05), tall = aspect < .8 ? 1 : 0;
     cam.position.set(c.x * .62 + j(), 3.2 + tall * 1.9 + c.y * .35 + j(), 7.7 + tall * .9 + this.wide * 1.2); cam.up.set(-c.vx * .008, 1, 0); this.tip += ((c.ship ? .9 : c.wheel ? 1.5 : c.shears ? 1.3 * (1 - c.shears.near) : 0) - this.tip) * k(1.2); cam.lookAt(c.x * .5, 2.35 - tall * .5 + this.tip + c.y * .2, -9); cam.updateMatrixWorld();

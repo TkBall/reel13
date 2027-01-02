@@ -1,6 +1,6 @@
 // Turns a baked sculpture into a living figure: skeleton, painted-poster shading, ink line, and movement.
 import * as THREE from 'three';
-import { shared } from './ink';
+import { NIGHT, shared } from './ink';
 export interface Sculpture { size: number; count: number; joints: Record<string, { p: number[]; up: string | null; tip?: number[] }>; pos: string; nrm: string; tint: string; si: string; sw: string; idx: string }
 
 const PARS = `attribute vec4 tint; attribute float kind; varying vec3 vN,vW,vC; varying float vAO,vK;
@@ -18,7 +18,7 @@ function paint() {
     uniforms: { ...shared, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) } },
     vertexShader: `${PARS} void main(){ ${MOVE} vN=n; vW=w.xyz; vC=tint.rgb; vAO=tint.a; vK=kind; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `varying vec3 vN,vW,vC; varying float vAO,vK; uniform vec3 uRight,uUp,uCam,uSun; uniform vec4 uFlash; uniform float uDots;
-    const vec3 INK=vec3(.102,.063,.188);
+    const vec3 INK=vec3(.102,.063,.188); ${NIGHT}
     float dots(vec3 w,float r){ vec2 q=vec2(dot(w,uRight),dot(w,uUp))*uDots*1.9; q=mat2(.7071,.7071,-.7071,.7071)*q; float d=length(fract(q)-.5),a=fwidth(q.x)*.8+.02; return 1.-smoothstep(r-a,r+a,d); }
     float edge(float v,float at){ float w=fwidth(v)*.75+.004; return smoothstep(at-w,at+w,v); }
     void main(){
@@ -43,7 +43,7 @@ function paint() {
       }
       if(k!=3.&&k!=8.){ c=k==1.?mix(c,c*vec3(.55,.36,.4),(1.-smoothstep(.1,.5,vAO))*.75):mix(c,INK,(1.-smoothstep(.12,.34,vAO))*.72);
         float rim=(1.-facing)*max(0.,dot(N,normalize(uUp*.55-uRight*.8))); c=mix(c,vec3(.78,.95,1.),edge(rim,.42)*(k==6.?.45:.7)*vAO); }
-      gl_FragColor=vec4(mix(c,uFlash.rgb,uFlash.a),1.);
+      if(k!=3.) c=night(c,vW,N,vec3(.66,.68,.94)); gl_FragColor=vec4(mix(c,uFlash.rgb,uFlash.a),1.);
     }`,
   });
 }

@@ -5,6 +5,7 @@ import { DIRS, type Belt, type FoeKind } from './level';
 import type { BossStage, Reel } from './reel';
 import { beamMaterial, beltMaterial, box, build, C, flat, free, rays, shared, soft, toon, tube, type Shape } from './ink';
 import * as cast from './models';
+import { Lighting } from './mood';
 import { CREW, figure, type CastName } from './library';
 import { ACT, actAbductor, actAnt, actBat, actBrain, actCrew, actDrone, actGill, actGreebly, actLeech, actLily, actMower, actScorpion, actScout, actStagehand, actStitch, actTrolley, actBlob, actGreaser, actJukebox, actRaptor, actPtero, actTank, byHand, actBalloon, actWax, actHorse, actDummy, actMummy, actHat, actSpider, actTrooper, actUsher, actCrater, actPod, actHound, actDrift, actTread, actPlane, actArmy } from './acting';
 import { Desert } from './desert';
@@ -59,7 +60,7 @@ export class View {
   private shots = new Map<object, THREE.Mesh>(); private bits: Bit[] = []; private belts: { m: THREE.ShaderMaterial; b: Belt }[] = []; private steps: { mesh: THREE.Mesh[]; i: number }[] = []; private lifts: THREE.Mesh[] = [];
   private flats: { o: THREE.Object3D; tip: number }[] = []; private cones = new Map<object, { cone: THREE.Mesh; pool: THREE.Mesh; mat: THREE.MeshBasicMaterial }>(); readonly spin: { o: THREE.Object3D; v: number }[] = [];
   private bulbs: THREE.MeshBasicMaterial[] = []; private leaves: THREE.Object3D[] = []; private mat: THREE.Mesh | null = null; 
-  private focus = new THREE.Vector3(); private zoom = 1; private shake = 0; private ray = new THREE.Raycaster(); private first = true;
+  lights = new Lighting(undefined, this.room); private focus = new THREE.Vector3(); private zoom = 1; private shake = 0; private ray = new THREE.Raycaster(); private first = true;
   readonly set = toon(true); private shadowMat = flat(C.ink, 0.42); private shadowGeo = new THREE.CircleGeometry(1, 22).rotateX(-Math.PI / 2);
   private boltGeo = tube(0.09, 0.04, 0.55, C.cream, 0, 0, 0, [0, 0, -Math.PI / 2], 8); private ballGeo = new THREE.IcosahedronGeometry(0.17, 1); private chunkGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
   readonly mats = { cream: flat(C.cream), yellow: flat(C.yellow), red: flat(C.red), ink: flat(C.ink), cyan: flat(C.cyan), tin: flat(0xd9d2c0), pink: flat(C.pink), orange: flat(C.orange) };
@@ -81,7 +82,7 @@ export class View {
     this.game = game; this.reel = reel; for (const p of [...this.heroes, ...this.crew, ...this.foes.values(), ...this.craft]) p.fig.dispose(); this.stage?.dispose(); this.zaps = []; this.standee?.fig.dispose(); this.standee = null;
     const sky = (this.back.material as THREE.ShaderMaterial).uniforms; sky.a.value.setHex(reel.set.sky[0]); sky.b.value.setHex(reel.set.sky[1]); free(this.room); this.room.clear(); this.first = true;
     this.heroes = []; this.crew = []; this.picks = []; this.levers = []; this.mics = []; this.belts = []; this.steps = []; this.lifts = []; this.flats = []; this.craft = []; this.spin.length = 0; this.bulbs = []; this.bits = [];
-    this.foes.clear(); this.shots.clear(); this.cones.clear(); this.leaves = []; this.mat = null;
+    this.foes.clear(); this.shots.clear(); this.cones.clear(); this.leaves = []; this.mat = null; this.lights = new Lighting(reel.set.mood, this.room);
     reel.set.build(this, game.level); this.buildSigns(); this.buildMachines(); this.desert = new Desert(this, game); this.lagoon = new Lagoon(this, game); this.castle = new Castle(this, game); this.diner = new Diner(this, game); this.valley = new Valley(this, game); this.carnival = new Carnival(this, game); this.store = new Store(this, game); this.lunar = new Lunar(this, game); this.polar = new Polar(this, game); this.town = new Town(this, game); this.cinema = new Cinema(this, game); this.crate = null; this.stage = game.boss ? reel.stage(this, game) : null;
   }
 
@@ -225,7 +226,15 @@ export class View {
     }
     this.drawArcs(); this.drawDouble(t); this.drawBits(dt); for (const g of this.spin) g.o.rotation.z += g.v * dt; if (this.mat) { const k = game.door.open; this.leaves.forEach((l, i) => { l.position.x = (i ? 1 : -1) * k * 1.02; l.scale.x = 1 - k * .46; }); (this.mat.material as THREE.MeshBasicMaterial).opacity = .35 + Math.sin(t * 5) * .2; }
     this.bulbs.forEach((b, i) => b.color.setHex((Math.floor(t * 5) + i) % 3 ? C.cream : C.red));
-    this.moveCamera(dt); this.renderer.render(this.scene, this.cam);
+    this.light(); this.moveCamera(dt); this.lights.draw(this.focus); this.renderer.render(this.scene, this.cam);
+  }
+  /** What lights the picture besides the scenery: a follow spot on each hero, every shot, every bang and every saucer. */
+  private light() {
+    const { game, lights } = this; for (const h of game.heroes) if (!h.down) lights.shine(h.x, h.y + 2.2, h.z, 3.3, 0xfff1dc, false);
+    for (const b of this.bits) if (b.kind === 'ring') lights.shine(b.o.position.x, b.o.position.y + .8, b.o.position.z, b.o.userData.size * 1.5, 0xffb060, false);
+    for (const q of game.saucers) if (q.on) lights.shine(q.x, 1.6, q.z, 4.2, 0x8ffff2);
+    for (const f of game.foes) if (f.kind === 'scout') lights.shine(f.x, f.y + .5, f.z, 2.4, 0xff9ad8);
+    for (const s of game.shots.slice(-4)) lights.shine(s.x, s.y + SHOT_LIFT, s.z, 1.5, s.enemy ? 0xff8a70 : 0x9ffcff);
   }
   private slime = flat(0x86d63c); private vinyl = flat(0x5a3fd0); private labelGeo = new THREE.BoxGeometry(.3, .13, .14); private muzzle = new THREE.SpriteMaterial({ map: flare(), depthTest: false });
   private crate: THREE.Object3D | null = null; private shotGeo = { rivet: new THREE.LatheGeometry([[0, -.2], [.06, -.2], [.065, .04], [.16, .05], [.15, .12], [.09, .18], [0, .2]].map(([x, y]) => new THREE.Vector2(x, y)), 14).rotateZ(Math.PI / 2), spit: this.ballGeo, disc: new THREE.CylinderGeometry(.34, .34, .09, 22), thought: new THREE.TorusKnotGeometry(.16, .075, 48, 6, 2, 3), bolt: this.boltGeo, fist: new THREE.TorusGeometry(.42, .1, 8, 26, 4.2).rotateZ(-2.1).rotateX(Math.PI / 2).scale(1, 1.4, 1), slug: new THREE.CapsuleGeometry(.13, .34, 4, 12).rotateZ(Math.PI / 2) };

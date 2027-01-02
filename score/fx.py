@@ -574,6 +574,8 @@ make('zorSlip',-8,[mixd((osc(curve(.9,(0,700),(.3,1500),(.5,900),(.75,1900),(1,6
 make('zorTrip',-4.5,[plate(mixd((thud(.9,46,6),1.3,0),(rubble(9,.8,.8,2.,seed=1220),.7,.02),(boing(1.,150,9,.5),.7,.1),(glass(.3,6,1221),.4,.1)),.2)],duck=.55)
 make('zorUp',-9,[mixd((bark(3,2,175),1,0),(sweep(hiss(.3),curve(.3,(0,700),(1,1900)),3)*env(.3,.08,.1),.4,.3))],duck=.9)
 make('zorLast',-3.5,[plate(tape(mixd((osc(curve(1.,(0,1500),(1,240)),fm=.6)*env(1.,.03,.7),.7,0),(thud(1.4,40,7),1.4,.95),(rubble(14,1.3,.7,2.,seed=1222),.8,.97),(boing(1.4,120,8,.5),.8,1.),(haha(9,520,1223),.5,1.7),(haha(9,390,1224),.4,1.8)),.15,.3,.6),.3)],duck=.35)
+def rain(): s=5.; t=T(s); return loop(mixd((band(hiss(s),900,6500)*(.8+.2*np.sin(tau*t/2.5)),1,0),(band(hiss(s),180,700),.5,0),(np.pad(drops(s-.6,46,1301,600,2600),(0,int(.6*SR)))[:len(t)],.55,0)),.5)
+make('rain',-27,[rain()],is_loop=True)
 if __name__=='__main__':
     # One reel of tape for everything, with a clapper at the head so the game can find the exact start on any browser
     GAP=int(.12*SR); reel=[np.zeros(SR//4)]; reel[0][SR//8]=.95; at=SR//4; index={}

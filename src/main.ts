@@ -92,7 +92,7 @@ function handleEvents() {
 function hums(live: boolean) {
   const h = live ? game.heroes.find(q => q.hovering && !q.down) : undefined; hum('hover', h ? 1 : 0, h ? view.hear(h)[0] : 0);
   const up = live ? game.heroes.find(q => q.lifted && !q.down) : undefined; hum('beam', up ? 1 : 0, up ? view.hear(up)[0] : 0);
-  hum('coil', live && game.storm?.bolts.length ? .8 : 0); hum('lapping', live && game.tide ? 1 : 0); hum('bubble', live && game.ooze ? .7 : 0); hum('torrent', live && game.tide?.moving ? 1 : 0);
+  hum('rain', live && view.lights.raining ? 1 : 0); hum('coil', live && game.storm?.bolts.length ? .8 : 0); hum('lapping', live && game.tide ? 1 : 0); hum('bubble', live && game.ooze ? .7 : 0); hum('torrent', live && game.tide?.moving ? 1 : 0);
   hum('rayHum', live && game.boss?.burning ? 1 : 0);
   for (const [name, on] of [['drone', (f: Foe) => f.kind === 'drone'], ['trolley', (f: Foe) => f.kind === 'trolley' && f.charging && f.vy === 0], ['mower', (f: Foe) => f.kind === 'mower' && !f.air], ['scout', (f: Foe) => f.kind === 'scout'], ['thunder', (f: Foe) => f.kind === 'tank' && f.charging], ['bopper', (f: Foe) => f.kind === 'jukebox' && f.ice <= 0], ['skitter', (f: Foe) => f.kind === 'ant' && !f.asleep]] as const) { let best = 0, pan = 0; if (live) for (const f of game.foes) if (on(f)) { const [p, far] = view.hear(f), v = 1 - far; if (v > best) { best = v; pan = p; } } hum(name, best, pan); }
 }
