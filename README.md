@@ -25,6 +25,7 @@ This is a loving spoof of the science fiction and horror B movies of the 1940s, 
 - **Three rocket-bike chases** between the reels, in the style of an old cliffhanger serial.
 - **Four heroes** to start with, each with their own gun, bomb, special move and voice. A fifth joins after Reel 8.
 - **Two players on one screen**, one of them using a gamepad.
+- **Light and weather**: most films have their own, from a rainy street lit by lamps to a red volcanic sunset.
 - **Comic pages** before every film, starring whichever hero you picked, and a newspaper review after it.
 - **Sixteen posters to win** for your poster wall. Free all ten crew in a reel, or beat the villain in a chase.
 - **An original orchestral score**, plus effects and voices made for this game.

@@ -4,7 +4,7 @@ import type { Level, Prop } from '../level';
 import type { SetDesign } from '../reel';
 import type { View } from '../view';
 import { textPlane } from '../view';
-import { ball, box, build, C, flat, soft, toon, tube, type Shape } from '../ink';
+import { ball, box, build, C, flat, glow as burn, lit, soft, toon, tube, type Shape } from '../ink';
 import { lever } from '../models';
 const PI = Math.PI, INK = C.ink, CREAM = C.cream, LEAF = 0x2f9a55, DEEP = 0x1f7048, FERN = 0x57c25a, BARK = 0x9a5f3a, BONE = 0xfff3d0, ROCK = 0xb8785a, DARK = 0x8a4f44, LAVA = 0xff7a1f, HOT = 0xffd23a;
 const frond = (n: number, l: number, y: number, c: number, droop = .5): Shape[] => Array.from({ length: n }, (_, i) => { const a = i / n * PI * 2; return box(.2, .035, l, i % 2 ? c : FERN, Math.sin(a) * l * .45, y - droop * l * .16, Math.cos(a) * l * .45, [droop, a, 0]); });
@@ -21,13 +21,13 @@ export const PROPS: Record<string, (p: Prop) => Shape[]> = {
 };
 const TOP: Record<string, number> = { grass: 0x6cc24f, dirt: 0xe8b06a, cliff: 0x7ab84a, rock: 0xd99a72, ledge: 0x86cf5a, high: 0x9ada66, barrier: 0xe8b06a };
 export const valley: SetDesign = {
-  sky: [0xf2604a, 0xcf3d3a], lever,
+  sky: [0xf0582e, 0xb82a3a], mood: () => ({ dark: 0xffbe96, ash: true }), lever,
   build(view: View, level: Level) {
     const { props } = level.def, floor: Shape[] = [], lines: Shape[] = [], door = level.door, NONE = -Infinity, kind = (c: number, r: number) => level.kinds[r]?.[c] ?? 'nothing', behind = (c: number, r: number) => !!door && r < door.r && (c === door.c || c === door.c + 1);
     const top = (c: number, r: number): number => { const y = level.heights[r]?.[c]; return y === undefined ? NONE : kind(c, r) === 'pool' ? -.55 : kind(c, r) === 'barrier' ? 0 : y; };
     for (let r = 0; r < level.rows; r++) for (let c = 0; c < level.cols; c++) {
       const k = kind(c, r), y = top(c, r), x = c + .5, z = r + .5, seed = (c * 7 + r * 13) % 11; if (y === NONE || behind(c, r)) continue;
-      if (k === 'pool') { floor.push(box(1, .3, 1, LAVA, x, y - .15, z)); continue; }
+      if (k === 'pool') { floor.push(box(1, .3, 1, LAVA, x, y - .15, z)); if ((c + r * 2) % 4 === 0) view.lights.fix(x, .35, z, 3.4, 0xffb060, 1.25); continue; }
       const col = new THREE.Color(TOP[k]); if ((c + r) % 2) col.multiplyScalar(.95); floor.push(box(1, .3, 1, col.getHex(), x, y - .15, z));
       if (['grass', 'ledge', 'high'].includes(k) && seed % 3 === 0) for (const i of [-1, 0, 1]) floor.push(tube(0, .035, .2, LEAF, x + (seed / 11 - .5) * .6 + i * .06, y + .09, z + ((seed * 3) % 7 / 7 - .5) * .6, [0, 0, -i * .4], 5)); if (k === 'grass' && seed === 7) floor.push(ball(.05, C.pink, x + .2, y + .1, z - .2), ball(.05, CREAM, x - .1, y + .1, z + .1)); if (k === 'dirt' && seed % 4 === 1) floor.push(ball(.07, 0xc98a4f, x + .2, y + .01, z - .1, 1.3, .5, 1)); if (k === 'dirt' && seed === 6) for (const [a, b] of [[0, 0], [-.12, .16], [0, .2], [.12, .16]]) floor.push(tube(a ? .05 : .11, a ? .05 : .11, .012, 0xc98a4f, x + a, y + .006, z + b));
       for (const [dc, n] of [[true, top(c + 1, r)], [false, top(c, r + 1)]] as const) if (n < y) { const low = n === NONE ? -3.4 - seed % 5 * .4 : n, h = y - .02, face = (w: number, t: number, a: number, yy: number, color: number, out: number) => floor.push(dc ? box(out, t, w, color, x + .5 + out / 2, yy, z + a) : box(w, t, out, color, x + a, yy, z + .5 + out / 2)); const cliff = k === 'cliff' || k === 'rock';
@@ -36,12 +36,12 @@ export const valley: SetDesign = {
       if (k === 'rock' && seed % 2 === 0) floor.push(ball(.3, 0xc98a68, x, y + .02, z, 1.2, .6, 1)); if (k === 'cliff' && seed % 4 === 0) floor.push(...frond(6, .7, .4, LEAF, -.3).map(g => g.translate(x, y, z)));
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (top(c + dc, r + dr) >= y || k === 'cliff') continue; lines.push(box(dc ? .06 : 1.06, .16, dr ? .06 : 1.06, INK, x + dc * .5, y - .12, z + dr * .5), box(dc ? .1 : 1, .05, dr ? .1 : 1, k === 'rock' ? 0xf0b890 : k === 'dirt' ? 0xffd9a0 : 0xb8ee8a, x + dc * .46, y + .012, z + dr * .46)); }
     }
-    view.room.add(build(floor, view.set, 0), build(lines, view.set, 0)); const solid = toon();
+    view.room.add(build(lit(floor, LAVA), view.set, 0), build(lines, view.set, 0)); const solid = toon();
     // Lava, with the lamp left on underneath
     const hot = flat(HOT), glow: THREE.Mesh[] = []; level.kinds.forEach((row, r) => row.forEach((k, c) => { if (k !== 'pool') return; const s = (c * 7 + r * 13) % 11, m = new THREE.Mesh(new THREE.CircleGeometry(.16 + s * .022, 9).rotateX(-PI / 2), hot); m.position.set(c + .3 + s * .04, -.53, r + .35 + (s * 3 % 7) * .05); m.scale.x = 1.7; view.room.add(m); glow.push(m); })); const lamp = glow[0]; if (lamp) lamp.onBeforeRender = () => { const t = performance.now() / 1000; glow.forEach((m, i) => { const q = 1 + Math.sin(t * 1.6 + i * 1.7) * .45; m.scale.set(1.7 * q, 1, q); }); };
-    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(make(p), solid, .02); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m); }
+    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(make(p), solid, .02); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m); if (p.kind === 'geyser') view.lights.fix(p.x, p.y + 1, p.z, 3, 0xffe0a8); if (p.kind === 'shroom') view.lights.fix(p.x, p.y + .9, p.z + .2, 2.4, 0xffc0d0); }
     // The volcano is eleven feet tall and stands on a trolley. The moon got the job through its uncle
-    const paint = toon(), peak = build([tube(1.3, 5, 6, ROCK, 0, 0, 0, [0, 0, 0], 11), tube(1.45, 1.6, .5, DARK, 0, 3, 0, [0, 0, 0], 11), tube(1.1, 1.1, .2, HOT, 0, 3.24), ...[0, 1, 2, 3].map(i => box(.6 - i * .06, 2.4 + i % 2, .3, LAVA, Math.sin(i * .7 + .1) * 2.4, 1.3 - i % 2 * .5, Math.cos(i * .7 + .1) * 2.4, [-.55, i * .7 + .1, 0])), ...[0, 1, 2, 3].map(i => ball(1 + i * .22, i % 2 ? 0xffc8a0 : 0xffe2c8, Math.sin(i * 2) * .5, 4.4 + i * 1.1, 0)), box(8, .3, 8, 0x7a4a26, 0, -3.1)], paint, .06); peak.position.set(level.cols + 6, -9, level.rows - 4); view.room.add(peak);
+    const paint = toon(), peak = build([tube(1.3, 5, 6, ROCK, 0, 0, 0, [0, 0, 0], 11), tube(1.45, 1.6, .5, DARK, 0, 3, 0, [0, 0, 0], 11), burn(tube(1.1, 1.1, .2, HOT, 0, 3.24)), ...[0, 1, 2, 3].map(i => burn(box(.6 - i * .06, 2.4 + i % 2, .3, LAVA, Math.sin(i * .7 + .1) * 2.4, 1.3 - i % 2 * .5, Math.cos(i * .7 + .1) * 2.4, [-.55, i * .7 + .1, 0]))), ...[0, 1, 2, 3].map(i => ball(1 + i * .22, i % 2 ? 0xffc8a0 : 0xffe2c8, Math.sin(i * 2) * .5, 4.4 + i * 1.1, 0)), box(8, .3, 8, 0x7a4a26, 0, -3.1)], paint, .06); peak.position.set(level.cols + 6, -9, level.rows - 4); view.room.add(peak);
     const card = textPlane('LOST LIZARDS. IF FOUND, DO NOT RETURN.', 6, '#1f7048'), o = new THREE.Group(); o.add(card, build([box(6.4, 1.2, .2, C.yellow, 0, 0, -.14)], paint, .05)); o.position.set(-3.2, -6, level.rows + 3); o.rotation.set(-.3, PI / 4, -.1); view.room.add(o);
   },
 };

@@ -13,7 +13,7 @@ import { PROPS as POLAR } from './sets/station';
 import { isFloor } from './sets/palace';
 const PI = Math.PI, GOLD = 0xe8b440, INK = C.ink, CREAM = C.cream, WIPE = .55;
 /** How each film is written on a sign. Not yellow: yellow means something you can use. */
-export const LABEL: Record<Film, { name: string; ink: string; tint: number; sky: [number, number] }> = { factory: { name: 'FACTORY', ink: '#d4531a', tint: 0xf26b1d, sky: [0xd9602a, 0xa83f1c] }, ice: { name: 'ICE', ink: '#1d7fb8', tint: 0x59d0ff, sky: [0x2b9fb0, 0x1d6f8e] }, moon: { name: 'MOON', ink: '#6a35b8', tint: 0x9a7cff, sky: [0x3a3a98, 0x20205c] }, city: { name: 'CITY', ink: '#2f8f3a', tint: 0x5fc85a, sky: [0xff9f5a, 0xe4707a] } };
+export const LABEL: Record<Film, { name: string; ink: string; tint: number; sky: [number, number]; /** What light it was shot in. */ dark: number }> = { factory: { name: 'FACTORY', ink: '#d4531a', tint: 0xf26b1d, sky: [0xd9602a, 0xa83f1c], dark: 0xe0a08c }, ice: { name: 'ICE', ink: '#1d7fb8', tint: 0x59d0ff, sky: [0x2b9fb0, 0x1d6f8e], dark: 0x94b0ec }, moon: { name: 'MOON', ink: '#6a35b8', tint: 0x9a7cff, sky: [0x24246c, 0x11113a], dark: 0x7c78c4 }, city: { name: 'CITY', ink: '#2f8f3a', tint: 0x5fc85a, sky: [0xff9f5a, 0xe4707a], dark: 0xffd6a0 } };
 /** One tile of floor, in the style of the picture. wet: a frozen part. */
 function tile(film: Film, c: number, r: number, wet: boolean, lane: boolean): Shape[] {
   const x = c + .5, z = r + .5, odd = (c + r) % 2, seed = (c * 7 + r * 13) % 11, slab = (color: number) => box(1, .3, 1, color, x, -.15, z);
@@ -71,7 +71,7 @@ export class Cinema {
     const glow = new THREE.Mesh(new THREE.CircleGeometry(.95, 28).rotateX(-PI / 2), flat(C.yellow, .4)); glow.position.y = .04; g.add(glow);
     const sign = new THREE.Group(), cards = new Map<Film, THREE.Object3D>(); for (const f of order) { const c = this.card(f, 1.95, 'NEXT:'); sign.add(c); cards.set(f, c); } sign.position.set(0, 2.6, 0); sign.rotation.y = PI / 4; g.add(sign); return { reels, sign, cards, glow };
   }
-  private sky(f: Film, k: number) { this.view.tint(LABEL[f].sky, k); }
+  private sky(f: Film, k: number) { this.view.tint(LABEL[f].sky, k); this.view.lights.wash(LABEL[f].dark, k); }
   event(e: GameEvent) {
     if (!this.game.films) return false; const { view } = this, { cream, yellow, orange, red, cyan, ink, tin } = view.mats, pick = (...w: string[]) => w[Math.floor(Math.random() * w.length)];
     switch (e.name) {
@@ -93,7 +93,7 @@ export class Cinema {
     this.hop = this.hop.filter(h => { h.t += dt; const k = Math.min(1, h.t / .22); h.o.position.y = Math.sin(k * PI) * .22; return k < 1; });
     for (const g of this.gates) { g.k += ((films.film === g.film ? 1 : 0) - g.k) * Math.min(1, dt * 9); if (Math.abs(g.k - (films.film === g.film ? 1 : 0)) < .01) g.k = films.film === g.film ? 1 : 0; g.open.visible = g.k > .4; g.shut.visible = g.k < .97; g.badge.visible = g.k < .3; if (g.belt) { g.shut.scale.y = Math.max(.02, 1 - g.k * .9); g.shut.position.y = g.k * 2.7; g.belt.uniforms.shift.value += BELT * dt; } else if (g.jets.length) { g.shut.scale.y = Math.max(.01, 1 - g.k); for (const j of g.jets) j.scale.y = .86 + Math.sin(t * 7 + j.userData.n * 1.9) * .1; } else { g.shut.scale.y = 1 - g.k * .7; g.open.scale.y = Math.max(.01, (g.k - .4) / .6); } }
     for (const l of this.lanes) { l.o.visible = films.film === 'factory'; l.m.uniforms.shift.value += BELT * dt; }
-    const busy = films.count > 0, near = this.game.standing().some(h => films.near(h)); for (const s of this.stands) { s.reels.forEach((r, i) => { r.rotation.z -= dt * (busy ? 16 : 2.2) * (i ? 1.2 : 1); }); for (const [f, c] of s.cards) c.visible = f === (films.next ?? films.coming); s.sign.position.y = 2.62 + Math.sin(t * 2.4) * .05; (s.glow.material as THREE.MeshBasicMaterial).opacity = busy ? .2 : near ? .55 : .32 + Math.sin(t * 5) * .12; s.glow.scale.setScalar(1 + Math.sin(t * 5) * .06); }
+    const busy = films.count > 0, near = this.game.standing().some(h => films.near(h)); for (const s of films.stands) this.view.lights.shine(s.x, 2, s.z, 4.2, busy ? 0xffffff : 0xffe7a0); for (const s of this.stands) { s.reels.forEach((r, i) => { r.rotation.z -= dt * (busy ? 16 : 2.2) * (i ? 1.2 : 1); }); for (const [f, c] of s.cards) c.visible = f === (films.next ?? films.coming); s.sign.position.y = 2.62 + Math.sin(t * 2.4) * .05; (s.glow.material as THREE.MeshBasicMaterial).opacity = busy ? .2 : near ? .55 : .32 + Math.sin(t * 5) * .12; s.glow.scale.setScalar(1 + Math.sin(t * 5) * .06); }
     for (const [f, m] of this.marks) if (!foes.includes(f as never)) { room.remove(m); this.marks.delete(f); }
     for (const f of foes) if (f.kind === 'usher' || f.kind === 'hound') { let m = this.marks.get(f); if (!m) { m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(0, 0, .5), flat(C.red, .4)); room.add(m); this.marks.set(f, m); } const u = f.kind === 'usher'; m.visible = f.warn > 0; m.scale.set(u ? 1 : .7, 1, u ? AISLE * .72 : 4.6); m.position.set(f.x, .06, f.z); m.rotation.y = Math.atan2(f.fx, f.fz); (m.material as THREE.MeshBasicMaterial).opacity = Math.sin(t * 34) > 0 ? .62 : .32; }
   }

@@ -4,7 +4,7 @@ import type { Level, Prop } from '../level';
 import type { SetDesign } from '../reel';
 import type { View } from '../view';
 import { textPlane } from '../view';
-import { ball, box, build, C, flat, soft, toon, tube, type Shape } from '../ink';
+import { ball, box, build, C, glow, lit, soft, toon, tube, type Shape } from '../ink';
 import { lever } from '../models';
 const PI = Math.PI, INK = C.ink, CREAM = C.cream, RED = 0xd8403a, GOLD = 0xe8b440, WOOD = 0x8a4a2f, DARK = 0x4a2430, GREEN = 0x1f7a5c, GLASS = 0xbff0f0, BULB = 0xfff3b0;
 export const PROPS: Record<string, (p: Prop) => Shape[]> = {
@@ -21,7 +21,7 @@ export const PROPS: Record<string, (p: Prop) => Shape[]> = {
 };
 function i_(x: number, z: number) { return (x + z) * 25 % 2 > .5 ? RED : CREAM; }
 export const store: SetDesign = {
-  sky: [0x2a2f6a, 0x1a1c48], lever,
+  sky: [0x232860, 0x15173e], mood: () => ({ dark: 0x6e64b0 }), lever,
   build(view: View, level: Level) {
     const { props } = level.def, floor: Shape[] = [], lines: Shape[] = [], door = level.door, NONE = -Infinity, kind = (c: number, r: number) => level.kinds[r]?.[c] ?? 'nothing', behind = (c: number, r: number) => !!door && r < door.r && (c === door.c || c === door.c + 1), rail = (c: number, r: number) => kind(c, r) === 'trellis';
     const top = (c: number, r: number): number => { const y = level.heights[r]?.[c]; return y === undefined ? NONE : ['trellis', 'grille'].includes(kind(c, r)) ? 0 : y; };
@@ -38,10 +38,10 @@ export const store: SetDesign = {
         if (bot > low && n === NONE) under(-.02); }
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (top(c + dc, r + dr) >= y || k === 'wall') continue; const trim = k === 'counter' ? GOLD : 0xffe0a0; lines.push(box(dc ? .06 : 1.06, .16, dr ? .06 : 1.06, INK, x + dc * .5, y - .12, z + dr * .5), box(dc ? .1 : 1, .05, dr ? .1 : 1, trim, x + dc * .46, y + .012, z + dr * .46)); }
     }
-    view.room.add(build(floor, view.set, 0), build(lines, view.set, 0)); const solid = toon();
-    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(make(p), solid, .02); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m); if (p.kind === 'lamp') { const g = new THREE.Mesh(new THREE.CircleGeometry(1.2, 28).rotateX(-PI / 2), flat(0xffe27a, .24)); g.position.set(p.x, p.y + .03, p.z); view.room.add(g); } }
+    view.room.add(build(lit(floor, 0xffe27a, BULB), view.set, 0), build(lines, view.set, 0)); const solid = toon();
+    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(lit(make(p), 0xffd98a), solid, .02), l = view.lights; if (p.kind === 'lamp') l.fix(p.x, p.y + 2, p.z, 5, 0xffd288, 1.3); if (p.kind === 'perfume') l.fix(p.x, p.y + 1.4, p.z, 2.8, 0xffb0e0); if (p.kind === 'till') l.fix(p.x, p.y + 1.7, p.z, 2.6, 0xb8ffc8); if (p.kind === 'pharaoh') l.fix(p.x, p.y + 2.2, p.z + 1, 3, 0xffc860); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m); }
     // The sign over the street, and the pyramid it was built on top of
-    const paint = toon(), sign = textPlane('GIMBLE & TOMB', 6.4, '#c0246a'), o = new THREE.Group(); o.add(sign, build([box(7, 1.6, .3, GOLD, 0, 0, -.2), ...Array.from({ length: 16 }, (_, i) => ball(.13, i % 2 ? BULB : RED, -3.3 + i * .44, .92, .02)), ...Array.from({ length: 16 }, (_, i) => ball(.13, i % 2 ? RED : BULB, -3.3 + i * .44, -.92, .02)), box(.2, 5, .2, INK, -2.6, -3.2, -.3), box(.2, 5, .2, INK, 2.6, -3.2, -.3)], paint, .05)); o.position.set(-2.6, -5, level.rows + 3.4); o.rotation.set(-.3, PI / 4, 0); view.room.add(o);
+    const paint = toon(), sign = textPlane('GIMBLE & TOMB', 6.4, '#c0246a'), o = new THREE.Group(); o.add(sign, build([box(7, 1.6, .3, GOLD, 0, 0, -.2), ...Array.from({ length: 16 }, (_, i) => glow(ball(.13, i % 2 ? BULB : RED, -3.3 + i * .44, .92, .02))), ...Array.from({ length: 16 }, (_, i) => glow(ball(.13, i % 2 ? RED : BULB, -3.3 + i * .44, -.92, .02))), box(.2, 5, .2, INK, -2.6, -3.2, -.3), box(.2, 5, .2, INK, 2.6, -3.2, -.3)], paint, .05)); o.position.set(-2.6, -5, level.rows + 3.4); o.rotation.set(-.3, PI / 4, 0); view.room.add(o);
     const pyramid = build(Array.from({ length: 7 }, (_, i) => box(9 - i * 1.25, .9, 9 - i * 1.25, i % 2 ? 0xd9a04a : 0xc98d3f, 0, i * .9, 0)), paint, .05); pyramid.position.set(level.cols + 6.5, -15, level.rows + 1); view.room.add(pyramid);
   },
 };

@@ -18,7 +18,7 @@ uniform float uNight; uniform vec3 uDark; uniform int uLampCount; uniform vec4 u
 vec3 night(vec3 c,vec3 w,vec3 n,float lift){
   if(uNight<=0.) return c;
   vec2 q=vec2(dot(w,uRight),dot(w,uUp))*uDots; q=mat2(.7071,.7071,-.7071,.7071)*q; float cell=length(fract(q)-.5),a=fwidth(q.x)+.02; vec3 got=mix(uDark,vec3(1.),lift);
-  for(int i=0;i<${LAMPS};i++){ if(i>=uLampCount) break; vec3 d=uLampAt[i].xyz-w; float s=length(d)/uLampAt[i].w; if(s>=1.||dot(n,d)<-.25) continue;
+  for(int i=0;i<${LAMPS};i++){ if(i>=uLampCount) break; vec3 d=uLampAt[i].xyz-w; float s=dot(d,d)/(uLampAt[i].w*uLampAt[i].w); if(s>=1.||dot(n,d)<-.25) continue; s=sqrt(s);
     float r=.78*(1.-smoothstep(.5,1.,s)); got=max(got,uLampTint[i].rgb*(1.-smoothstep(r-a,r+a,cell))); }
   return c*got; }`;
 /** Lamps seen upside down in water, in strips that shiver. k: how clearly. */

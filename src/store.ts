@@ -36,10 +36,10 @@ export class Store {
     for (const h of heroes) {
       let g = this.torches.get(h); if (!g) { g = new THREE.Mesh(beam(), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false })); g.frustumCulled = false; this.view.room.add(g); this.torches.set(h, g); }
       g.visible = !h.down; if (h.down) continue; const p = g.geometry.attributes.position, mid = Math.atan2(h.fx, h.fz), y = Math.max(0, this.game.groundAt(h.x, h.z, h.y)) + .05; p.setXYZ(0, h.x, y, h.z);
-      for (let i = 0; i <= RAYS; i++) { const a = mid - PI / 3 + i / RAYS * PI * 2 / 3, x = Math.sin(a), z = Math.cos(a); let d = .3; while (d < BEAM_LONG) { const top = this.game.surface(h.x + x * d, h.z + z * d, h.y + .5); if (top === -Infinity || top > h.y + 1.6) break; d += .12; } p.setXYZ(i + 1, h.x + x * d, y, h.z + z * d); } p.needsUpdate = true;
+      for (let i = 0; i <= RAYS; i++) { const a = mid - PI / 3 + i / RAYS * PI * 2 / 3, x = Math.sin(a), z = Math.cos(a); let d = .3; while (d < BEAM_LONG) { const top = this.game.surface(h.x + x * d, h.z + z * d, h.y + .5); if (top === -Infinity || top > h.y + 1.6) break; d += .12; } p.setXYZ(i + 1, h.x + x * d, y, h.z + z * d); } p.needsUpdate = true; for (const q of [1.5, 3.2]) this.view.lights.shine(h.x + h.fx * q, h.y + 1, h.z + h.fz * q, 2.5, 0xfff2b8, false);
     }
     for (const [h, g] of this.torches) if (!heroes.includes(h)) { this.view.room.remove(g); this.torches.delete(h); }
-    shop.stands.forEach((s, i) => { const a = this.stands[i]; a.halo.visible = !s.on; a.halo.scale.setScalar(1 + Math.sin(t * 5 + i) * .1); a.cone.visible = s.on; });
+    shop.stands.forEach((s, i) => { const a = this.stands[i]; a.halo.visible = !s.on; a.halo.scale.setScalar(1 + Math.sin(t * 5 + i) * .1); a.cone.visible = s.on; this.view.lights.shine(s.x, 2.2, s.z, s.on ? 4 : 2.6, s.on ? 0xfff0b0 : 0xffc84a, false); });
     shop.gates.forEach((g, i) => { const o = this.grilles[i], mine = shop.stands.filter(s => s.id === g.def.id); o.position.y = g.k * g.k * 3; o.visible = g.k < 1; (o.userData.lamps as THREE.Mesh[]).forEach((m, q) => (m.material as THREE.MeshBasicMaterial).color.setHex(mine[q].on ? 0xffe27a : 0x7a3a5a)); });
     for (const [f, m] of this.marks) if (!foes.includes(f)) { this.view.room.remove(m); this.marks.delete(f); } for (const [f, q] of this.lashes) if (!foes.includes(f)) { this.view.room.remove(q.band, q.line); this.lashes.delete(f); }
     for (const f of foes) {

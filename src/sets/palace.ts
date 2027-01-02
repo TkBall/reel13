@@ -4,7 +4,7 @@ import type { Level } from '../level';
 import type { SetDesign } from '../reel';
 import type { View } from '../view';
 import { textPlane } from '../view';
-import { ball, box, build, C, flat, ring, toon, tube, type Shape } from '../ink';
+import { ball, box, build, C, flat, lit, ring, toon, tube, type Shape } from '../ink';
 import { lever } from '../models';
 import { kernel } from '../chase/shears';
 const PI = Math.PI, INK = C.ink, GOLD = 0xe8b440, PALE = 0xffe2a0, WINE = 0xa8203a, DARK = 0x7a1430, VIOLET = 0x4a2391, DEEP = 0x341868, BRONZE = 0xc98a34;
@@ -13,7 +13,7 @@ export const isFloor = (k: string) => k === 'marble' || k === 'rink' || k === 'p
 /** The Emperor's crest: a film reel, flat on the wall. */
 const crest = (r: number, x: number, y: number, z: number, side: boolean): Shape[] => { const T: [number, number, number] = side ? [0, 0, PI / 2] : [PI / 2, 0, 0], at = (a: number, q: number): [number, number, number] => side ? [x, y + Math.sin(a) * q, z + Math.cos(a) * q] : [x + Math.cos(a) * q, y + Math.sin(a) * q, z]; return [tube(r, r, .1, GOLD, x, y, z, T, 22), ...[0, 1, 2, 3, 4].map(i => tube(r * .23, r * .23, .13, INK, ...at(i * PI * .4 + .3, r * .58), T, 10)), tube(r * .18, r * .18, .15, WINE, x, y, z, T, 10)]; };
 export const palace: SetDesign = {
-  sky: [0x5a2fae, 0x35187c], lever,
+  sky: [0x5a2fae, 0x35187c], /* whichever film is on sees to the colour */ mood: () => ({ dark: 0xffffff, ice: true }), lever,
   build(view: View, level: Level) {
     const solid: Shape[] = [], trim: Shape[] = [], door = level.door, NONE = -Infinity, kind = (c: number, r: number) => level.kinds[r]?.[c] ?? 'nothing', behind = (c: number, r: number) => !!door && r < door.r && (c === door.c || c === door.c + 1), fence = (c: number, r: number) => kind(c, r) === 'inner', TALL = 3.5;
     const top = (c: number, r: number): number => { const k = kind(c, r); return k === 'nothing' ? NONE : k === 'palace' ? TALL : k === 'balcony' ? 2.4 : 0; };
@@ -33,7 +33,7 @@ export const palace: SetDesign = {
       if (k === 'balcony') for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (top(c + dc, r + dr) < 2) trim.push(box(dc ? .1 : 1.04, .1, dr ? .1 : 1.04, GOLD, x + dc * .47, y + .03, z + dr * .47), box(dc ? .06 : 1.06, .14, dr ? .06 : 1.06, INK, x + dc * .5, y - .1, z + dr * .5));
       if (isFloor(k)) for (const [dc, dr] of [[1, 0], [0, 1]]) if (kind(c + dc, r + dr) === 'nothing') trim.push(box(dc ? .14 : 1.04, .07, dr ? .14 : 1.04, GOLD, x + dc * .44, .03, z + dr * .44));
     }
-    view.room.add(build(solid, view.set, 0), build(trim, view.set, .016));
+    view.room.add(build(lit(solid, PALE), view.set, 0), build(trim, view.set, .016));
     // The neighbourhood: planets, popcorn, and an audience of stars
     const paint = toon(), mid = new THREE.Vector3(level.cols / 2, 0, level.rows / 2), R = new THREE.Vector3(1, 0, -1).normalize(), U = new THREE.Vector3(-1, 2, -1).normalize(), CAM = new THREE.Vector3(1, 1, 1).normalize(), put = (o: THREE.Object3D, a: number, b: number, far: number) => { o.position.copy(mid).addScaledVector(R, a).addScaledVector(U, b).addScaledVector(CAM, -far); view.room.add(o); return o; };
     const stars: Shape[] = []; for (let i = 0; i < 150; i++) { const p = mid.clone().addScaledVector(R, (i * 37 % 101) * .56 - 28).addScaledVector(U, (i * 53 % 97) * .42 - 20).addScaledVector(CAM, -30), k = .05 + i % 4 * .035; stars.push(ball(k, 0xffffff, p.x, p.y, p.z)); if (i % 9 === 0) stars.push(box(k * 7, k * .5, k * .5, 0xffffff, p.x, p.y, p.z, [0, PI / 4, 0]), box(k * .5, k * 7, k * .5, 0xffffff, p.x, p.y, p.z)); } view.room.add(build(stars, flat(0xfff1cf), 0));

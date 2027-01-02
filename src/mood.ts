@@ -5,7 +5,7 @@ import { LAMPS, shared } from './ink';
 import type { Level } from './level';
 
 /** dark: what is left of white where no lamp reaches. */
-export interface Mood { dark: number; rain?: boolean; /** Mist lying at this height. */ mist?: number; /** Thunder, a long way off. */ storm?: boolean; /** Ice shiny enough to see lamps in. */ ice?: boolean }
+export interface Mood { dark: number; /** Another sky than the reel's own. */ sky?: [number, number]; rain?: boolean; /** Ash coming down and sparks going up. */ ash?: boolean; /** Mist lying at this height. */ mist?: number; /** Thunder, a long way off. */ storm?: boolean; /** Ice shiny enough to see lamps in. */ ice?: boolean }
 interface Lamp { at: THREE.Vector3; reach: number; tint: THREE.Color; /** Can it be seen in a puddle? */ seen: boolean }
 const lamp = (x: number, y: number, z: number, reach: number, color: number, seen: boolean, strength = 1): Lamp => ({ at: new THREE.Vector3(x, y, z), reach, tint: new THREE.Color(color).multiplyScalar(strength), seen });
 /** How far the rain reaches round whatever the camera is looking at: across, up. And how much of it there is. */
@@ -25,6 +25,17 @@ function shower() {
   }));
   m.frustumCulled = false; m.renderOrder = 3; return m;
 }
+/** Ash sifting down, and a few sparks on their way up. */
+function cinders() {
+  const n = 190, at: number[] = []; for (let i = 0; i < n; i++) at.push(Math.random(), Math.random(), Math.random());
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { ...shared, uMid: { value: new THREE.Vector3() } },
+    vertexShader: `uniform vec3 uMid; uniform float uTime; varying float vHot; void main(){ vec3 box=vec3(${WIDE}.,${TALL}.,${WIDE}.),p=position*box; float k=fract(position.x*91.7); vHot=step(.72,k); p.y+=uTime*(vHot>.5?1.1+k:-.55-k*.5); p.x+=sin(uTime*.7+k*40.)*.6+uTime*.25; p=mod(p-uMid,box)-box*.5+uMid; p.y+=3.; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=(vHot>.5?.12:.13+.06*k)*projectionMatrix[1][1]*uTall; }`.replace('uniform float uTime;', 'uniform float uTime,uTall;'),
+    fragmentShader: 'varying float vHot; void main(){ vec2 q=gl_PointCoord-.5; if(abs(q.x)+abs(q.y)>.5) discard; gl_FragColor=vHot>.5?vec4(1.,.82,.3,1.):vec4(.24,.13,.2,.8); }',
+  }));
+  m.material.uniforms.uTall = { value: 400 }; m.onBeforeRender = r => { m.material.uniforms.uTall.value = r.domElement.height / 2; }; m.frustumCulled = false; m.renderOrder = 3; return m;
+}
 /** Banks of mist, printed in dots, sliding about at knee height. They thin out towards the edge of the world, so that it can always be seen. */
 function fog(level: Level, y: number) {
   const on = (c: number, r: number) => (level.heights[r]?.[c] ?? -Infinity) > -Infinity, at: number[] = [], land: number[] = [], faces: number[] = [], n = level.cols + 1;
@@ -41,10 +52,12 @@ function fog(level: Level, y: number) {
 
 export class Lighting {
   /** Street lamps, windows and anything else that stays put. */ private fixed: Lamp[] = []; /** Only for this frame: the heroes' own spotlights, and everything else that moves. */ private spots: Lamp[] = []; private moving: Lamp[] = [];
-  private rain: ReturnType<typeof shower> | null = null; private dark = new THREE.Color(); /** Seconds to the next lightning, and seconds since the last. */ private next = 5; private since = 99; private heard = true;
+  private rain: ReturnType<typeof shower> | null = null; private ash: ReturnType<typeof cinders> | null = null; private dark = new THREE.Color(); /** Seconds to the next lightning, and seconds since the last. */ private next = 5; private since = 99; private heard = true;
   constructor(private mood: Mood | undefined, room: THREE.Group, level: Level | null) {
-    if (!mood || !level) return; this.dark.setHex(mood.dark); if (mood.rain) room.add(this.rain = shower()); if (mood.mist !== undefined) room.add(fog(level, mood.mist));
+    if (!mood || !level) return; this.dark.setHex(mood.dark); if (mood.rain) room.add(this.rain = shower()); if (mood.ash) room.add(this.ash = cinders()); if (mood.mist !== undefined) room.add(fog(level, mood.mist));
   }
+  /** Another colour of dark, or some of the way towards one. */
+  wash(dark: number, k: number) { this.dark.lerp(new THREE.Color(dark), k); }
   get raining() { return this.rain !== null; }
   /** True once for each rumble, a moment after the flash. */
   thunder() { if (this.heard || this.since < .9) return false; return this.heard = true; }
@@ -52,14 +65,14 @@ export class Lighting {
   fix(x: number, y: number, z: number, reach: number, color: number, strength = 1) { this.fixed.push(lamp(x, y, z, reach, color, true, strength)); }
   shine(x: number, y: number, z: number, reach: number, color: number, seen = true) { if (this.mood) this.moving.push(lamp(x, y, z, reach, color, seen)); }
   follow(x: number, y: number, z: number, reach: number, color: number) { if (this.mood) this.spots.push(lamp(x, y, z, reach, color, false)); }
-  /** Tells every painted thing what light it is in. There is room for so many lamps: the heroes' first, then the ones nearest the picture. */
-  draw(mid: THREE.Vector3, dt: number) {
+  /** Tells every painted thing what light it is in. There is room for so many lamps: the heroes' first, then the ones nearest the picture. Any that cannot be seen at all are left out, because every one costs time. wide, tall: half the picture. */
+  draw(mid: THREE.Vector3, dt: number, wide: number, tall: number) {
     const { mood } = this; shared.uNight.value = mood ? 1 : 0; shared.uWet.value = this.rain ? 1 : 0; shared.uIce.value = mood?.ice ? 1 : 0; shared.uLampCount.value = 0; if (!mood) return;
     this.since += dt; if (mood.storm && (this.next -= dt) <= 0) { this.next = 9 + Math.random() * 9; this.since = 0; this.heard = false; }
     // One slow swell of light, and none at all for anyone who has turned flashing off
     const sky = comfort.flashes ? Math.max(0, 1 - this.since / .7) * .55 : 0; shared.uDark.value.set(this.dark.r, this.dark.g, this.dark.b).lerp(new THREE.Vector3(.95, .97, 1.1), sky);
-    const far = (l: Lamp) => l.at.distanceTo(mid) - l.reach, lit = [...this.spots, ...[...this.moving, ...this.fixed].sort((a, b) => far(a) - far(b))].slice(0, LAMPS); this.spots = []; this.moving = [];
+    const off = new THREE.Vector3(), here = (l: Lamp) => { off.copy(l.at).sub(mid); const x = Math.abs(off.dot(shared.uRight.value)), y = off.dot(shared.uUp.value); return x < wide + l.reach && y < tall + Math.max(l.reach, l.at.y * 2 + 2) && y > -tall - l.reach; }, far = (l: Lamp) => l.at.distanceTo(mid) - l.reach, lit = [...this.spots, ...[...this.moving, ...this.fixed].filter(here).sort((a, b) => far(a) - far(b))].slice(0, LAMPS); this.spots = []; this.moving = [];
     lit.forEach((l, i) => { shared.uLampAt.value[i].set(l.at.x, l.at.y, l.at.z, l.reach); shared.uLampTint.value[i].set(l.tint.r, l.tint.g, l.tint.b, l.seen ? 1 : 0); }); shared.uLampCount.value = lit.length;
-    if (this.rain) (this.rain.material as THREE.ShaderMaterial).uniforms.uMid.value.copy(mid);
+    for (const m of [this.rain, this.ash]) m?.material.uniforms.uMid.value.copy(mid);
   }
 }

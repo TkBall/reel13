@@ -4,7 +4,7 @@ import type { Level, Prop } from '../level';
 import type { SetDesign } from '../reel';
 import type { View } from '../view';
 import { textPlane } from '../view';
-import { ball, box, build, C, flat, ring, soft, toon, tube, type Shape } from '../ink';
+import { ball, box, build, C, flat, glow, lit, ring, soft, toon, tube, type Shape } from '../ink';
 import { DEEP, GOO } from '../diner';
 import { lever } from '../models';
 const PI = Math.PI, INK = C.ink, CREAM = C.cream, CHROME = 0xd5deee, MINT = 0x9fe3d2, RED = 0xe0403a, TEAL = 0x35a8a0, NIGHT = 0x2b3a94, WOOD = 0xb8703a, STEEL = 0xaebbd4, TAR = 0x6b6a9e;
@@ -34,7 +34,7 @@ export const PROPS: Record<string, (p: Prop) => Shape[]> = {
 };
 
 export const diner: SetDesign = {
-  sky: [0x3fb8ac, 0x2a9a98], lever,
+  sky: [0x3fb8ac, 0x2a9a98], /* harsh white light indoors. Outside it is half past ten */ mood: level => level.kinds.some(r => r.includes('tarmac')) ? { dark: 0x6f74c4, sky: [0x2c3a86, 0x1f2a66] } : undefined, lever,
   build(view: View, level: Level) {
     const { props } = level.def, floor: Shape[] = [], lines: Shape[] = [], door = level.door, NONE = -Infinity, kind = (c: number, r: number) => level.kinds[r]?.[c] ?? 'nothing', behind = (c: number, r: number) => !!door && r < door.r && (c === door.c || c === door.c + 1), outside = level.kinds.some(r => r.includes('tarmac')), cook = level.kinds.some(r => r.includes('belt')), wet = (k: string) => k === 'ooze' || k === 'bulge';
     /** What the ooze has not eaten yet is ordinary floor. */
@@ -59,8 +59,8 @@ export const diner: SetDesign = {
       }
       if (!wet(k) && raw !== 'car') for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = top(c + dc, r + dr), near = kind(c + dc, r + dr); if (n >= y || k === 'back' || wet(near)) continue; const trim = k === 'counter' || k === 'shelf' || k === 'step' ? CHROME : k === 'booth' ? C.yellow : k === 'tarmac' ? 0xa9a8d8 : 0xffffff; lines.push(box(dc ? .06 : 1.06, .16, dr ? .06 : 1.06, INK, x + dc * .5, y - .12, z + dr * .5), box(dc ? .1 : 1, .05, dr ? .1 : 1, trim, x + dc * .46, y + .012, z + dr * .46)); }
     }
-    view.room.add(build(floor, view.set, 0), build(lines, view.set, 0)); const solid = toon();
-    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(make(p), solid, .02); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m); if (p.kind === 'screen') { const t = textPlane('COMING SOON: LUNCH', 3.4, '#1a1030', '#ffc81f'); t.position.set(p.x + 1.4, 3.75, p.z + .3); view.room.add(t); } }
+    view.room.add(build(lit(floor, 0xfff3b0), view.set, 0), build(lines, view.set, 0)); const solid = toon();
+    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(p.kind === 'screen' ? make(p).map((q, i) => i ? glow(q) : q) : lit(make(p), 0xfff3b0), solid, .02), l = view.lights, t = p.turn ?? 0; if (p.kind === 'screen') for (const s of [-2.2, 2.2]) l.fix(p.x + s, 2.4, p.z + 2, 6.4, 0xdcecff, 1.15); if (p.kind === 'car') l.fix(p.x + Math.sin(t) * 2.3, p.y + .8, p.z + Math.cos(t) * 2.3, 2.7, 0xfff0b0, 1.2); if (p.kind === 'popcorn') l.fix(p.x, p.y + 1.6, p.z + .5, 3.2, 0xffd890); if (p.kind === 'projector') l.fix(p.x, p.y + 1.1, p.z + .8, 3, 0xfff0c8); if (p.kind === 'speaker') l.fix(p.x, p.y + 1.4, p.z + .2, 2.2, 0xffdf80); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m); if (p.kind === 'screen') { const t = textPlane('COMING SOON: LUNCH', 3.4, '#1a1030', '#ffc81f'); t.position.set(p.x + 1.4, 3.75, p.z + .3); view.room.add(t); } }
     // Out in the dark: a neon star, a paper moon on a stick and a cup of coffee nobody ordered
     const paint = toon(), moon = build([ball(4.4, 0xfff4c8), ...[[1.6, 2.4, 3.1, .8], [-1.2, .3, 4.1, 1.1], [2.6, -.6, 3.2, .7]].map(([a, b, c, q]) => ball(q, 0xe0cf8a, a, b, c, 1, 1, .4))], paint, .1); moon.position.set(level.cols + 8, -17, level.rows + 6); moon.rotation.y = PI / 4; view.room.add(moon);
     const cup = build([tube(1.1, .8, 1.5, CREAM, 0, 0), tube(1.0, 1.0, .1, 0x5a2a20, 0, .73), ring(.42, .13, CREAM, 1.2, 0, 0), tube(1.7, 1.2, .16, RED, 0, -.85), ...[-.3, .1, .4].map((x, i) => ball(.24, 0xffffff, x, 1.5 + i * .5, 0, 1, 1.4, .5))], paint, .05); cup.position.set(level.cols + 4, -6, level.rows - 7); cup.rotation.set(.1, .3, .12); view.room.add(cup);

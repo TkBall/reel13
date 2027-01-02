@@ -80,9 +80,9 @@ export class View {
   // ---------- Building a scene ----------
   load(game: Game, reel: Reel) {
     this.game = game; this.reel = reel; for (const p of [...this.heroes, ...this.crew, ...this.foes.values(), ...this.craft]) p.fig.dispose(); this.stage?.dispose(); this.zaps = []; this.standee?.fig.dispose(); this.standee = null;
-    const sky = (this.back.material as THREE.ShaderMaterial).uniforms; sky.a.value.setHex(reel.set.sky[0]); sky.b.value.setHex(reel.set.sky[1]); free(this.room); this.room.clear(); this.first = true;
+    const sky = (this.back.material as THREE.ShaderMaterial).uniforms, mood = reel.set.mood?.(game.level), [high, low] = mood?.sky ?? reel.set.sky; sky.a.value.setHex(high); sky.b.value.setHex(low); free(this.room); this.room.clear(); this.first = true;
     this.heroes = []; this.crew = []; this.picks = []; this.levers = []; this.mics = []; this.belts = []; this.steps = []; this.lifts = []; this.flats = []; this.craft = []; this.spin.length = 0; this.bulbs = []; this.bits = [];
-    this.foes.clear(); this.shots.clear(); this.cones.clear(); this.leaves = []; this.mat = null; this.lights = new Lighting(reel.set.mood?.(game.level), this.room, game.level);
+    this.foes.clear(); this.shots.clear(); this.cones.clear(); this.leaves = []; this.mat = null; this.lights = new Lighting(mood, this.room, game.level);
     reel.set.build(this, game.level); this.buildSigns(); this.buildMachines(); this.desert = new Desert(this, game); this.lagoon = new Lagoon(this, game); this.castle = new Castle(this, game); this.diner = new Diner(this, game); this.valley = new Valley(this, game); this.carnival = new Carnival(this, game); this.store = new Store(this, game); this.lunar = new Lunar(this, game); this.polar = new Polar(this, game); this.town = new Town(this, game); this.cinema = new Cinema(this, game); this.crate = null; this.stage = game.boss ? reel.stage(this, game) : null;
   }
 
@@ -226,7 +226,7 @@ export class View {
     }
     this.drawArcs(); this.drawDouble(t); this.drawBits(dt); for (const g of this.spin) g.o.rotation.z += g.v * dt; if (this.mat) { const k = game.door.open; this.leaves.forEach((l, i) => { l.position.x = (i ? 1 : -1) * k * 1.02; l.scale.x = 1 - k * .46; }); (this.mat.material as THREE.MeshBasicMaterial).opacity = .35 + Math.sin(t * 5) * .2; }
     this.bulbs.forEach((b, i) => b.color.setHex((Math.floor(t * 5) + i) % 3 ? C.cream : C.red));
-    this.light(); this.moveCamera(dt); this.lights.draw(this.focus, dt); this.renderer.render(this.scene, this.cam);
+    this.light(); this.moveCamera(dt); this.lights.draw(this.focus, dt, this.cam.right, this.cam.top); this.renderer.render(this.scene, this.cam);
   }
   /** What lights the picture besides the scenery: a follow spot on each hero, every shot, every bang and every saucer. */
   private light() {
