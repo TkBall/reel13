@@ -5,7 +5,7 @@ import { ball, box, build, C, ring, soft, toon, tube, type Shape } from './ink';
 export interface Model { root: THREE.Group; paint: THREE.ShaderMaterial; bits: Record<string, THREE.Object3D> }
 const PI = Math.PI;
 function model(parts: Record<string, { at?: [number, number, number]; shapes: Shape[]; line?: number }>): Model {
-  const paint = toon(), root = new THREE.Group(), bits: Record<string, THREE.Object3D> = {};
+  const paint = toon(false, .85), /* things to pick up and things to pull must never be lost in the dark */ root = new THREE.Group(), bits: Record<string, THREE.Object3D> = {};
   for (const [name, p] of Object.entries(parts)) { const m = build(p.shapes, paint, p.line); if (p.at) m.position.set(...p.at); bits[name] = m; root.add(m); }
   return { root, paint, bits };
 }

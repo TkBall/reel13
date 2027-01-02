@@ -117,7 +117,7 @@ function frame(now: number) {
     if (owed >= DT) { const intents = readIntents(game.heroes.length, () => view.aimFrom(game.heroes[0], pointer.x, pointer.y)); game.helping = helping(); while (owed >= DT) { game.step(DT, intents); owed -= DT; } }
     handleEvents(); if (scene === 0 && !told.has(0) && game.heroes.some(h => game.moon?.leap(h))) { told.add(0); talk(LESSON); }
   }
-  hums(rolling());
+  hums(rolling()); if (rolling() && view.lights.thunder()) play('strike', Math.random() - .5, .82);
   if (!paused) { view.draw(dt); drawHud(game, reel, running ? total.crew : total.crew - game.crew.filter(c => c.free).length, running ? total.score : total.score - game.score); }
 }
 requestAnimationFrame(frame);

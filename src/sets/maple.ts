@@ -3,13 +3,11 @@ import * as THREE from 'three';
 import type { Level, Prop } from '../level';
 import type { SetDesign } from '../reel';
 import type { View } from '../view';
-import { ball, box, build, C, glow, ring, soft, toon, tube, type Shape } from '../ink';
+import { ball, box, build, C, glow, lit, ring, soft, toon, tube, type Shape } from '../ink';
 import { aerial } from '../models';
 const PI = Math.PI, CREAM = C.cream, GRASS = 0x55b04a, WOOD = 0xc98a4f, SOIL = 0x7a4226, SKY = 0x27358f, TILE = 0xd0482f, NIGHT = 0x1a1030, LIT = 0xffe27a;
 const TOP: Record<string, number> = { road: 0x646a9c, pavement: 0xd9cdea, lawn: GRASS, path: 0xf3dcb0, deck: WOOD, hedge: 0x2f8a4c, car: 0x646a9c, garage: 0xb9c2ea, roof: TILE, house: SKY };
 
-/** Anything painted with lamplight is lit. */
-const wired = (s: Shape[]) => { const on = new THREE.Color(LIT); return s.map(q => { const c = q.getAttribute('color'); return Math.abs(c.getX(0) - on.r) + Math.abs(c.getY(0) - on.g) + Math.abs(c.getZ(0) - on.b) < .01 ? glow(q) : q; }); };
 /** Everything that stands about on a street looking innocent. */
 export const PROPS: Record<string, (p: Prop) => Shape[]> = {
   lamp: () => [tube(.05, .08, 2.9, 0x37406e, 0, 1.45), tube(.16, .2, .16, 0x37406e, 0, .08), box(.5, .06, .06, 0x37406e, .2, 2.88, 0), tube(.09, .26, .2, 0x37406e, .44, 2.82), glow(ball(.17, 0xfff3b0, .44, 2.68))],
@@ -41,7 +39,7 @@ function facade(p: Prop, open: (x: number, z: number) => boolean, add: (...s: Sh
 }
 
 export const maple: SetDesign = {
-  sky: [0x2c2577, 0x221c60], mood: { night: 1, rain: 420 }, lever: aerial,
+  sky: [0x2c2577, 0x221c60], mood: () => ({ dark: 0x666ec7, rain: true }), lever: aerial,
   build(view: View, level: Level) {
     const { props } = level.def, floor: Shape[] = [], lines: Shape[] = [], door = level.door, homes = props.filter(p => p.kind === 'house' || p.kind === 'garage');
     const h = (c: number, r: number) => level.heights[r]?.[c] ?? -Infinity, kind = (c: number, r: number) => level.kinds[r]?.[c] ?? 'nothing', home = (x: number, z: number) => homes.find(p => Math.abs(x - p.x) < p.w! / 2 && Math.abs(z - p.z) < p.d! / 2);
@@ -69,8 +67,8 @@ export const maple: SetDesign = {
       }
     }
     const porches: [number, number, number][] = []; for (const p of homes) facade(p, (x, z) => h(Math.floor(x), Math.floor(z)) < .5, (...s) => floor.push(...s), porches); for (const [x, y, z] of porches) view.lights.fix(x, y, z, 3.2, 0xffcf80, 1.15);
-    view.room.add(build(wired(floor), view.set, 0), build(lines, view.set, 0)); if (water.length) { view.room.add(build(water.map(glow), toon(), 0)); const mid = pool.getCenter(new THREE.Vector2()), size = pool.getSize(new THREE.Vector2()); for (const s of [-.3, .3]) view.lights.fix(mid.x + size.x * s, .2, mid.y, 4.8, 0x8fe9ff, 1.1); }
-    for (const p of props) { if (p.kind === 'house' || p.kind === 'garage') continue; const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(wired(make(p)), view.set, .02); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m);
+    view.room.add(build(lit(floor, LIT), view.set, 0), build(lines, view.set, 0)); if (water.length) { view.room.add(build(water.map(glow), toon(), 0)); const mid = pool.getCenter(new THREE.Vector2()), size = pool.getSize(new THREE.Vector2()); for (const s of [-.3, .3]) view.lights.fix(mid.x + size.x * s, .2, mid.y, 4.8, 0x8fe9ff, 1.1); }
+    for (const p of props) { if (p.kind === 'house' || p.kind === 'garage') continue; const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(lit(make(p), LIT), view.set, .02); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m);
       if (p.kind === 'lamp') { const turn = p.turn ?? 0; view.lights.fix(p.x + Math.cos(turn) * .44, 2.68, p.z - Math.sin(turn) * .44, 4.9, 0xffdc8c, 1.35); const beam = new THREE.Mesh(new THREE.CylinderGeometry(.2, .95, 2.6, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x6b5a28, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); beam.position.set(p.x + Math.cos(turn) * .44, 1.34, p.z - Math.sin(turn) * .44); view.room.add(beam); } }
     // Bits of California drifting in the space below, with the Moon looking on
     const paint = toon(); for (const [x, y, z, r, v] of [[level.cols + 4, -5, level.rows - 7, 1.5, .25], [level.cols - 6, -9, level.rows + 5, 2.2, -.2], [-3, -7, level.rows + 1, 1.7, .22], [level.cols + 6, -4, 1, 1.2, -.3]]) {

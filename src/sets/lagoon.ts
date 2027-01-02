@@ -4,10 +4,10 @@ import type { Level, Prop } from '../level';
 import type { SetDesign } from '../reel';
 import type { View } from '../view';
 import { textPlane } from '../view';
-import { ball, box, build, C, flat, ring, soft, toon, tube, type Shape } from '../ink';
+import { ball, box, build, C, glow, lit, ring, soft, toon, tube, type Shape } from '../ink';
 import { valve } from '../models';
 import { PROPS as STREET } from './maple';
-const PI = Math.PI, INK = C.ink, CREAM = C.cream, WOOD = 0xd99a56, DARK = 0x7a4a34, LEAF = 0x2f8a5c, MOTEL = 0xff9fb4, FLAME = 0xffb01f;
+const PI = Math.PI, INK = C.ink, CREAM = C.cream, WOOD = 0xd99a56, DARK = 0x7a4a34, LEAF = 0x2f8a5c, MOTEL = 0xff9fb4;
 const TOP: Record<string, number> = { bank: 0x8cc460, lawn: 0x7ab88a, bed: 0xa8788a, step: 0xc09a7a, raft: 0xa8788a, boat: 0xa8788a, cabin: 0xa8788a, mangrove: 0x2a6a58, roots: 0x3f8a5c, motel: 0xf3dcb0, boards: WOOD };
 const STRATA: [number, number][] = [[1.6, 0x3a7a5c], [-.25, 0x7a5a44], [-.8, 0x6a4658], [-1.4, 0x5a3a58], [-2.05, 0x4a2f54], [-9, 0x33244a]];
 
@@ -29,7 +29,7 @@ export const PROPS: Record<string, (p: Prop) => Shape[]> = {
 };
 
 export const lagoon: SetDesign = {
-  sky: [0x1f7a5c, 0x145c48], lever: valve,
+  sky: [0x17544a, 0x103e3a], mood: () => ({ dark: 0x6a8cba, mist: .32 }), lever: valve,
   build(view: View, level: Level) {
     const { props } = level.def, floor: Shape[] = [], lines: Shape[] = [], door = level.door, NONE = -Infinity, kind = (c: number, r: number) => level.kinds[r]?.[c] ?? 'nothing', behind = (c: number, r: number) => !!door && r < door.r && (c === door.c || c === door.c + 1);
     /** The bottom. Boats and swans are drawn by whoever draws the water. */
@@ -49,10 +49,10 @@ export const lagoon: SetDesign = {
       if (k === 'mangrove' || k === 'roots') { if (bottom(c, r + 1) < y) for (const i of [-.3, .05, .34]) floor.push(tube(.05, .13, y - Math.max(bottom(c, r + 1), -2), i > 0 ? 0x5a4a44 : 0x6b5a4a, x + i, (y + Math.max(bottom(c, r + 1), -2)) / 2, z + .52, [0, 0, i * .12], 7)); if (bottom(c + 1, r) < y) for (const i of [-.3, .1]) floor.push(tube(.05, .13, y - Math.max(bottom(c + 1, r), -2), 0x5a4a44, x + .52, (y + Math.max(bottom(c + 1, r), -2)) / 2, z + i, [i * .12, 0, 0], 7)); floor.push(ball(.42, seed % 2 ? LEAF : 0x3fa06a, x - .15, y + .05, z + .1, 1.1, .55, 1), ball(.34, seed % 2 ? 0x46a86a : LEAF, x + .25, y + .12, z - .2, 1.1, .6, 1)); }
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (bottom(c + dc, r + dr) >= y || k === 'mangrove' || k === 'roots') continue; const trim = mud ? 0xc898a8 : k === 'motel' ? CREAM : k === 'boards' ? 0xf0c080 : k === 'step' ? 0xe0c0a0 : 0xc4ec8a; lines.push(box(dc ? .06 : 1.06, .16, dr ? .06 : 1.06, INK, x + dc * .5, y - .12, z + dr * .5), box(dc ? .1 : 1, .05, dr ? .1 : 1, trim, x + dc * .46, y + .012, z + dr * .46)); }
     }
-    view.room.add(build(floor, view.set, 0), build(lines, view.set, 0)); const solid = toon();
-    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(make(p), solid, .02); m.position.set(p.x, p.y, p.z); m.rotation.y = p.kind === 'palm' || p.kind === 'reeds' ? p.x : p.turn ?? (p.kind === 'neon' ? .6 : 0); view.room.add(m); if (p.kind === 'torch' || p.kind === 'buoy') { const g = new THREE.Mesh(new THREE.CircleGeometry(1.1, 28).rotateX(-PI / 2), flat(FLAME, .22)); g.position.set(p.x, Math.max(p.y, -.3) + .03, p.z); view.room.add(g); } if (p.kind === 'neon') { const t = textPlane('NO VACANCY', 1.6, '#ff5fa8', '#1a1030'); t.position.set(0, 2.2, .1); m.add(t); } }
+    view.room.add(build(lit(floor, 0xffe27a), view.set, 0), build(lines, view.set, 0)); const solid = toon();
+    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(lit(make(p), 0xffe27a, 0xff6a1f, ...(p.kind === 'neon' ? [C.pink, C.yellow, C.cyan] : [])), solid, .02), l = view.lights; m.position.set(p.x, p.y, p.z); m.rotation.y = p.kind === 'palm' || p.kind === 'reeds' ? p.x : p.turn ?? (p.kind === 'neon' ? .6 : 0); view.room.add(m); if (p.kind === 'torch') l.fix(p.x, p.y + 1.6, p.z, 4.2, 0xffb45a, 1.25); if (p.kind === 'buoy') l.fix(p.x, p.y + 1.5, p.z, 3.2, 0xffe27a); if (p.kind === 'tikibar') l.fix(p.x, p.y + 1.8, p.z + .9, 3.6, 0xffc878, 1.1); if (p.kind === 'neon') { l.fix(p.x + .5, p.y + 2.3, p.z + .8, 5, 0xff8fc8, 1.1); const t = textPlane('NO VACANCY', 1.6, '#ff5fa8', '#1a1030'); t.position.set(0, 2.2, .1); m.add(t); } }
     // The Moon, very close, and a postcard that got away
-    const paint = toon(), moon = build([ball(6, 0xfff4c8), ...[[2.2, 3.4, 4.2, 1.1], [-1.6, .4, 5.6, 1.5], [3.6, -.8, 4.4, 1], [.4, -3.2, 4.8, 1.2]].map(([a, b, c, q]) => ball(q, 0xe0cf8a, a, b, c, 1, 1, .4))], paint, .1); moon.position.set(level.cols + 9, -20, level.rows + 5); moon.rotation.y = PI / 4; view.room.add(moon);
+    const paint = toon(), moon = build([ball(6, 0xfff4c8), ...[[2.2, 3.4, 4.2, 1.1], [-1.6, .4, 5.6, 1.5], [3.6, -.8, 4.4, 1], [.4, -3.2, 4.8, 1.2]].map(([a, b, c, q]) => ball(q, 0xe0cf8a, a, b, c, 1, 1, .4))].map(glow), paint, .1); moon.position.set(level.cols + 9, -20, level.rows + 5); moon.rotation.y = PI / 4; view.room.add(moon);
     const card = textPlane('WISH YOU WERE FISH', 5, '#e4251b'), o = new THREE.Group(); o.add(card, build([box(5.4, 1.5, .2, C.yellow, 0, 0, -.14)], paint, .05)); o.position.set(-3.4, -6, level.rows + 3); o.rotation.set(-.3, PI / 4, .12); view.room.add(o);
     for (const [x, y, z, q, v] of [[level.cols + 4, -7, level.rows - 7, 1.4, .2], [level.cols - 6, -9, level.rows + 5, 1.9, -.16]]) { const g = build([ball(q, 0x5a3a58, 0, 0, 0, 1, .7, 1), tube(q * .92, q, q * .3, TOP.bank, 0, q * .5), ...PROPS.palm({ kind: 'palm', x: 0, y: 0, z: 0, turn: 1 }).map(s => s.translate(0, q * .6, 0))], paint, .05), w = new THREE.Group(); w.add(g); w.position.set(x, y, z); view.room.add(w); view.spin.push({ o: g, v: v * .3 }); }
   },

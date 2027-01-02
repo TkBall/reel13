@@ -2,16 +2,16 @@
 import * as THREE from 'three';
 import type { Game, GameEvent } from './sim';
 import type { View } from './view';
-import { ball, box, build, C, flat, ring, shared, soft, toon, tube, type Shape } from './ink';
+import { ball, box, build, C, flat, lit, MIRROR, NIGHT, ring, shared, soft, toon, tube, type Shape } from './ink';
 const PI = Math.PI;
 
 /** Moonlit water: two flat blues, drifting ink-line ripples and a few glints. */
 const water = (bed: number) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { ...shared, deep: { value: .8 }, bed: { value: bed } }, vertexShader: 'varying vec3 w,n; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; n=normal; gl_Position=projectionMatrix*viewMatrix*p; }',
-  fragmentShader: `varying vec3 w,n; uniform float uTime,deep,bed;
+  fragmentShader: `varying vec3 w,n; uniform vec3 uRight,uUp; uniform float deep,bed,uDots; ${NIGHT}${MIRROR}
   void main(){ if(n.y<.5){ if(w.y<bed) discard; gl_FragColor=vec4(mix(vec3(.10,.16,.52),vec3(.16,.30,.78),step(.5,fract(w.y*1.6+sin((w.x+w.z)*1.7+uTime)*.12))),.86); return; }
     float a=sin(w.x*1.9+sin(w.z*1.3+uTime*.7)*1.2+uTime*.5), b=sin(w.z*2.3+sin(w.x*1.1-uTime*.6)*1.4-uTime*.4), k=a+b, f=fwidth(k)+.01;
-    vec3 c=mix(vec3(.17,.33,.86),vec3(.24,.47,.95),smoothstep(-f,f,k)); c=mix(c,vec3(.62,.93,1.),1.-smoothstep(.05,.05+f,abs(k-1.15))); float g=step(.985,fract(sin(dot(floor(w.xz*5.),vec2(12.9,78.2)))*43758.5+uTime*.23)); c=mix(c,vec3(1.,.98,.85),g*step(1.2,k)); gl_FragColor=vec4(c,deep); }` });
+    vec3 c=mix(vec3(.17,.33,.86),vec3(.24,.47,.95),smoothstep(-f,f,k)); c=mix(c,vec3(.62,.93,1.),1.-smoothstep(.05,.05+f,abs(k-1.15))); float g=step(.985,fract(sin(dot(floor(w.xz*5.),vec2(12.9,78.2)))*43758.5+uTime*.23)); c*=mix(vec3(1.),vec3(.62,.7,.86),uNight); c=mix(c,vec3(1.,.98,.85),g*step(1.2,k)); c=mirrored(c,w,.8); gl_FragColor=vec4(c,deep); }` });
 
 /** A pedalo in the shape of a swan. Seats two, or one hero running. */
 export function swan(cells: number, seed: number): Shape[] {
@@ -35,7 +35,7 @@ export class Lagoon {
     for (let r = 0; r < level.rows; r++) for (let c = 0; c < level.cols; c++) { if (!wet(c, r)) continue; top.push(quad(c + .5, r + .5)); if (h(c + 1, r) === -Infinity) top.push(new THREE.PlaneGeometry(1, 5).rotateY(PI / 2).translate(c + .985, -2.5, r + .5)); if (h(c, r + 1) === -Infinity) top.push(new THREE.PlaneGeometry(1, 5).translate(c + .5, -2.5, r + .985)); }
     this.bed = Math.min(...level.heights.flatMap((l, r) => l.filter((y, c) => y > -Infinity && level.float[r][c] === null))); const mat = water(this.bed), sea = this.sea = new THREE.Group(); for (const g of top) g.deleteAttribute('uv'); const m = new THREE.Mesh(merge(top), mat); m.renderOrder = 2; sea.add(m); view.room.add(sea);
     const decks: { c: number; r: number; cabin: boolean }[] = []; for (let r = 0; r < level.rows; r++) for (let c = 0; c < level.cols; c++) { const k = level.kinds[r][c]; if (k === 'boat' || k === 'cabin') decks.push({ c, r, cabin: k === 'cabin' }); if (k !== 'raft' || level.kinds[r][c - 1] === 'raft') continue; let n = 1; while (level.kinds[r][c + n] === 'raft') n++; const o = build(swan(n, c + r), toon(), .022); view.room.add(o); this.rafts.push({ o, x: c, z: r, seed: c * 3 + r }); }
-    if (decks.length) { const s = steamer(decks), o = new THREE.Group(), wheel = build(s.wheel, toon(), .025), d = decks.find(q => !q.cabin)!; wheel.position.set(...s.at); o.add(build(s.hull, view.set, .02), wheel); view.room.add(o); this.boat = { o, wheel, x: d.c + .5, z: d.r + .5, was: 0 }; }
+    if (decks.length) { const s = steamer(decks), o = new THREE.Group(), wheel = build(s.wheel, toon(), .025), d = decks.find(q => !q.cabin)!; wheel.position.set(...s.at); o.add(build(lit(s.hull, 0xffd87a), view.set, .02), wheel); const cabs = decks.filter(q => q.cabin), x = cabs.reduce((a, q) => a + q.c + .5, 0) / cabs.length, z = Math.max(...cabs.map(q => q.r)) + 1.6; for (const e of [-2.2, 2.2]) view.lights.fix(x + e, 1.3, z, 3.4, 0xffd87a, 1.1); view.room.add(o); this.boat = { o, wheel, x: d.c + .5, z: d.r + .5, was: 0 }; }
   }
   event(e: GameEvent) {
     const { view, blue, slime, violet } = this, { cream, red, yellow, orange } = view.mats, pick = (...w: string[]) => w[Math.floor(Math.random() * w.length)], y = this.game.tide?.y ?? e.y;

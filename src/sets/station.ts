@@ -4,9 +4,9 @@ import type { Level, Prop } from '../level';
 import type { SetDesign } from '../reel';
 import type { View } from '../view';
 import { textPlane } from '../view';
-import { ball, box, build, C, flat, ring, soft, toon, tube, type Shape } from '../ink';
+import { ball, box, build, C, flat, glow, lit, ring, soft, toon, tube, type Shape } from '../ink';
 import { lever } from '../models';
-const PI = Math.PI, INK = C.ink, CREAM = C.cream, RED = 0xd8403a, STEEL = 0x8fa4c4, WOOD = 0xa8683a, SNOW = [0xf2f8ff, 0xe6f0fc, 0xeef5ff], ICE = [0x8fdcf2, 0x82d2ec], HUT = 0xc8452f, HUT2 = 0xd8573a, LEAF = 0x4fae3a, BULB = 0xffe27a;
+const PI = Math.PI, INK = C.ink, CREAM = C.cream, RED = 0xd8403a, STEEL = 0x8fa4c4, WOOD = 0xa8683a, SNOW = [0xf2f8ff, 0xe6f0fc, 0xeef5ff], ICE = [0x8fdcf2, 0x82d2ec], HUT = 0xc8452f, HUT2 = 0xd8573a, LEAF = 0x4fae3a;
 const flake = (r: number, y: number, z: number, x = 0) => [0, 1, 2].map(i => box(r * 2, .05, .06, 0xffffff, x, y, z, [0, 0, i * PI / 3]));
 export const PROPS: Record<string, (p: Prop) => Shape[]> = {
   sled: () => [...[-.3, .3].flatMap(z => [box(1.7, .07, .1, WOOD, 0, .06, z), box(.1, .3, .08, WOOD, -.6, .2, z), box(.1, .3, .08, WOOD, .6, .2, z), box(.34, .07, .1, WOOD, .95, .18, z, [0, 0, .7])]), box(1.6, .08, .8, WOOD, 0, .38), box(.6, .5, .6, 0x3f8f9a, -.34, .67), box(.64, .08, .64, CREAM, -.34, .72), soft(.55, .34, .6, RED, .36, .59), box(.1, .36, .62, CREAM, .36, .6)],
@@ -21,7 +21,7 @@ export const PROPS: Record<string, (p: Prop) => Shape[]> = {
   snowman: () => [ball(.45, 0xf2f8ff, 0, .38), ball(.32, 0xf2f8ff, 0, .98), ball(.24, 0xf2f8ff, 0, 1.45), tube(0, .05, .3, C.orange, 0, 1.44, .33, [PI / 2, 0, 0]), ...[-1, 1].map(s => ball(.035, INK, s * .09, 1.53, .21)), tube(.2, .2, .26, INK, 0, 1.76), tube(.32, .32, .04, INK, 0, 1.63), ...[1, 1.14, .86].map(y => ball(.035, INK, 0, y, .31)), ring(.24, .06, RED, 0, 1.24, 0, [PI / 2, 0, 0])],
 };
 export const station: SetDesign = {
-  sky: [0x1d7f86, 0x14596e], lever,
+  sky: [0x196a86, 0x11496a], mood: level => level.kinds.some(r => r.includes('boards')) ? { dark: 0x7c8cc4 } : { dark: 0x7f9ad8, ice: true }, lever,
   build(view: View, level: Level) {
     const { props } = level.def, floor: Shape[] = [], lines: Shape[] = [], door = level.door, NONE = -Infinity, kind = (c: number, r: number) => level.kinds[r]?.[c] ?? 'nothing', behind = (c: number, r: number) => !!door && r < door.r && (c === door.c || c === door.c + 1), wire = (c: number, r: number) => kind(c, r) === 'mesh';
     const top = (c: number, r: number): number => { const y = level.heights[r]?.[c]; return y === undefined ? NONE : ['mesh', 'hatch'].includes(kind(c, r)) ? 0 : kind(c, r) === 'hut' ? 3.2 : y; }, indoors = level.kinds.some(r => r.includes('boards'));
@@ -39,8 +39,8 @@ export const station: SetDesign = {
         else { face(1, y - bot, 0, (y + bot) / 2, 0xcfe0f4, .012); face(1, .3, 0, y - .14, 0xffffff, .05); face(.4, .2, seed % 2 ? .24 : -.24, y - .34, 0xffffff, .05); } if (bot > low && n === NONE) cliff(-.02); }
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (top(c + dc, r + dr) >= y || k === 'hut') continue; lines.push(box(dc ? .06 : 1.06, .14, dr ? .06 : 1.06, INK, x + dc * .5, y - .12, z + dr * .5), box(dc ? .12 : 1, .06, dr ? .12 : 1, ice ? 0xd6f8ff : boards ? 0xe0b080 : 0xffffff, x + dc * .45, y + .012, z + dr * .45)); }
     }
-    view.room.add(build(floor, view.set, 0), build(lines, view.set, 0)); const paint = toon();
-    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(make(p), paint, .022); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m); if (p.kind === 'heater' || p.kind === 'lamp') { const g = new THREE.Mesh(new THREE.CircleGeometry(1.25, 28).rotateX(-PI / 2), flat(p.kind === 'heater' ? 0xffb04a : BULB, .32)); g.position.set(p.x + (p.kind === 'lamp' ? .3 : 0), p.y + .035, p.z); if (level.heights[Math.floor(p.z)]?.[Math.floor(p.x)] === NONE) throw new Error(`Scene "${level.def.name}": a ${p.kind} is shining on nothing`); view.room.add(g); } }
+    view.room.add(build(lit(floor, 0xffd98a, 0x8fe05a), view.set, 0), build(lines, view.set, 0)); const paint = toon();
+    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(p.kind === 'heater' ? make(p).map((q, i) => i > 1 ? glow(q) : q) : lit(make(p), 0xfff3b0), paint, .022), l = view.lights, turn = p.turn ?? 0; if (p.kind === 'heater') l.fix(p.x, p.y + 1.3, p.z, 5.2, 0xffb868, 1.25); if (p.kind === 'lamp') l.fix(p.x + Math.cos(turn) * .5, p.y + 2.2, p.z - Math.sin(turn) * .5, 4.6, 0xffe6a8, 1.15); if (p.kind === 'bulb') l.fix(p.x, p.y + 1.2, p.z + .5, 2.8, 0xb8ff90); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m); if ((p.kind === 'heater' || p.kind === 'lamp') && level.heights[Math.floor(p.z)]?.[Math.floor(p.x)] === NONE) throw new Error(`Scene "${level.def.name}": a ${p.kind} is shining on nothing`); }
     // Curtains of light, a long way off, and somebody's iceberg
     const mid = new THREE.Vector3(level.cols / 2, 0, level.rows / 2), R = new THREE.Vector3(1, 0, -1).normalize(), U = new THREE.Vector3(-1, 2, -1).normalize(), CAM = new THREE.Vector3(1, 1, 1).normalize(), spot = (a: number, b: number, far: number) => mid.clone().addScaledVector(R, a).addScaledVector(U, b).addScaledVector(CAM, -far); const veil: Shape[] = [];
     for (let q = 0; q < 3; q++) for (let i = 0; i < 26; i++) { const p = spot(-22 + i * 1.75, 6 - q * 11 + Math.sin(i * .6 + q * 2) * 2, 26 + q); veil.push(box(1.1, 5 + Math.sin(i * 1.3 + q) * 1.6, .05, [0x4fd8a0, 0x6fe0c0, 0x9a7fe0][q], p.x, p.y, p.z, [0, PI / 4, 0])); } view.room.add(build(veil, flat([0x4fd8a0][0], .16), 0));

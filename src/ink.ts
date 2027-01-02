@@ -5,30 +5,36 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 THREE.ColorManagement.enabled = false;   // poster inks: the colour we write is the colour we see
 
 export const C = { ink: 0x1a1030, cream: 0xfff1cf, yellow: 0xffc81f, red: 0xe4251b, orange: 0xf26b1d, teal: 0x2b7c8c, tealDark: 0x1c5566, tan: 0xe9b983, pink: 0xff6fae, blue: 0x2f55d4, chrome: 0xc9d3e6, cyan: 0x8ff0e6 };
-/** How many lamps can light the picture at once. */ export const LAMPS = 12;
+/** How many lamps can light the picture at once. */ export const LAMPS = 14;
 export const shared = {
-  /** Set by mood.ts. At noon none of it does anything. */ uNight: { value: 0 }, uWet: { value: 0 }, uLampCount: { value: 0 }, uLampAt: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) }, /** Colour, and whether puddles show it. */ uLampTint: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) },
+  /** Set by mood.ts. At noon none of it does anything. */ uNight: { value: 0 }, /** What is left of each colour where no lamp reaches. */ uDark: { value: new THREE.Vector3(1, 1, 1) }, uWet: { value: 0 }, uIce: { value: 0 }, uLampCount: { value: 0 }, uLampAt: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) }, /** Colour, and whether puddles show it. */ uLampTint: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) },
   /** Turned down for anyone who would rather nothing flashed. */ uCalm: { value: 1 },
   uRight: { value: new THREE.Vector3(1, 0, 0) }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uCam: { value: new THREE.Vector3(0, 0, 1) },
   uDots: { value: 7 }, uHeroes: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uSeen: { value: 0 }, uLine: { value: .013 }, uSun: { value: new THREE.Vector3(.25, .85, .5).normalize() }, uTime: { value: 0 },
 };
-/** Lamplight the way a printer would do it: full strength, then dots, then nothing. Whatever no lamp reaches is left in the dark, and keep is how much of it can still be seen. */
+/** Lamplight the way a printer would do it: full strength, then dots, then nothing. Whatever no lamp reaches is left in the dark, and lift is how far out of it: people are easier to see than walls. */
 export const NIGHT = `
-uniform float uNight; uniform int uLampCount; uniform vec4 uLampAt[${LAMPS}]; uniform vec4 uLampTint[${LAMPS}];
-vec3 night(vec3 c,vec3 w,vec3 n,vec3 keep){
+uniform float uNight; uniform vec3 uDark; uniform int uLampCount; uniform vec4 uLampAt[${LAMPS}]; uniform vec4 uLampTint[${LAMPS}];
+vec3 night(vec3 c,vec3 w,vec3 n,float lift){
   if(uNight<=0.) return c;
-  vec2 q=vec2(dot(w,uRight),dot(w,uUp))*uDots; q=mat2(.7071,.7071,-.7071,.7071)*q; float cell=length(fract(q)-.5),a=fwidth(q.x)+.02; vec3 got=mix(vec3(1.),keep,uNight);
+  vec2 q=vec2(dot(w,uRight),dot(w,uUp))*uDots; q=mat2(.7071,.7071,-.7071,.7071)*q; float cell=length(fract(q)-.5),a=fwidth(q.x)+.02; vec3 got=mix(uDark,vec3(1.),lift);
   for(int i=0;i<${LAMPS};i++){ if(i>=uLampCount) break; vec3 d=uLampAt[i].xyz-w; float s=length(d)/uLampAt[i].w; if(s>=1.||dot(n,d)<-.25) continue;
     float r=.78*(1.-smoothstep(.5,1.,s)); got=max(got,uLampTint[i].rgb*(1.-smoothstep(r-a,r+a,cell))); }
   return c*got; }`;
+/** Lamps seen upside down in water, in strips that shiver. k: how clearly. */
+export const MIRROR = `
+uniform float uTime; float rnd(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
+vec3 mirrored(vec3 c,vec3 w,float k){
+  for(int i=0;i<${LAMPS};i++){ if(i>=uLampCount) break; float h=uLampAt[i].y-w.y; if(h<.3||uLampTint[i].a<.5) continue; vec3 d=w-vec3(uLampAt[i].x+h,w.y,uLampAt[i].z+h); float x=dot(d,uRight),y=dot(d,uUp),b=floor(y*6.);
+    float wide=(.3-.1*abs(y))*(.55+.45*rnd(vec2(b,floor(uTime*5.)+float(i)))); if(abs(y)<2.&&abs(x)<wide&&fract(y*6.)>.25) c=mix(c,min(uLampTint[i].rgb,vec3(1.)),k); }
+  return c; }`;
 const WET = `
-uniform float uWet,uTime; float rnd(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
-/** Puddles lie on anything flat and hard. Grass drinks it. Lamps are seen in them upside down, in strips. */
+uniform float uWet,uIce;
+/** Puddles lie on anything flat and hard. Grass drinks it. */
 vec3 wet(vec3 c,vec3 w,bool grass){
   vec2 p=w.xz, g=p*1.25, id=floor(g); float f=sin(p.x*1.1+sin(p.y*.8)*1.7)+sin(p.y*1.3+sin(p.x*.7)*2.1), e=fwidth(f)+.02, pool=grass||w.y>.2?0.:smoothstep(.75-e,.75+e,f);
   c=mix(c,c*vec3(.5,.56,.8)+vec3(.02,.03,.11),pool); if(!grass) c=mix(c,c*vec3(.84,.87,.95),1.-pool);
-  for(int i=0;i<${LAMPS};i++){ if(i>=uLampCount) break; float h=uLampAt[i].y-w.y; if(h<.3||uLampTint[i].a<.5) continue; vec3 d=w-vec3(uLampAt[i].x+h,w.y,uLampAt[i].z+h); float x=dot(d,uRight),y=dot(d,uUp),b=floor(y*6.); 
-    float wide=(.3-.1*abs(y))*(.55+.45*rnd(vec2(b,floor(uTime*5.)+float(i)))); if(abs(y)<2.&&abs(x)<wide&&fract(y*6.)>.25) c=mix(c,min(uLampTint[i].rgb,vec3(1.)),grass?0.:.3+.6*pool); }
+  c=mirrored(c,w,grass?0.:.3+.6*pool);
   float s=rnd(id+floor(uTime*1.3+rnd(id))*7.1),k=fract(uTime*1.3+rnd(id)),l=length(fract(g)-.5-(vec2(s,rnd(id+s))-.5)*.4),t=fwidth(l)+.006; if(s>.35) c=mix(c,vec3(.8,.9,1.),(1.-smoothstep(t,t*2.,abs(l-k*.3)))*(1.-k)*(grass?.25:.6));
   return c; }`;
 const DOTS = `
@@ -39,10 +45,10 @@ varying vec3 vN,vW,vC;
 void main(){ vC=color; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 
 /** set: walls and floors, which turn into dots where they would hide a hero. */
-export function toon(set = false) {
+export function toon(set = false, /** How well it can be seen at night, out of one. */ lift = set ? 0 : .3) {
   const m = new THREE.ShaderMaterial({
-    vertexColors: true, defines: set ? { SET: 1 } : {}, uniforms: { ...shared, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) } }, vertexShader: VERT,
-    fragmentShader: `varying vec3 vN,vW,vC; uniform vec4 uFlash; uniform float uCalm; uniform vec3 uHeroes[2]; uniform int uSeen; uniform vec3 uSun; ${DOTS}${NIGHT}${WET}
+    vertexColors: true, defines: set ? { SET: 1 } : {}, uniforms: { ...shared, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uLift: { value: lift } }, vertexShader: VERT,
+    fragmentShader: `varying vec3 vN,vW,vC; uniform vec4 uFlash; uniform float uCalm; uniform vec3 uHeroes[2]; uniform int uSeen; uniform vec3 uSun; uniform float uLift; ${DOTS}${NIGHT}${MIRROR}${WET}
     const vec3 INK=vec3(.102,.063,.188);
     void main(){
       #ifdef SET
@@ -60,9 +66,9 @@ export function toon(set = false) {
       } else if(l<.66) c=mix(c,INK,.14);
       #ifdef SET
       if(vN.y>.9){ vec2 g=abs(fract(vW.xz+.5)-.5); float e=min(g.x,g.y); c=mix(INK,c,.72+.28*smoothstep(.012,.03,e)); }
-      if(!glow) c=night(c,vW,vN,vec3(.4,.43,.78)); if(uWet>0.&&vN.y>.9&&!glow) c=wet(c,vW,grass);
+      if(!glow) c=night(c,vW,vN,uLift); if(uWet>0.&&vN.y>.9&&!glow) c=wet(c,vW,grass); if(uIce>0.&&vN.y>.9&&!glow&&vC.b-vC.r>.3) c=mirrored(c,vW,.55);
       #else
-      if(!glow) c=night(c,vW,vN,vec3(.58,.6,.88));
+      if(!glow) c=night(c,vW,vN,uLift);
       #endif
       gl_FragColor=vec4(mix(c,uFlash.rgb,uFlash.a*uCalm),1.);
     }`,
@@ -73,6 +79,8 @@ export const inkLine = new THREE.MeshBasicMaterial({ color: C.ink, side: THREE.B
 export const flat = (color: number, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1 });
 
 // ---------- Shapes ----------
+/** Whatever is painted in one of these colours is lit. */
+export const lit = (s: Shape[], ...colours: number[]) => { const on = colours.map(c => new THREE.Color(c)); return s.map(q => { const c = q.getAttribute('color'); return on.some(o => Math.abs(c.getX(0) - o.r) + Math.abs(c.getY(0) - o.g) + Math.abs(c.getZ(0) - o.b) < .01) ? glow(q) : q; }); };
 /** Paint that is its own light: no shadow on it, and no night. */
 export function glow(s: Shape): Shape { const c = s.getAttribute('color'); for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) + 2, c.getY(i) + 2, c.getZ(i) + 2); return s; }
 type Spin = [number, number, number];

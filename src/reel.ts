@@ -9,7 +9,7 @@ import type { CastName } from './library';
 import type { Cue, Sting } from './sound';
 import type { View } from './view';
 
-export interface SetDesign { /** The two colours of the rays behind everything. */ sky: [number, number]; /** Left out, it is a bright studio day. */ mood?: Mood; lever(): Model; build(view: View, level: Level): void }
+export interface SetDesign { /** The two colours of the rays behind everything. */ sky: [number, number]; /** What time it is, and what the weather is doing. Left out, it is a bright studio day. */ mood?(level: Level): Mood; lever(): Model; build(view: View, level: Level): void }
 /** How a boss is drawn. look: where the camera leans. event: true if it has dealt with this one itself. */
 export interface BossStage { look: THREE.Vector3; zoom: number; /** Where to look when everything on the stage matters, so that all of it is in shot. Null the rest of the time. */ whole?(): THREE.Vector3 | null; draw(t: number, dt: number): void; event(e: GameEvent): boolean; dispose(): void }
 export interface Panel { art: string; caption: string | Own; speech: string | Own; /** Does the lead appear in it? */ starring?: boolean; /** Does the picture move, for ever? It then also needs a still, called artstill. */ loop?: boolean; sting: Sting }

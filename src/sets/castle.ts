@@ -4,9 +4,9 @@ import type { Level, Prop } from '../level';
 import type { SetDesign } from '../reel';
 import type { View } from '../view';
 import { textPlane } from '../view';
-import { ball, box, build, C, flat, ring, soft, toon, tube, type Shape } from '../ink';
+import { ball, box, build, C, glow, lit, ring, soft, toon, tube, type Shape } from '../ink';
 import { lever } from '../models';
-const PI = Math.PI, INK = C.ink, CREAM = C.cream, STONE = 0x8a86b8, DARK = 0x5f5a94, WOOD = 0x9a5a34, DEEP = 0x5a3226, GOLD = 0xe8b440, FLAME = 0xffb01f, BONE = 0xf3e6c0, IRONISH = 0x6a5fa0;
+const PI = Math.PI, INK = C.ink, CREAM = C.cream, STONE = 0x8a86b8, DARK = 0x5f5a94, WOOD = 0x9a5a34, DEEP = 0x5a3226, GOLD = 0xe8b440, BONE = 0xf3e6c0, IRONISH = 0x6a5fa0;
 const TOP: Record<string, number> = { flags: 0xa39cc9, carpet: 0xc9304a, great: 0x6f69a4, wall: 0x9a94c4, slit: 0x9a94c4, gate: 0xa39cc9, cage: 0x8fb8b4, step: 0xb8b0da, gallery: 0xc98a5a, tiles: 0xa9d0c4, roof: 0x7d8fc0 };
 const flask = (c: number, x: number, y: number, z: number, k = 1): Shape[] => [ball(.13 * k, c, x, y + .12 * k, z), tube(.04 * k, .05 * k, .2 * k, 0xd8f4ff, x, y + .3 * k, z), tube(.055 * k, .055 * k, .03 * k, CREAM, x, y + .4 * k, z)];
 const candleAt = (x: number, y: number, z: number): Shape[] => [tube(.035, .04, .18, CREAM, x, y + .09, z), ball(.035, 0xff6a1f, x, y + .23, z, 1, 1.7, 1), ball(.02, 0xffe27a, x, y + .22, z + .01, 1, 1.6, 1)];
@@ -31,7 +31,7 @@ export const PROPS: Record<string, (p: Prop) => Shape[]> = {
 };
 
 export const castle: SetDesign = {
-  sky: [0x4a3aa8, 0x33287e], lever,
+  sky: [0x352a84, 0x261e62], mood: level => level.kinds.some(r => r.includes('roof')) ? { dark: 0x6a68bc, rain: true, storm: true } : { dark: 0x7a6cb8, storm: true }, lever,
   build(view: View, level: Level) {
     const { props } = level.def, floor: Shape[] = [], lines: Shape[] = [], door = level.door, NONE = -Infinity, kind = (c: number, r: number) => level.kinds[r]?.[c] ?? 'nothing', behind = (c: number, r: number) => !!door && r < door.r && (c === door.c || c === door.c + 1);
     /** Gates and cages are drawn on top of an ordinary floor. */
@@ -50,11 +50,11 @@ export const castle: SetDesign = {
       if (stone && k !== 'slit' && seed % 2 === 0) floor.push(box(.5, .3, .5, 0xa8a2d0, x, y + .15, z));
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (top(c + dc, r + dr) >= y || k === 'great') continue; const trim = k === 'gallery' ? GOLD : k === 'tiles' ? 0xd4f0e6 : k === 'roof' ? 0xa8b8e4 : 0xcfc8ee; lines.push(box(dc ? .06 : 1.06, .16, dr ? .06 : 1.06, INK, x + dc * .5, y - .12, z + dr * .5), box(dc ? .1 : 1, .05, dr ? .1 : 1, trim, x + dc * .46, y + .012, z + dr * .46)); }
     }
-    view.room.add(build(floor, view.set, 0), build(lines, view.set, 0)); const solid = toon();
-    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(make(p), solid, .02); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m); if (p.kind === 'candle') { const g = new THREE.Mesh(new THREE.CircleGeometry(1.15, 28).rotateX(-PI / 2), flat(FLAME, .24)); g.position.set(p.x, p.y + .03, p.z); view.room.add(g); } }
+    view.room.add(build(lit(floor, 0xffe27a), view.set, 0), build(lines, view.set, 0)); const solid = toon();
+    for (const p of props) { const make = PROPS[p.kind]; if (!make) throw new Error(`Scene "${level.def.name}": nobody has built a "${p.kind}"`); const m = build(lit(make(p), 0xffe27a, 0xff6a1f, ...(p.kind === 'tank' ? [p.color!] : []), ...(p.kind === 'flasks' || p.kind === 'shelf' ? [0x86d63c, C.pink, 0x59c0ff] : []), ...(p.kind === 'dials' ? [C.red, C.yellow, 0x86d63c, C.cyan] : [])), solid, .02), l = view.lights; if (p.kind === 'candle') l.fix(p.x, p.y + 1.5, p.z, 4.6, 0xffbe68, 1.25); if (p.kind === 'organ') l.fix(p.x - .8, p.y + 1.6, p.z + .9, 3.4, 0xffbe68); if (p.kind === 'tank') l.fix(p.x, p.y + 1, p.z + .3, 3, p.color!, 1.15); if (p.kind === 'flasks' || p.kind === 'shelf') l.fix(p.x, p.y + 1.2, p.z + .5, 2.3, 0xa8f0a0); if (p.kind === 'dials') l.fix(p.x, p.y + 1, p.z + .7, 2.2, 0xffd890); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn ?? 0; view.room.add(m); }
     // A thunderhead on strings, a moon that has seen worse, and the sign for the coach party
     const paint = toon(), cloud = (x: number, y: number, z: number, k: number) => { const g = new THREE.Group(); g.add(build([ball(1.5, 0x6a5fc0, 0, 0, 0, 1.3, .8, 1), ball(1.1, 0x7f74d0, 1.5, -.2, .3), ball(1, 0x5a4fb0, -1.6, -.2, .2), ball(.9, 0x8a80dc, .4, .7, .4)], paint, .05), build([box(.34, 1.3, .12, C.yellow, -.1, -1.5, .5, [0, 0, .5]), box(.34, 1.2, .12, C.yellow, .05, -2.4, .5, [0, 0, -.6]), box(.28, 1.2, .12, C.yellow, .0, -3.3, .5, [0, 0, .5])], paint, .05)); g.position.set(x, y, z); g.rotation.y = PI / 4; g.scale.setScalar(k); view.room.add(g); };
-    cloud(level.cols + 5, -5, level.rows - 6, 1); cloud(level.cols - 7, -8, level.rows + 6, 1.25); const moon = build([ball(5, 0xfff4c8), ...[[1.8, 2.8, 3.5, .9], [-1.4, .3, 4.7, 1.2], [3, -.7, 3.7, .8]].map(([a, b, c, q]) => ball(q, 0xe0cf8a, a, b, c, 1, 1, .4))], paint, .1); moon.position.set(level.cols + 9, -19, level.rows + 6); moon.rotation.y = PI / 4; view.room.add(moon);
+    cloud(level.cols + 5, -5, level.rows - 6, 1); cloud(level.cols - 7, -8, level.rows + 6, 1.25); const moon = build([ball(5, 0xfff4c8), ...[[1.8, 2.8, 3.5, .9], [-1.4, .3, 4.7, 1.2], [3, -.7, 3.7, .8]].map(([a, b, c, q]) => ball(q, 0xe0cf8a, a, b, c, 1, 1, .4))].map(glow), paint, .1); moon.position.set(level.cols + 9, -19, level.rows + 6); moon.rotation.y = PI / 4; view.room.add(moon);
     const card = textPlane('CASTLE BRAYNE. MIND THE GAP. AND THE GAPE.', 6, '#3a2a7a'), o = new THREE.Group(); o.add(card, build([box(6.4, 1.2, .2, C.yellow, 0, 0, -.14)], paint, .05)); o.position.set(-3.2, -6, level.rows + 3); o.rotation.set(-.3, PI / 4, -.1); view.room.add(o);
   },
 };

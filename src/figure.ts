@@ -43,7 +43,7 @@ function paint() {
       }
       if(k!=3.&&k!=8.){ c=k==1.?mix(c,c*vec3(.55,.36,.4),(1.-smoothstep(.1,.5,vAO))*.75):mix(c,INK,(1.-smoothstep(.12,.34,vAO))*.72);
         float rim=(1.-facing)*max(0.,dot(N,normalize(uUp*.55-uRight*.8))); c=mix(c,vec3(.78,.95,1.),edge(rim,.42)*(k==6.?.45:.7)*vAO); }
-      if(k!=3.) c=night(c,vW,N,vec3(.66,.68,.94)); gl_FragColor=vec4(mix(c,uFlash.rgb,uFlash.a),1.);
+      if(k!=3.) c=night(c,vW,N,.42); gl_FragColor=vec4(mix(c,uFlash.rgb,uFlash.a),1.);
     }`,
   });
 }
