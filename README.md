@@ -135,6 +135,7 @@ These need `npm run build`, then `npm run preview` running in another window. Th
 | `node wall.mjs` | Wins a poster and checks it stays on the wall |
 | `node night.mjs` | Checks which reels are dark, and that lightning obeys the flashing lights setting |
 | `node oops.mjs` | Checks what happens on screen when you shoot one of the crew |
+| `node smash.mjs` | Checks breaking scenery and the prizes inside it, in Reel 2 |
 | `node voices.mjs` | Checks who speaks, when, and how loudly |
 | `node press.mjs share && node badge.mjs` | Remakes the share picture and the icons |
 

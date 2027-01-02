@@ -3,12 +3,14 @@ import type { Line, Speaker } from './level';
 import { BIOS, fill, own, starring } from './cast';
 import { HERO_NAMES, type HeroName } from './heroes';
 import type { Panel, Reel, Result } from './reel';
-import { MAX_HEARTS, type Game } from './sim';
+import { MAX_HEARTS, type Game, type Hero } from './sim';
 import { COUNT } from './films';
 import { isTouch, padConnected } from './input';
 import type { Ridden } from './chase';
 import { serials, type Serial } from './chase';
 import type { Chase } from './chase/rules';
+import { PERKS } from './scenery';
+import { PERK_LOOK } from './wreckage';
 import { memory } from './memory';
 import { award, starOf } from './wall';
 import { COMFORTS, comfort, setComfort } from './comfort';
@@ -78,9 +80,11 @@ const FILM = { factory: 'FACTORY', ice: 'ICE', moon: 'MOON', city: 'CITY' };
 function drawLeader(game: Game) { const f = game.films, on = !!f && f.count > 0 && !game.won; $('leader').hidden = !on; if (!on) return; const k = f.count / COUNT * 3, n = Math.ceil(k); set('leaderNo', String(n)); $('leader').style.setProperty('--turn', `${(n - k) * 360}deg`); set('leaderFilm', `${FILM[f.next!]} FILM`); }
 /** The same three, two, one before a picture starts, over the whole screen. The room shows through it, so there is time to look round. */
 export function drawCountIn(beats: number) { const e = $('countIn'); e.hidden = beats <= 0; if (beats <= 0) return; const n = Math.ceil(beats), b = e.querySelector('b')!; b.textContent = String(n); e.style.setProperty('--turn', `${comfort.flashes ? (n - beats) * 360 : 0}deg`); }
+/** What is being worn, carried or fizzed, and for how much longer. */
+const perks = (h?: Hero) => h && !h.down ? PERKS.filter(k => h.perks[k] > 0).map(k => `${PERK_LOOK[k].name} ${Math.ceil(h.perks[k])}`) : [];
 export function drawHud(game: Game, reel: Reel, crewSoFar: number, score: number) {
   drawTalk(); const h = game.heroes[0], p2 = game.heroes[1];
-  set('hp1', hearts(h.hearts)); $('p2').hidden = !p2; if (p2) set('hp2', hearts(p2.hearts)); set('gun', `Gun ${'▮'.repeat(h.gun)}${'▯'.repeat(3 - h.gun)}`); set('bombs', `Bombs ${h.bombs}`); set('crew', `Crew ${crewSoFar + game.crew.filter(c => c.free).length}/10`); set('score', `${score + game.score}`);
+  set('hp1', hearts(h.hearts)); $('p2').hidden = !p2; if (p2) set('hp2', hearts(p2.hearts)); set('gun', `Gun ${'▮'.repeat(h.gun)}${'▯'.repeat(3 - h.gun)}`); set('bombs', `Bombs ${h.bombs}`); set('crew', `Crew ${crewSoFar + game.crew.filter(c => c.free).length}/10`); set('score', `${score + game.score}`); const mine = perks(h), theirs = perks(p2); set('perks', [...mine, ...(theirs.length ? ['P2', ...theirs] : [])].join(' · ')); $('perks').hidden = !mine.length && !theirs.length;
   const crew = game.nearCrew(h) ?? game.nearPod(h), lever = game.nearLever(h), coil = game.nearCoil(h), mirror = game.nearMirror(h), stand = crew || lever || coil || mirror ? undefined : game.nearStand(h), out = crew ? undefined : game.nearFainted(h); drawLeader(game); $('use').hidden = !crew && !lever && !coil && !mirror && !stand; $('bBomb').classList.toggle('none', h.bombs === 0); $('bHover').classList.toggle('none', h.rest > 0);
   const leap = game.moon ? game.heroes.map(h => game.moon!.leap(h)).find(l => l) : undefined; $('hint').hidden = !crew && !lever && !coil && !mirror && !stand && !leap && !out; if (out) set('hint', `You shot them! Wait ${Math.ceil(out.faint)}…`); else if (crew || lever || coil || mirror || stand) set('hint', `${isTouch ? 'Tap USE' : 'Press E'} to ${crew ? 'free the crew' : lever && game.isValve(lever) ? (game.tide!.up ? 'let the water out' : 'let the water in') : lever ? (game.boss ? reel.useLever : 'turn it on') : coil ? 'turn the coil' : stand ? `show the ${FILM[game.films!.coming]} film` : 'turn the mirror'}`); else if (leap) set('hint', leap.over ? 'Now shoot BACK the way you came!' : 'Too far! JUMP, then shoot BACKWARDS');
   $('join').hidden = !!p2 || !padConnected();
@@ -139,7 +143,7 @@ export function showRidden(serial: Serial, r: Ridden, again: () => void, next: E
 }
 /** The same hearts and bombs, with a strip of film to show how far there is to go. */
 export function drawRide(serial: Serial, c: Chase) {
-  drawTalk(); set('hp1', hearts(c.hearts)); $('p2').hidden = true; set('gun', c.rest > 0 ? 'Boost …' : 'Boost ready'); set('bombs', `Bombs ${c.bombs}`); set('crew', `Tickets ${c.tickets}`); set('score', `${c.score}`); $('use').hidden = $('hint').hidden = true; $('join').hidden = c.cast.length === 2 || !padConnected();
+  drawTalk(); set('hp1', hearts(c.hearts)); $('p2').hidden = true; set('gun', c.rest > 0 ? 'Boost …' : 'Boost ready'); set('bombs', `Bombs ${c.bombs}`); set('crew', `Tickets ${c.tickets}`); set('score', `${c.score}`); $('perks').hidden = true; $('use').hidden = $('hint').hidden = true; $('join').hidden = c.cast.length === 2 || !padConnected();
   $('bBomb').classList.toggle('none', c.bombs === 0); $('bHover').classList.toggle('none', c.rest > 0); ($('wayBar') as HTMLElement).style.left = `${c.way * 100}%`;
   const q = c.villain; $('boss').hidden = !q || q.hp <= 0; if (!q || q.hp <= 0) return; const run = c.wheel && c.wheel.mode !== 'roll' ? 'Here it comes! Get beside it!' : '', red = c.ship && c.ship.ray.warn > 0 ? 'Get out of the red!' : '', z = c.shears, cut = !z ? '' : z.mode === 'gape' ? (z.warned ? 'JUMP!' : 'It’s wide open! Shoot, then jump the blades!') : z.mode === 'aim' ? (z.side ? 'That half of the road is going! Cross over!' : 'It’s cutting straight across! Get ready to jump!') : '';
   set('bossName', serial.bossName); ($('bossBar') as HTMLElement).style.width = `${c.stamina * 100}%`; $('boss').classList.toggle('open', !!(run || red || cut)); set('bossTip', run || red || cut || 'Line up behind it and shoot!');

@@ -576,6 +576,14 @@ make('zorUp',-9,[mixd((bark(3,2,175),1,0),(sweep(hiss(.3),curve(.3,(0,700),(1,19
 make('zorLast',-3.5,[plate(tape(mixd((osc(curve(1.,(0,1500),(1,240)),fm=.6)*env(1.,.03,.7),.7,0),(thud(1.4,40,7),1.4,.95),(rubble(14,1.3,.7,2.,seed=1222),.8,.97),(boing(1.4,120,8,.5),.8,1.),(haha(9,520,1223),.5,1.7),(haha(9,390,1224),.4,1.8)),.15,.3,.6),.3)],duck=.35)
 def rain(): s=5.; t=T(s); return loop(mixd((band(hiss(s),900,6500)*(.8+.2*np.sin(tau*t/2.5)),1,0),(band(hiss(s),180,700),.5,0),(np.pad(drops(s-.6,46,1301,600,2600),(0,int(.6*SR)))[:len(t)],.55,0)),.5)
 make('rain',-27,[rain()],is_loop=True)
+make('bust',-11,[mixd((thud(.18,150-15*k,3),.8,0),(raw('Percussion/LogDrumLo_MedM_v3*',k,1.2+.2*k,s=.3),.9,0),(high(hiss(.12),1800)*env(.12,.001,.04),.7,0),(boing(.5,260+50*k,12,.45),.6,.05),(glass(.35,5,1310+k),.35,.02)) for k in range(4)])
+make('sizzle',-13,[mixd((band(hiss(.75),2200,7800)*np.linspace(.25,1,int(.75*SR))**1.6,1,0),(osc(curve(.75,(0,500),(1,1900)),fm=.7)*np.linspace(.05,.6,int(.75*SR)),.5,0))])
+def gusher(): s=6.2; t=T(s); e=np.minimum(1,t/.08)*np.minimum(1,(s-t)/1.6); return mixd((band(hiss(s),350,5200)*(.85+.15*np.sin(tau*7*t+2*np.sin(tau*1.7*t)))*e,1,0),(thud(.4,70,4),1.1,0),(raw(M+'metal_hit*',3,1.,s=.5),.6,0),(np.pad(drops(s-.6,40,1320,500,2200),(0,int(.6*SR)))[:len(t)]*e,.5,0))
+make('gush',-16,[gusher()])
+def prize(k):
+    a=[(523,659,784,1047,1319),(392,494,587,784,988),(587,740,880,1175,1480)][k]; return tape(mixd(*[(osc(np.full(int(.26*SR),f),fm=1.2,ratio=2.01)*env(.26,.003,.1),1,i*.06) for i,f in enumerate(a)],*([(high(hiss(.5),3000)*env(.5,.05,.25),.5,.05)] if k==0 else [(thud(.25,120,3),.9,.02)] if k==1 else [(raw('Percussion/Claves1_Hit_v2*',3,1.4,s=.08),.8,.3),(raw('Percussion/Claves1_Hit_v2*',4,1.4,s=.08),.8,.42)])),.1,.3,.35)
+make('perk',-12,[prize(k) for k in range(3)],duck=.8)
+make('padded',-11,[mixd((thud(.3,95,2),1,0),(band(hiss(.3),200,1400)*env(.3,.005,.1),.9,0),(boing(.7,190,8,.5),.8,.04))])
 if __name__=='__main__':
     # One reel of tape for everything, with a clapper at the head so the game can find the exact start on any browser
     GAP=int(.12*SR); reel=[np.zeros(SR//4)]; reel[0][SR//8]=.95; at=SR//4; index={}

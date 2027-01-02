@@ -29,7 +29,7 @@ export function play(name: EventName | RideEvent, pan = 0, far = 0, n = 1, soft 
   const key = name === 'shoot' ? `shoot${n}` : name, clip = FX[key]; if (!clip) throw new Error(`No sound recorded for "${key}"`); if (!ctx || !tapeFx || ctx.state !== 'running') return;
   const t = ctx.currentTime, voices = busy.get(key) ?? 0; if (t - (last.get(key) ?? -1) < .03 || voices > 4) return; last.set(key, t); busy.set(key, voices + 1);
   const beat = name === 'leader';   /* three, two, one: in that order, and in tune, with the high one last */
-  let k = beat ? clip.clips.length - n : Math.floor(Math.random() * clip.clips.length); if (!beat && k === before.get(key)) k = (k + 1) % clip.clips.length; before.set(key, k);
+  let k = beat ? clip.clips.length - n : name === 'perk' ? n : Math.floor(Math.random() * clip.clips.length); if (!beat && name !== 'perk' && k === before.get(key)) k = (k + 1) % clip.clips.length; before.set(key, k);
   const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), [at, len] = clip.clips[k]; s.buffer = tapeFx; s.playbackRate.value = beat ? 1 : .95 + Math.random() * .11; g.gain.value = (1 - far * .8) * soft; p.pan.value = pan; s.connect(g).connect(p).connect(fx); s.start(t, at + late, len); s.onended = () => busy.set(key, (busy.get(key) ?? 1) - 1);
   if (clip.duck && far < .5) { const d = dip.gain; d.cancelScheduledValues(t); d.setValueAtTime(Math.min(d.value, 1), t); d.linearRampToValueAtTime(Math.min(d.value, clip.duck), t + .03); d.setTargetAtTime(quiet ? .3 : 1, t + Math.min(.9, len * .55), .3); }
 }

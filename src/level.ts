@@ -31,7 +31,7 @@ export interface Plug { c: number; r: number; w: number; d: number; to: number; 
 /** Wind, and the tumbleweeds it brings. */
 export interface Gusts { dir: Dir; every: number; count: number }
 /** Scenery that is only for looking at. */
-export interface Prop { kind: string; x: number; y: number; z: number; turn?: number; w?: number; d?: number; h?: number; color?: number }
+export interface Prop { kind: string; x: number; y: number; z: number; turn?: number; w?: number; d?: number; h?: number; color?: number; /** Can be shot to bits, and what falls out if it is. */ breaks?: true | 'snack' | 'gem' | 'bomb' | 'pop' | 'padding' | 'double' }
 export type Line = [Speaker, string | Own];
 export interface SceneDef {
   name: string; legend: Legend; ground: string[]; things: string[]; props: Prop[];

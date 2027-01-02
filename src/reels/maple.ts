@@ -52,9 +52,9 @@ const maple: SceneDef = {
   signs: [{ text: 'HOME SWEET HOME', x: 3.6, y: 3.15, z: 4.5, w: 3.2, side: 'front' }, { text: 'BEWARE OF THE GNOMES', x: 15.5, y: .62, z: 7.5, w: 3.6, side: 'front' }],
   props: [
     { kind: 'house', x: 4.5, y: 0, z: 3, w: 7, d: 4, h: 4, color: 0xffa3b5 }, { kind: 'garage', x: 11, y: 0, z: 3, w: 4, d: 4, h: 2, color: 0x8ad9c4 }, { kind: 'car', x: 10, y: 0, z: 7 },
-    chimney(6.4, 1.6), lamp(1.5, 9.5), lamp(13.5, 9.5), lamp(5.5, 13.5), lamp(18.5, 13.5), tree(18.5, 6.2), tree(.6, 6.2), tree(.7, 14.4), flamingo(2.5, 8.6, .4), flamingo(3.1, 8.3, -.5), flamingo(18.6, 8.5, 1), { kind: 'postbox', x: 7.4, y: 0, z: 9.3 }, { kind: 'postbox', x: 12.6, y: 0, z: 13.4 }, { kind: 'hydrant', x: 16.6, y: 0, z: 9.4 },
+    { ...chimney(6.4, 1.6), breaks: 'snack' }, lamp(1.5, 9.5), lamp(13.5, 9.5), lamp(5.5, 13.5), lamp(18.5, 13.5), tree(18.5, 6.2), tree(.6, 6.2), tree(.7, 14.4), { ...flamingo(2.5, 8.6, .4), breaks: true }, { ...flamingo(3.1, 8.3, -.5), breaks: true }, { ...flamingo(18.6, 8.5, 1), breaks: true }, { kind: 'postbox', x: 7.4, y: 0, z: 9.3, breaks: true }, { kind: 'postbox', x: 12.6, y: 0, z: 13.4, breaks: 'pop' }, { kind: 'hydrant', x: 16.6, y: 0, z: 9.4, breaks: true }, { kind: 'barbecue', x: 15.4, y: 0, z: 8.5, breaks: true },
   ],
-  opening: [['zorvane', 'BEHOLD, the natural habitat of the human! They worship short grass! Release the GARDENERS!'], ['vivian', 'Those gnomes were not in the script. Climb the car, get on the garage and turn that TV aerial.']],
+  opening: [['zorvane', 'BEHOLD, the natural habitat of the human! They worship short grass! Release the GARDENERS!'], ['vivian', 'Those gnomes were not in the script. Climb the car, get on the garage and turn that TV aerial.'], ['vivian', 'Anything that GLINTS will break if you shoot it, and some of it’s hiding a prize. Stand back from the barbecue.']],
   levers: { 1: [['vivian', 'You just tuned in a flying saucer. It’s over the pink house. Stand in its beam.'], ['hero', { jet: 'My mother warned me about men with beams.', rosa: 'I’ve been carried out of better places.', arjun: 'A tractor beam. So I was right in 1949 as well.', chip: 'Do I hit my mark before or after it vaporises me?', eight: 'Unscheduled lifting. That requires two people and a form.' }]] },
 };
 
@@ -102,7 +102,7 @@ const gardens: SceneDef = {
   signs: [{ text: 'NO LIFEGUARD. NO SURVIVORS.', x: 7.7, y: .62, z: 15.5, w: 4.2, side: 'front' }],
   props: [
     { kind: 'house', x: 6.5, y: 0, z: 2.5, w: 11, d: 3, h: 4, color: 0xffd87a }, { kind: 'house', x: 17, y: 0, z: 2.5, w: 8, d: 3, h: 4, color: 0x9db8ff }, { kind: 'garage', x: 18, y: 0, z: 5.5, w: 4, d: 3, h: 2, color: 0xffa3b5 },
-    chimney(9.4, 1.6), chimney(17.4, 1.6), { kind: 'barbecue', x: 3.4, y: 1, z: 4.6 }, { kind: 'board', x: 7, y: 1, z: 10.6 }, { kind: 'lilo', x: 5.6, y: -.3, z: 8.6, turn: .5 }, { kind: 'duck', x: 10.6, y: -.3, z: 11.3 }, tree(20.4, 10.7), tree(1.6, 13.6), flamingo(12.6, 13.5), flamingo(13.2, 14.4, .8), lamp(12.5, 6.4),
+    { ...chimney(9.4, 1.6), breaks: true }, { ...chimney(17.4, 1.6), breaks: true }, { kind: 'barbecue', x: 6.6, y: 1, z: 5.4, breaks: true }, { kind: 'barbecue', x: 16.5, y: 0, z: 14.4, breaks: true }, { kind: 'board', x: 8.5, y: 1, z: 10.3, breaks: 'double' }, { kind: 'lilo', x: 5.6, y: -.3, z: 8.6, turn: .5, breaks: true }, { kind: 'duck', x: 10.6, y: -.3, z: 11.3, breaks: true }, tree(20.4, 10.7), tree(1.6, 13.6), { ...flamingo(12.6, 13.5), breaks: 'padding' }, { ...flamingo(13.2, 14.4, .8), breaks: true }, lamp(12.5, 6.4),
   ],
   opening: [['zorvane', 'Still breathing? In MY suburb? The residents’ committee will hear of this!'], ['vivian', 'There’s an aerial on the island in the pool. Hop from the hedge, and don’t test the water.']],
   levers: { 1: [['vivian', 'Saucer on the right-hand lawn. Ride it up, then jump the alley to the yellow house.']] },
@@ -155,7 +155,7 @@ const rooftops: SceneDef = {
   signs: [{ text: 'FOR SALE. SLIGHTLY AIRBORNE.', x: 8.1, y: .62, z: 14.6, w: 3.6, side: 'front' }],
   props: [
     { kind: 'house', x: 5.5, y: 0, z: 2.5, w: 9, d: 3, h: 4, color: 0x8ad9c4 }, { kind: 'house', x: 8, y: 0, z: 5, w: 4, d: 2, h: 4, color: 0x8ad9c4 }, { kind: 'house', x: 19, y: 0, z: 4, w: 6, d: 6, h: 4, color: 0xffa3b5 }, { kind: 'house', x: 11.5, y: 0, z: 11, w: 5, d: 4, h: 4, color: 0xffd87a },
-    { kind: 'garage', x: 2, y: 0, z: 9.5, w: 4, d: 3, h: 2, color: 0x9db8ff }, { kind: 'garage', x: 21, y: 0, z: 9.5, w: 2, d: 3, h: 2, color: 0x8ad9c4 }, chimney(17.2, 1.7), chimney(9.8, 12.2), chimney(8.4, 1.6), tree(1, 13.5), tree(9.3, 16.8), lamp(11.5, 15.4), lamp(19.5, 15.4), flamingo(6.5, 13.4), { kind: 'postbox', x: 14, y: 0, z: 17.4 },
+    { kind: 'garage', x: 2, y: 0, z: 9.5, w: 4, d: 3, h: 2, color: 0x9db8ff }, { kind: 'garage', x: 21, y: 0, z: 9.5, w: 2, d: 3, h: 2, color: 0x8ad9c4 }, { ...chimney(17.2, 1.7), breaks: true }, { ...chimney(9.8, 12.2), breaks: 'pop' }, { ...chimney(8.4, 1.6), breaks: true }, tree(1, 13.5), tree(9.3, 16.8), lamp(11.5, 15.4), lamp(19.5, 15.4), { ...flamingo(6.5, 13.4), breaks: true }, { kind: 'postbox', x: 14, y: 0, z: 17.4, breaks: 'double' }, { kind: 'hydrant', x: 5.4, y: 0, z: 14.5, breaks: true },
   ],
   opening: [['zorvane', 'I have taken away the GROUND! Let us see {her} out-act GRAVITY!'], ['hero', { jet: 'I’ve worked with worse.', rosa: 'Gravity and I have met. It tapped out.', arjun: 'Gravity is still here. I checked. That’s rather the problem.', chip: 'There’s usually a mattress. Is there a mattress?', eight: 'Gravity has always been fair with me. Firm, but fair.' }], ['vivian', 'That saucer on the right is already running. Three roofs, two aerials, one exit.']],
   levers: { 1: [['vivian', 'Next saucer’s at the corner of this roof. It crosses nothing. A lot of nothing.']], 2: [['zorvane', 'ADMIRAL! Bring down the BIG one! The one we are still paying for!']] },
@@ -166,7 +166,7 @@ const mothership: SceneDef = {
   ground: [...Array.from({ length: 4 }, () => '..............'), ...Array.from({ length: 6 }, () => 'Hkkkggggggkkkk'), ...Array.from({ length: 3 }, () => 'Hkkkkkkkkkkkkk')],
   things: ['..............', '..............', '..............', '..............', '..............', '..............', '..H.........G.', '..............', '..............', '..............', '..............', '..........S...', '.B............'],
   belts: [], escalators: [], lifts: [], drones: [], plugs: [], gusts: null, water: null, storm: null, ooze: null, herd: null, hall: null, shop: null, moon: null, station: null, city: null, saucers: [], signs: [{ text: 'MAPLE STREET. TWINNED WITH NOWHERE.', x: .5, y: 3.4, z: 8.5, w: 6, side: 'right' }],
-  props: [lamp(1.6, 12.3), lamp(12.4, 12.3), tree(12.6, 4.9), flamingo(1.6, 5), flamingo(2.2, 4.6, .6)],
+  props: [lamp(1.6, 12.3), lamp(12.4, 12.3), tree(12.6, 4.9), { ...flamingo(1.6, 5), breaks: 'padding' }, { ...flamingo(2.2, 4.6, .6), breaks: true }],
   opening: [['blorp', 'I am Grand Admiral Blorp. We come in peace. We leave with your kidneys.'], ['vivian', 'His shields are up. But he can’t resist abducting people. So let him.']],
   levers: {},
 };

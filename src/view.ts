@@ -19,6 +19,7 @@ import { Lunar } from './lunar';
 import { Polar } from './polar';
 import { Town } from './town';
 import { Cinema } from './cinema';
+import { Wreckage } from './wreckage';
 import { posing, slipping } from './station';
 import type { Figure } from './figure';
 
@@ -58,7 +59,7 @@ export class View {
   private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.OrthographicCamera(); readonly room = new THREE.Group(); private back: THREE.Mesh; private reel!: Reel; private stage: BossStage | null = null; private desert!: Desert; private lagoon!: Lagoon; private castle!: Castle; private diner!: Diner; private valley!: Valley; private carnival!: Carnival; private store!: Store; private lunar!: Lunar; private polar!: Polar; private town!: Town; private cinema!: Cinema; private yawns = new Map<object, number>(); private craft: { fig: Figure; beam: THREE.Mesh; pool: THREE.Mesh }[] = [];
   private game!: Game; private heroes: Player[] = []; private foes = new Map<object, Player>(); private crew: Player[] = []; private picks: Actor[] = []; private levers: Actor[] = []; private mics: Actor[] = [];
   private shots = new Map<object, THREE.Mesh>(); private bits: Bit[] = []; private belts: { m: THREE.ShaderMaterial; b: Belt }[] = []; private steps: { mesh: THREE.Mesh[]; i: number }[] = []; private lifts: THREE.Mesh[] = [];
-  private flats: { o: THREE.Object3D; tip: number }[] = []; private cones = new Map<object, { cone: THREE.Mesh; pool: THREE.Mesh; mat: THREE.MeshBasicMaterial }>(); readonly spin: { o: THREE.Object3D; v: number }[] = [];
+  private flats: { o: THREE.Object3D; tip: number }[] = []; private cones = new Map<object, { cone: THREE.Mesh; pool: THREE.Mesh; mat: THREE.MeshBasicMaterial }>(); /** What has been built for each of the scene's props, for anything that needs to find it again. */ readonly props: THREE.Object3D[] = []; private wreckage!: Wreckage; readonly spin: { o: THREE.Object3D; v: number }[] = [];
   private bulbs: THREE.MeshBasicMaterial[] = []; private leaves: THREE.Object3D[] = []; private mat: THREE.Mesh | null = null; 
   lights = new Lighting(undefined, this.room, null); private focus = new THREE.Vector3(); private zoom = 1; private shake = 0; private ray = new THREE.Raycaster(); private first = true;
   readonly set = toon(true); private shadowMat = flat(C.ink, 0.42); private shadowGeo = new THREE.CircleGeometry(1, 22).rotateX(-Math.PI / 2);
@@ -82,8 +83,8 @@ export class View {
     this.game = game; this.reel = reel; for (const p of [...this.heroes, ...this.crew, ...this.foes.values(), ...this.craft]) p.fig.dispose(); this.stage?.dispose(); this.zaps = []; this.standee?.fig.dispose(); this.standee = null;
     const sky = (this.back.material as THREE.ShaderMaterial).uniforms, mood = reel.set.mood?.(game.level), [high, low] = mood?.sky ?? reel.set.sky; sky.a.value.setHex(high); sky.b.value.setHex(low); free(this.room); this.room.clear(); this.first = true;
     this.heroes = []; this.crew = []; this.clocks = []; this.picks = []; this.levers = []; this.mics = []; this.belts = []; this.steps = []; this.lifts = []; this.flats = []; this.craft = []; this.spin.length = 0; this.bulbs = []; this.bits = [];
-    this.foes.clear(); this.shots.clear(); this.cones.clear(); this.leaves = []; this.mat = null; this.lights = new Lighting(mood, this.room, game.level);
-    reel.set.build(this, game.level); this.buildSigns(); this.buildMachines(); this.desert = new Desert(this, game); this.lagoon = new Lagoon(this, game); this.castle = new Castle(this, game); this.diner = new Diner(this, game); this.valley = new Valley(this, game); this.carnival = new Carnival(this, game); this.store = new Store(this, game); this.lunar = new Lunar(this, game); this.polar = new Polar(this, game); this.town = new Town(this, game); this.cinema = new Cinema(this, game); this.crate = null; this.stage = game.boss ? reel.stage(this, game) : null;
+    this.foes.clear(); this.shots.clear(); this.cones.clear(); this.leaves = []; this.mat = null; this.props.length = 0; this.lights = new Lighting(mood, this.room, game.level);
+    reel.set.build(this, game.level); this.wreckage = new Wreckage(this, game); this.buildSigns(); this.buildMachines(); this.desert = new Desert(this, game); this.lagoon = new Lagoon(this, game); this.castle = new Castle(this, game); this.diner = new Diner(this, game); this.valley = new Valley(this, game); this.carnival = new Carnival(this, game); this.store = new Store(this, game); this.lunar = new Lunar(this, game); this.polar = new Polar(this, game); this.town = new Town(this, game); this.cinema = new Cinema(this, game); this.crate = null; this.stage = game.boss ? reel.stage(this, game) : null;
   }
 
   private buildSigns() {
@@ -158,7 +159,7 @@ export class View {
   finale(where: () => { x: number; y: number; z: number }, mats: THREE.Material[]) { const words = ['BOOM!', 'KRAK!', 'KABOOM!', 'SPROING!'], stage = this.stage; for (let i = 0; i < 7; i++) setTimeout(() => { if (this.stage !== stage) return; const p = where(); this.word(words[i % 4], '#e4251b', p.x, p.y, p.z, 2.6); this.chunks(12, mats, p, 1.5, 1.4); this.jolt(.5); }, i * 330); }
   onEvent(e: GameEvent) {
     const { cream, yellow, red, tin, ink, pink, cyan, orange } = this.mats, pick = (...w: string[]) => w[Math.floor(Math.random() * w.length)], shake = (n: number) => this.jolt(n);
-    if (this.stage?.event(e) || this.cinema.event(e) || this.town.event(e) || this.polar.event(e) || this.lunar.event(e) || this.store.event(e) || this.carnival.event(e) || this.valley.event(e) || this.diner.event(e) || this.castle.event(e) || this.lagoon.event(e) || this.desert.event(e)) return;
+    if (this.wreckage.event(e) || this.stage?.event(e) || this.cinema.event(e) || this.town.event(e) || this.polar.event(e) || this.lunar.event(e) || this.store.event(e) || this.carnival.event(e) || this.valley.event(e) || this.diner.event(e) || this.castle.event(e) || this.lagoon.event(e) || this.desert.event(e)) return;
     switch (e.name) {
       case 'boom': this.word(pick('KRAK!', 'SPROING!', 'KA-CLANK!', 'FZZT!'), '#e4251b', e.x, e.y + 1, e.z); this.chunks(14, [tin, ink, orange], e, 1); shake(.2); break;
       case 'hit': this.chunks(3, [cream, yellow], e, .5); break;
@@ -218,7 +219,7 @@ export class View {
       a.root.visible = !h.down && !boxed && (game.through(h) || !(comfort.flashes && h.safe > 0 && h.dash <= 0 && Math.sin(t * 40) > .3)); a.paint.uniforms.uFlash.value.set(1, .95, .8, !comfort.flashes && h.safe > 0 && h.dash <= 0 ? .9 : 0); if (h.down) a.shadow.visible = false; else if (!game.through(h)) shared.uHeroes.value[shared.uSeen.value++].set(h.x, h.y, h.z);
       if (h.hovering && Math.random() < .6) this.chunks(1, [this.mats.cream], { x: h.x - h.fx * .3, y: h.y + .5, z: h.z - h.fz * .3 }, .35, .25);
     });
-    this.drawFoes(dt, t); this.drawThings(dt, t); this.desert.draw(t, dt); this.lagoon.draw(t, dt); this.castle.draw(t, dt); this.diner.draw(t, dt); this.valley.draw(t, dt); this.carnival.draw(t, dt); this.store.draw(t, dt); this.lunar.draw(t, dt); this.polar.draw(t, dt); this.town.draw(t, dt); this.cinema.draw(t, dt); this.stage?.draw(t, dt);
+    this.drawFoes(dt, t); this.drawThings(dt, t); this.wreckage.draw(t); this.desert.draw(t, dt); this.lagoon.draw(t, dt); this.castle.draw(t, dt); this.diner.draw(t, dt); this.valley.draw(t, dt); this.carnival.draw(t, dt); this.store.draw(t, dt); this.lunar.draw(t, dt); this.polar.draw(t, dt); this.town.draw(t, dt); this.cinema.draw(t, dt); this.stage?.draw(t, dt);
     for (const [s, m] of this.shots) if (!game.shots.includes(s as never)) { this.room.remove(m); this.shots.delete(s); }
     for (const s of game.shots) {
       let m = this.shots.get(s);
