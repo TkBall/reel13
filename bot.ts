@@ -24,7 +24,7 @@ path('scene 2', [[4, 14], [14, 14], [16, 15], [17, 15], 'use', [16, 14], [15, 9]
 path('scene 2', [[2, 5], 'use', [6, 8], [7, 8], [7, 3], [2, 2]]); leave(); ok(g.won && g.crew.every(c => c.free), `scene 2 door, crew ${g.crew.filter(c => c.free).length}/3 ` + pos());
 
 calm(2); path('scene 3', [[8, 16], [3, 15], 'use', 'use']); ok(g.lifts[0].on, 'scene 3 lever 1 ' + pos());
-path('scene 3', [[5, 13], [17, 13], [17, 15]]); wait(30, { fire: true, aim: { x: 1, z: 0 } }); ok(!g.flats[0].up, 'painted flat falls'); path('scene 3', [[19, 15], 'use', [18, 13], [18, 11]]);
+path('scene 3', [[5, 13], [17, 13], [17, 15]]); wait(30, { fire: true, aim: { x: 1, z: 0 } }); ok(!g.flats[0].up, 'painted flat falls'); wait(310); /* whoever was behind it may need to come round */ path('scene 3', [[19, 15], 'use', [18, 13], [18, 11]]);
 { let t = 0; while (!(g.lifts[0].y <= 0 && g.lifts[0].wait > .9) && t++ < 900) wait(1); go(18, 10); t = 0; while (g.lifts[0].y < 2 && t++ < 400) wait(1); ok(h().y === 2, 'scene 3 lift ' + pos()); }
 path('scene 3', [[18, 8], [19, 4], 'use', [17, 7], [16, 7], [5, 7], [2, 9], 'use']); ok(g.ramps[0].on, 'scene 3 lever 2 ' + pos()); wait(90);
 path('scene 3', [[3, 8], [3, 3], [2, 1], 'use', [10, 1], [17, 1], [18, 2]]); leave(); ok(g.won && g.crew.every(c => c.free), `scene 3 door, crew ${g.crew.filter(c => c.free).length}/4 ` + pos());

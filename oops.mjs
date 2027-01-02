@@ -1,0 +1,12 @@
+// Shooting one of our own, as a player sees it. Needs a build, and a preview running.
+import { chromium } from 'playwright-core';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});let bad=0;const ok=(c,m)=>{console.log(c?'ok  ':'FAIL',m);if(!c)bad++};
+for(const [name,o] of [['desk',{viewport:{width:960,height:600}}],['phone',{viewport:{width:360,height:640},hasTouch:true,isMobile:true}]]){const c=await b.newContext(o),p=await c.newPage();p.on('pageerror',e=>ok(false,'error: '+e.message));await p.goto('http://localhost:8123/index.html#probe');await p.waitForFunction(()=>document.getElementById('loading').hidden,null,{timeout:60000});
+await p.evaluate(()=>{document.getElementById('start').hidden=true;probe.cast(['jet']);probe.open(1,0)});const until=(f,a)=>p.waitForFunction(f,a,{timeout:40000}).then(()=>true,()=>false);
+await until(()=>{const c=document.getElementById('clue');if(!c.hidden)c.click();return probe.game.time>.2});
+await p.evaluate(()=>{const g=probe.game;g.foes=[];const c=g.crew.reduce((a,b)=>a.y<b.y||a.y===b.y&&a.x>b.x?a:b);window.who=c;const h=g.heroes[0];Object.assign(h,{x:c.x+.9,y:c.y,z:c.z,safe:1e9});g.oops({x:c.x,y:c.y+.5,z:c.z})});
+ok(await until(()=>!document.getElementById('clue').hidden&&document.getElementById('clueLines').textContent.includes('CEASE FIRE')),`${name}: the first time, Vivian stops the picture`);await p.waitForTimeout(600);await p.screenshot({path:`o-oops-${name}1.png`});const t=await p.evaluate(()=>probe.game.time);await p.waitForTimeout(700);ok(t===await p.evaluate(()=>probe.game.time),`${name}: and it really has stopped`);await p.click('#clue');
+ok(await until(()=>/Wait [1-4]/.test(document.getElementById('hint').textContent)&&!document.getElementById('hint').hidden),`${name}: standing beside them says how long to wait`);ok(await p.isHidden('#use'),`${name}: and there is no Use button yet`);await p.screenshot({path:`o-oops-${name}2.png`});
+ok(await until(()=>document.getElementById('hint').textContent.includes('free the crew')),`${name}: then they can be freed`);
+await p.evaluate(()=>probe.game.oops({x:who.x,y:who.y+.5,z:who.z}));await until(()=>who.faint<4.5);ok(await p.isHidden('#clue'),`${name}: the second time there is no lecture`);await c.close()}
+await b.close();console.log('failures',bad);process.exit(bad?1:0);

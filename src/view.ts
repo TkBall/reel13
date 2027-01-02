@@ -38,7 +38,7 @@ export function wordTexture(word: string, star: string) {
   const key = word + star; let t = words.get(key); if (t) return t;
   const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = 512; c.height = 360; g.translate(256, 180);
   const spikes = (k: number, color: string) => { g.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, r = (i % 2 ? 0.66 : 0.9 + (i * 7 % 5) * 0.025) * k; g.lineTo(Math.cos(a) * 250 * r, Math.sin(a) * 175 * r); } g.closePath(); g.fillStyle = color; g.fill(); };
-  spikes(1, '#1a1030'); spikes(0.94, star); g.rotate(-0.12); g.font = '100px Bangers'; const size = Math.min(130, 100 * 290 / g.measureText(word).width); g.font = `${size}px Bangers`;
+  spikes(1, '#1a1030'); spikes(0.94, star); g.rotate(-0.12); g.font = '100px Bangers'; const size = Math.min(word.length === 1 ? 240 : 130, 100 * 290 / g.measureText(word).width); g.font = `${size}px Bangers`;
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 20; g.strokeStyle = '#1a1030'; g.strokeText(word, 0, 6); g.fillStyle = star === '#fff1cf' ? '#e4251b' : '#fff1cf'; g.fillText(word, 0, 6);
   t = new THREE.CanvasTexture(c); words.set(key, t); return t;
 }
@@ -81,7 +81,7 @@ export class View {
   load(game: Game, reel: Reel) {
     this.game = game; this.reel = reel; for (const p of [...this.heroes, ...this.crew, ...this.foes.values(), ...this.craft]) p.fig.dispose(); this.stage?.dispose(); this.zaps = []; this.standee?.fig.dispose(); this.standee = null;
     const sky = (this.back.material as THREE.ShaderMaterial).uniforms, mood = reel.set.mood?.(game.level), [high, low] = mood?.sky ?? reel.set.sky; sky.a.value.setHex(high); sky.b.value.setHex(low); free(this.room); this.room.clear(); this.first = true;
-    this.heroes = []; this.crew = []; this.picks = []; this.levers = []; this.mics = []; this.belts = []; this.steps = []; this.lifts = []; this.flats = []; this.craft = []; this.spin.length = 0; this.bulbs = []; this.bits = [];
+    this.heroes = []; this.crew = []; this.clocks = []; this.picks = []; this.levers = []; this.mics = []; this.belts = []; this.steps = []; this.lifts = []; this.flats = []; this.craft = []; this.spin.length = 0; this.bulbs = []; this.bits = [];
     this.foes.clear(); this.shots.clear(); this.cones.clear(); this.leaves = []; this.mat = null; this.lights = new Lighting(mood, this.room, game.level);
     reel.set.build(this, game.level); this.buildSigns(); this.buildMachines(); this.desert = new Desert(this, game); this.lagoon = new Lagoon(this, game); this.castle = new Castle(this, game); this.diner = new Diner(this, game); this.valley = new Valley(this, game); this.carnival = new Carnival(this, game); this.store = new Store(this, game); this.lunar = new Lunar(this, game); this.polar = new Polar(this, game); this.town = new Town(this, game); this.cinema = new Cinema(this, game); this.crate = null; this.stage = game.boss ? reel.stage(this, game) : null;
   }
@@ -179,6 +179,7 @@ export class View {
       case 'crate': if (Math.random() < .5) this.word(pick('FRAGILE!', 'THIS WAY UP!', 'FLUMP!'), '#c98d5a', e.x, e.y + 2.4, e.z, 1.7); this.chunks(5, [cream, orange], e, .35, .6); break;
       case 'returned': this.word('RETURN TO SENDER!', '#ff5fa8', e.x, e.y + 2.2, e.z, 2.4); this.chunks(8, [cream, yellow], e, .4, .9); break;
       case 'roll': if (Math.random() < .4) this.word('TA-DAAA!', '#fff1cf', e.x, e.y + 2.6, e.z, 1.7); this.chunks(4, [cream], e, .35, .5); break;
+      case 'faint': this.word(pick('THAT’S GARY!', 'I’M ON YOUR SIDE!', 'OW! HUMAN!', 'FRIENDLY FIRE!', 'WRONG GUY!', 'MY GOOD ARM!'), '#f26b1d', e.x, e.y + 2.8, e.z, 2.8); this.chunks(6, [yellow, cream], { ...e, y: e.y + 1.4 }, .4, .7); break;
       case 'punch': break;
       case 'arc': case 'pistol': case 'rivet': case 'shoot': { const h = this.game.heroes.reduce((a, b) => Math.hypot(a.x - e.x, a.z - e.z) <= Math.hypot(b.x - e.x, b.z - e.z) ? a : b), s = new THREE.Sprite(this.muzzle); s.position.set(e.x + h.fx * 1.15, e.y + 1.5, e.z + h.fz * 1.15); s.scale.setScalar((e.name === 'pistol' ? 1.5 : .75) + Math.random() * .3); s.renderOrder = 4; this.room.add(s); this.bits.push({ o: s, v: new THREE.Vector3(), spin: 0, life: .05, full: .05, kind: 'chunk' }); break; }
       case 'doorOpen': this.word('WHOOSH!', '#2b7c8c', e.x, e.y + 3.2, e.z + .5, 1.9); break;
@@ -309,9 +310,15 @@ export class View {
     }
   }
 
+  private clocks: THREE.Sprite[] = [];
+  /** Seconds until somebody who has fainted can be untied, on a star over where they are lying. */
+  private countDown(i: number, c: Game['crew'][number]) {
+    const s = this.clocks[i] ??= new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true })), on = c.faint > 0 && !c.free; if (!s.parent) this.room.add(s); s.visible = on && this.inShot(c.x, c.z); if (!on) return;
+    const left = Math.ceil(c.faint), map = wordTexture(String(left), '#e4251b'), k = 1.7 + .45 * Math.max(0, 1 - (left - c.faint) * 5); if (s.material.map !== map) { s.material.map = map; s.material.needsUpdate = true; } s.position.set(c.x, c.y + 1.15, c.z); s.scale.set(k, k * .7, 1); s.renderOrder = 4;
+  }
   private drawThings(dt: number, t: number) {
     const { game } = this;
-    game.crew.forEach((c, i) => { const a = this.crew[i] ??= this.player(CREW[(i + game.level.cols + (game.level.cols > 20 ? 1 : 0)) % 4], .33); this.step(a, c.x, c.y, c.z, c.free ? .7 + Math.sin(t * 3) * .4 : .7, .7, c.y, dt); actCrew(a.fig, t, c.free, i * 1.7); a.root.visible = a.shadow.visible = this.inShot(c.x, c.z) && !game.buried(c); a.root.rotation.order = 'YXZ'; a.root.rotation.x = c.faint > 0 && !c.free ? -1.5 : 0; if (c.faint > 0 && !c.free) { a.root.position.y += .24; a.root.rotation.y = Math.PI * .75; } });
+    game.crew.forEach((c, i) => { const a = this.crew[i] ??= this.player(CREW[(i + game.level.cols + (game.level.cols > 20 ? 1 : 0)) % 4], .33); this.step(a, c.x, c.y, c.z, c.free ? .7 + Math.sin(t * 3) * .4 : .7, .7, c.y, dt); actCrew(a.fig, t, c.free, i * 1.7); a.root.visible = a.shadow.visible = this.inShot(c.x, c.z) && !game.buried(c); a.root.rotation.order = 'YXZ'; a.root.rotation.x = c.faint > 0 && !c.free ? -1.5 : 0; this.countDown(i, c); if (c.faint > 0 && !c.free) { a.root.position.y += .24; a.root.rotation.y = Math.PI * .75; } });
     game.pickups.forEach((p, i) => { const a = this.picks[i] ??= this.actor(cast.pickup(p.kind), .25); this.place(a, p.x, p.y + .5 + Math.sin(t * 3 + i) * .08, p.z, Math.sin(t * 2), Math.cos(t * 2), p.y); a.root.visible = a.shadow.visible = !p.taken && !game.buried(p); a.root.scale.setScalar(1.25); });
     game.levers.forEach((l, i) => { const s = this.levers[i].bits.stick; const wheel = game.isValve(l); s.rotation.z += ((l.on ? -1 : 1) * (wheel ? 3 : .75) - s.rotation.z) * Math.min(1, dt * (wheel ? 4 : 12)); if (wheel) { this.levers[i].root.position.y = l.y; this.levers[i].shadow.position.y = l.y + .035; } this.levers[i].paint.uniforms.uFlash.value.set(1, 1, 1, (wheel ? !game.tide!.moving && !(game.boss && l.on) : !l.on) && Math.sin(t * 6) > .6 ? .45 : 0); });
     game.mics.forEach((m, i) => { const a = this.mics[i]; a.shadow.visible = false; a.root.position.y = m.cut ? a.root.position.y - dt * 6 : m.y + Math.sin(t * 1.4) * .12; a.root.visible = a.root.position.y > -8; });

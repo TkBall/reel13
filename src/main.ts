@@ -11,6 +11,7 @@ import { dropTaps, isTouch, padTaps, pointer, readIntents, setupInput } from './
 import { arrived, COMPANY, loadCast } from './library';
 import { REELS } from './reels';
 import { LESSON } from './reels/moon';
+import type { Line } from './level';
 import { Game, type EventName, type Foe } from './sim';
 import { cueUp, hum, play, playMusic, startSound, sting, stopMusic } from './sound';
 import { View } from './view';
@@ -26,6 +27,8 @@ let game = new Game(reel.scenes[0], ['jet']);
 /** Valves Vivian has already remarked on in this scene. Nought is the first gap too wide to jump. */ const told = new Set<number>();
 const SHOUTS: Partial<Record<EventName, string>> = { lever: 'CLUNK!', free: 'FREED!', fall: 'AIEEE!', down: 'CUT!', revive: 'BACK IN SHOT!', stun: 'BULLSEYE!', bossDown: 'TIMBER!', flat: 'IT’S FAKE!', toss: 'OVERBOARD!' };
 
+/** Vivian stops the picture the first time you shoot one of our own. After that you have been told. */
+const CEASE_FIRE: Line[] = [['vivian', 'CEASE FIRE! That’s one of OURS! You can’t kill the crew, they’re union. But shoot one and they faint, and nobody can untie them for FIVE SECONDS.'], ['hero', { jet: 'They walked into my close-up.', rosa: 'I said sorry! With my FIST, but I said it.', arjun: 'In my defence, they were standing very suspiciously.', chip: 'I never hit what I’m aiming at. Ask anybody.', eight: 'I will fill in the accident book.' }]]; let warned = false;
 /** Goes up whenever we go somewhere else, so that anything still on its way to the last place never arrives. */
 let visit = 0; const ifStillHere = (f: () => void) => { const v = visit; return () => { if (v === visit) f(); }; };
 /** Out, from anywhere, to the front of the house. */
@@ -78,6 +81,7 @@ function handleEvents() {
   for (const e of game.events) {
     const [pan, far] = view.hear(e), said = !!e.foe && monsterSays(e.foe, !!e.dead, pan, far); play(e.name, pan, far, e.n, said ? .5 : 1); if (e.hero) heroSays(e.name, e.hero, pan, far); view.onEvent(e);
     if (e.name === 'down') void sting('cut');
+    if (e.name === 'faint' && !warned) { warned = true; talk(CEASE_FIRE); }
     if (e.name === 'take') { view.load(game, reel); /* a new take has a new boss: draw that one, not the last one */ sceneCard(TITLES[scene], reel.scenes[scene].def.name, game.take); hold = 1.1; } else if (SHOUTS[e.name]) say(SHOUTS[e.name]!);
     if (e.name === 'lever' && !game.boss) talk(reel.scenes[scene].def.levers[e.n] ?? []);
     if (e.name === 'valve' && !game.boss && !told.has(e.n)) { told.add(e.n); talk(reel.scenes[scene].def.levers[e.n]); }

@@ -37,7 +37,6 @@ export class Polar {
       case 'podThrow': return true;
       case 'seed': view.word(pick('SPLOP!', 'PLANTED!'), '#4fae3a', e.x, e.y + .9, e.z, 1.7); view.wave(e.x, e.y + .08, e.z, 1.1, 0x7fe04a); view.chunks(9, [green, cream], { ...e, y: e.y + .2 }, .4, .8); return true;
       case 'podBurst': view.word(pick('COLESLAW!', 'SPLAT!', 'FIVE A DAY!'), '#4fae3a', e.x, e.y + 1.6, e.z, 2.5); view.chunks(24, [green, green, pink, yellow], { ...e, y: e.y + .5 }, .6, 1.3); view.jolt(.15); return true;
-      case 'faint': view.word(pick('THAT WAS GARY!', 'I’M REAL!', 'OW! HUMAN!'), '#f26b1d', e.x, e.y + 2.6, e.z, 2.8); view.chunks(6, [yellow, cream], { ...e, y: e.y + 1.4 }, .4, .7); return true;
       case 'hatch': view.word('KLUNK-SSSSH!', '#f26b1d', e.x, 3.7, e.z, 3); view.chunks(12, [powder, cream], { ...e, y: .6 }, .5, 1); view.jolt(.3); return true;
       case 'howl': view.word('AWOOOO!', '#2f8fd0', e.x, e.y + 2.3, e.z, 1.9); return true;
       case 'houndDash': view.chunks(6, [powder, ice], { ...e, y: e.y + .2 }, .4, .7); return true;

@@ -63,6 +63,8 @@ You can start at any reel from the title screen.
 | **Dr Arjun Mehta** | Rocket scientist | Lightning that jumps between monsters | Monsters float, then don't | Blinks past gaps and monsters |
 | **Chip Sterling** | TV space captain | Prop pistol: slow and very strong | An exploding stunt double | A roll that nothing can hit |
 
+**Mind the crew.** You can't kill them, but shoot one and they faint, and nobody can free them for five seconds.
+
 ## Controls
 
 | | Keyboard and mouse | Gamepad (Xbox names) | Phone |
@@ -132,6 +134,7 @@ These need `npm run build`, then `npm run preview` running in another window. Th
 | `node comfort.mjs` | Checks that each comfort setting does what it says |
 | `node wall.mjs` | Wins a poster and checks it stays on the wall |
 | `node night.mjs` | Checks which reels are dark, and that lightning obeys the flashing lights setting |
+| `node oops.mjs` | Checks what happens on screen when you shoot one of the crew |
 | `node voices.mjs` | Checks who speaks, when, and how loudly |
 | `node press.mjs share && node badge.mjs` | Remakes the share picture and the icons |
 

@@ -73,6 +73,8 @@ export type EventName = 'jump' | 'land' | 'shoot' | 'robotShoot' | 'hit' | 'boom
 /** by: which hero, or which kind of monster, this happened to. dead: and that was the end of it. */
 export interface GameEvent extends Point { name: EventName; n: number; hero?: HeroName; foe?: FoeKind; dead?: boolean }
 
+/** How long one of the crew lies down for after being shot by mistake, and what it costs. */
+export const FAINT = 5, FRIENDLY_FIRE = 250;
 export const STEP = 0.3;
 const R = 0.28, LEASH = 12, LIFT_SPEED = 1.4, LIFT_WAIT = 1.2, RAMP_SPEED = 1.8;
 export const MAX_HEARTS = 5, BOMB_RADIUS = 3.2, LIGHT = 1.2, DRONE_UP = 2.5, FLAT_H = 2.4, BEAM = 1.1;
@@ -198,13 +200,17 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   nearStand(h: Hero) { return this.films?.near(h); }
   /** Somebody tied up who would like a word, but is not on the payroll. */
   nearPod(h: Hero) { return h.down ? undefined : this.foes.find(f => posing(f) && Math.hypot(h.x - f.x, h.z - f.z) < 1.1 && Math.abs(h.y - f.y) < 0.6); }
+  /** One of ours has been hit. Nobody dies in this picture, but nobody can untie somebody who is lying on the knots. */
+  oops(p: Point): boolean { const c = this.crew.find(q => !q.free && q.faint <= 0 && !this.buried(q) && Math.hypot(p.x - q.x, p.z - q.z) < 0.5 && p.y > q.y && p.y < q.y + 1.5); if (!c) return false; c.faint = FAINT; this.score = Math.max(0, this.score - FRIENDLY_FIRE); this.emit('faint', c); return true; }
+  /** Close enough to untie, if only somebody had not just shot them. */
+  nearFainted(h: Hero) { return h.down ? undefined : this.crew.find(c => !c.free && c.faint > 0 && Math.hypot(h.x - c.x, h.z - c.z) < 1.4 && Math.abs(h.y - c.y) < 0.6); }
   nearCrew(h: Hero) { return h.down ? undefined : this.crew.find(c => !c.free && c.faint <= 0 && !this.buried(c) && Math.hypot(h.x - c.x, h.z - c.z) < 1.1 && Math.abs(h.y - c.y) < 0.6); }
   emit(name: EventName, p: Point, n = 0, who: Pick<GameEvent, 'hero' | 'foe' | 'dead'> = 'who' in p ? { hero: (p as Hero).who } : {}) { this.events.push({ name, x: p.x, y: p.y, z: p.z, n, ...who }); }
   standing() { return this.heroes.filter(h => !h.down); }
 
   step(dt: number, intents: Intent[]) {
     if (this.won) return;
-    this.time += dt;
+    this.time += dt; for (const c of this.crew) c.faint -= dt;
     this.moveMachines(dt); this.moveDoor(dt); this.sand.step(this, dt); this.blow(dt); if (this.tide) { this.tide.step(dt); this.float(); } this.storm?.step(this, dt); this.ooze?.step(this, dt); this.hall?.step(dt); this.shop?.step(this, dt); this.moon?.step(this, dt); this.station?.step(this, dt); this.city?.step(this, dt); this.films?.step(this, dt); this.moveLobs(dt);
     // Once you are through the door you keep walking into the dark
     this.heroes.forEach((h, i) => { if (h.down) return; if (this.through(h)) { h.safe = 1; this.moveHero(h, { ...noIntent(), mz: h.z > this.level.door!.r - 2.2 ? -0.75 : 0 }, dt); } else this.moveHero(h, intents[i], dt); });
@@ -379,7 +385,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     let ox = h.x, oy = a.y, oz = h.z, dy = a.dy;
     for (let d = 0.3; d < 6.5; d += 0.2) {
       s.x = ox + s.vx * d; s.y = oy + dy * d; s.z = oz + s.vz * d; if (this.hall?.mirrorAt(s.x, s.z) && this.hall.reflect(this, s)) { if (s.life <= 0) break; const m = this.hall.mirrorAt(s.x - s.vx * 0.3, s.z - s.vz * 0.3)!; pts.push({ x: m.x, y: s.y, z: m.z }); ox = s.x; oy = s.y; oz = s.z; dy = 0; d = -0.2; continue; }
-      const f = this.foes.find(q => q.hp > 0 && Math.hypot(q.x - s.x, q.z - s.z) < 0.6 && s.y > q.y - 0.7 && s.y < q.y + FOES[q.kind].tall + 0.1); if (!f && this.station && Station.oops(this, s)) { pts.push({ x: s.x, y: s.y, z: s.z }); break; } if (f) { last = zap(f); break; }
+      const f = this.foes.find(q => q.hp > 0 && Math.hypot(q.x - s.x, q.z - s.z) < 0.6 && s.y > q.y - 0.7 && s.y < q.y + FOES[q.kind].tall + 0.1); if (!f && this.oops(s)) { pts.push({ x: s.x, y: s.y, z: s.z }); break; } if (f) { last = zap(f); break; }
       if (this.shotHits(s) || d > 6.2) { pts.push({ x: s.x, y: s.y, z: s.z }); break; }
     }
     for (let n = 0; last && n <= level; n++) { const from: Foe = last, next = this.foes.filter(q => q.hp > 0 && !done.has(q) && !posing(q) && Math.hypot(q.x - from.x, q.z - from.z) < 3.4 && Math.abs(q.y - from.y) < 2).sort((p, q) => Math.hypot(p.x - from.x, p.z - from.z) - Math.hypot(q.x - from.x, q.z - from.z))[0]; if (!next) break; last = zap(next); }
@@ -395,7 +401,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
     const l = Math.hypot(h.dashX, h.dashZ), x = h.dashX / l, z = h.dashZ / l;
     for (const f of this.foes) if (f.hp > 0 && f.dazed <= 0 && Math.hypot(f.x - h.x, f.z - h.z) < 0.95 && Math.abs(f.y - h.y) < 1.2) { this.emit('bonk', { x: f.x, y: f.y + 0.6, z: f.z }); this.shove(f, x, z, 1.6); f.dazed = 1.2; this.damage(f, 2); }
     this.city?.barge(this, h.x + x * 0.6, h.z + z * 0.6, h.y);
-    if (this.station) Station.oops(this, { x: h.x + x * 0.4, y: h.y + 0.5, z: h.z + z * 0.4 });
+    this.oops({ x: h.x + x * 0.4, y: h.y + 0.5, z: h.z + z * 0.4 });
     for (const f of this.flats) if (f.up && Math.hypot(f.x - h.x - x * 0.6, f.z - h.z - z * 0.6) < 0.9 && Math.abs(f.y - h.y) < 1) { f.up = false; this.score += 100; this.emit('flat', f); }
   }
   /** Knocks a monster back, along the floor it is standing on. */
@@ -441,8 +447,9 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
   }
 
   // ---------- Things that fly ----------
+  /** hurtsHeroes: it was not one of ours, so the crew know better than to be standing there. */
   blast(p: Point, radius: number, n: number, hurtsHeroes: boolean) {
-    if (this.station && n > 0) for (const c of this.crew) if (!c.free && Math.hypot(c.x - p.x, c.z - p.z) < radius) Station.oops(this, { x: c.x, y: c.y + 0.5, z: c.z });
+    if (n > 0 && !hurtsHeroes) for (const c of this.crew) if (!c.free && Math.hypot(c.x - p.x, c.z - p.z) < radius && Math.abs(c.y - p.y) < 3) this.oops({ x: c.x, y: c.y + 0.5, z: c.z });
     for (const f of [...this.foes]) if (Math.hypot(f.x - p.x, f.z - p.z) < radius && Math.abs(f.y - p.y) < 3) this.damage(f, n);
     if (n > 0) for (const q of this.ooze?.cans ?? []) if (q.full === 1 && Math.hypot(q.x - p.x, q.z - p.z) < radius + 0.4) this.ooze!.burst(this, q);
     this.lobs = this.lobs.filter(l => Math.hypot(l.tx - p.x, l.tz - p.z) > radius);
@@ -475,7 +482,7 @@ this.saucers = level.def.saucers.map(def => ({ def, x: def.ax + 0.5, z: def.az +
       for (const h of this.standing()) if (Math.hypot(s.x - h.x, s.z - h.z) < 0.4 && s.y > h.y && s.y < h.y + 1.1) { this.hurt(h, s.vx, s.vz); return true; }
     } else {
       for (const f of this.foes) if (f.hp > 0 && Math.hypot(s.x - f.x, s.z - f.z) < 0.55 + s.size && s.y > f.y - (FOES[f.kind].flies ? 0.6 : 0.1) && s.y < f.y + FOES[f.kind].tall) { if (FOES[f.kind].armoured?.(f, s)) this.emit('clang', { x: s.x, y: s.y - 0.4, z: s.z }); else { if (s.kind === 'fist') this.shove(f, s.vx, s.vz, 0.9); if (this.moon) Moon.push(f, s); this.damage(f, s.power); } if (s.kind === 'slug' && s.power > 4) this.blast(s, 1.4, 2, false); return true; }
-      if (this.station && Station.oops(this, s)) return true;
+      if (this.oops(s)) return true;
       for (const m of this.mics) if (!m.cut && Math.hypot(s.x - m.x, s.z - m.z) < 0.45 && Math.abs(s.y - m.y) < 0.6) { m.cut = true; this.score += 250; this.emit('mic', m); return true; }
       const can = this.ooze?.cans.find(q => Math.hypot(s.x - q.x, s.z - q.z) < 0.76 && s.y > q.y && s.y < q.y + 1.7); if (can) { this.ooze!.burst(this, can); return true; }
       if (this.hall?.light(this, s.x, s.y, s.z)) return true;
